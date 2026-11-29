@@ -24,7 +24,7 @@ function onProxy(json) {
 
 /* ---------- helpers ---------- */
 const nrm = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' ve ').replace(/[^a-z0-9]+/g, ' ').trim();
-const BAD = /\b(fragman|trailer|teaser|inceleme|ozet|recap|explained|reaction|tepki|klip|kamera arkasi|behind the scenes|sahne|scene|clip|making of|review|soundtrack|muzik|full album|oyun|gameplay)\b/;
+const BAD = /\b(fragman|trailer|teaser|inceleme|ozet|recap|explained|reaction|tepki|klip|kamera arkasi|behind the scenes|sahne|scene|clip|making of|review|soundtrack|muzik|full album|oyun|gameplay|analysis|analiz|analizi|breakdown|facts|bildikleriniz|neden|why|ending)\b/;
 function secs(t) { if (!t) return 0; return t.split(':').map(Number).reduce((a, b) => a * 60 + b, 0); }
 const fcache = {
   get(k) { try { const v = JSON.parse(localStorage.getItem('free2.' + k) || 'null'); return v && Date.now() - v.t < 7 * 864e5 ? v : null; } catch { return null; } },
@@ -78,8 +78,8 @@ async function ytEmbeddable(id) {
   catch { return false; }
 }
 // video title without the channel's decorations ("| FULL HD", "Türk Filmi Tek Parça" …)
-const NOISE = /(full hd|full film|full movie|tek parca|turk filmi|turk komedi filmi|eski turk filmi|yerli film|komedi filmi|dram filmi|restorasyonlu|hd|4k|1080p|720p|izle|film|movie|official|resmi)/g;
-const cleanTitle = t => nrm(String(t).split(/[|｜]| - | – /)[0]).replace(NOISE, " ").replace(/(19|20)dd/g, " ").replace(/s+/g, " ").trim();
+const NOISE = /\b(full hd|full film|full movie|tek parca|turk filmi|turk komedi filmi|eski turk filmi|yerli film|komedi filmi|dram filmi|restorasyonlu|hd|4k|1080p|720p|izle|film|movie|official|resmi)\b/g;
+const cleanTitle = t => nrm(String(t).split(/[|｜]| - | – /)[0]).replace(NOISE, " ").replace(/\b(19|20)\d\d\b/g, " ").replace(/\s+/g, " ").trim();
 async function ytPick(cands) {
   for (const c of cands.slice(0, 4)) if (await ytEmbeddable(c.id)) return c;
   return null;
@@ -94,14 +94,17 @@ async function ytMovie(it, d) {
   for (const q of qs) {
     const res = await ytSearch(q, true);
     const ok = res.filter(v => {
-      if (!v.verified || v.sec < 55 * 60 || v.sec > 4 * 3600) return false;
+      if (!(v.verified || (tr && isPref(v.channel))) || v.sec < 55 * 60 || v.sec > 4 * 3600) return false;
       const t = nrm(v.title);
-      if (BAD.test(t) || !nn.some(n => (' ' + t + ' ').includes(' ' + n + ' '))) return false;
+      // the video title must START with the film's name ("Başlangıç" must not match "Korku Kapanı: Başlangıç")
+      const ct = cleanTitle(v.title);
+      if (BAD.test(t) || !nn.some(n => ct === n || ct.startsWith(n + ' '))) return false;
       const ys = (v.title.match(/\b(19|20)\d\d\b/g) || []).map(Number);
       if (y && ys.length && !ys.some(x => Math.abs(x - y) <= 1)) return false;   // other year → probably a remake/sequel
       return true;
     });
-    ok.sort((a, b) => nn.includes(cleanTitle(b.title)) - nn.includes(cleanTitle(a.title)));   // exact title first, sequels later
+    // exact title first (sequels later), then the rights holders' own channels
+    ok.sort((a, b) => (nn.includes(cleanTitle(b.title)) - nn.includes(cleanTitle(a.title))) || (isPref(b.channel) - isPref(a.channel)));
     const pick = await ytPick(ok);
     if (pick) return { kind: 'yt', id: pick.id, label: 'YouTube · ' + pick.channel, foreign: !tr };
   }
@@ -185,21 +188,67 @@ function playerEl() {
   let P = document.getElementById('player');
   if (P) return P;
   P = document.createElement('div'); P.id = 'player';
-  P.innerHTML = `<div class="pl-top"><button class="pl-back" title="Kapat (Esc)">‹</button><div class="pl-t"><b></b><span></span></div>
-    <select class="pl-q" title="Kalite"></select><select class="pl-s" title="Altyazı"></select><button class="pl-fs" title="Tam ekran">⛶</button></div><div class="pl-stage"></div>`;
+  P.innerHTML = `<div class="pl-top"><button class="pl-back" title="Geri (Esc: duraklat, tekrar Esc: çık)">‹</button><div class="pl-t"><b></b><span></span></div>
+    <select class="pl-q" title="Kalite"></select><select class="pl-s" title="Altyazı"></select><button class="pl-fs" title="Tam ekran">⛶</button></div><div class="pl-stage"></div>
+    <div class="pl-pause"><button class="pl-resume">▶&nbsp; Devam et</button><button class="pl-exit">‹&nbsp; Geri dön</button><span>Esc ile çık</span></div>`;
   document.body.appendChild(P);
   P.querySelector('.pl-back').onclick = closePlayer;
+  P.querySelector('.pl-exit').onclick = closePlayer;
+  P.querySelector('.pl-resume').onclick = resumePlayer;
   P.querySelector('.pl-fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : P.requestFullscreen().catch(() => {});
-  const wake = () => { P.classList.remove('idle'); clearTimeout(_plHide); _plHide = setTimeout(() => P.classList.add('idle'), 2800); };
-  P.addEventListener('mousemove', wake); P.addEventListener('click', wake);
+  P.addEventListener('mousemove', plWake); P.addEventListener('click', plWake);
+  // Esc pressed inside the browser's fullscreen: the browser leaves fullscreen first → treat it as the first Esc
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && playerOpen() && !P._closing && !P.classList.contains('paused')) escPlayer();
+  });
   return P;
+}
+function plWake() {
+  const P = document.getElementById('player'); if (!P) return;
+  P.classList.remove('idle'); clearTimeout(_plHide);
+  if (!P.classList.contains('paused')) _plHide = setTimeout(() => P.classList.add('idle'), 2800);
+}
+// the YouTube frame swallows keys and mouse moves; our injected frame script forwards them
+window.addEventListener('message', e => {
+  if (!playerOpen()) return;
+  if (e.data === 'vitrin-esc') escPlayer();
+  else if (e.data === 'vitrin-move') plWake();
+});
+function ytCmd(func) {
+  const f = document.querySelector('#player iframe');
+  try { f && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*'); } catch {}
+}
+// first Esc: pause and show controls; second Esc: leave the player
+let _lastEsc = 0;
+function escPlayer() {
+  const P = document.getElementById('player'); if (!P) return;
+  const now = Date.now(); if (now - _lastEsc < 450) return;   // fullscreen-exit and keydown can both arrive for one press
+  _lastEsc = now;
+  if (P.classList.contains('paused')) return closePlayer();
+  const v = P.querySelector('video'); if (v) v.pause();
+  ytCmd('pauseVideo');
+  P.classList.add('paused'); plWake();
+  try { document.activeElement && document.activeElement.blur(); window.focus(); } catch {}
+  P.querySelector('.pl-resume').focus();
+}
+function resumePlayer() {
+  const P = document.getElementById('player'); if (!P) return;
+  P.classList.remove('paused');
+  const v = P.querySelector('video'); if (v) v.play().catch(() => {});
+  ytCmd('playVideo');
+  P.requestFullscreen().catch(() => {});
+  plWake();
 }
 const playerOpen = () => document.getElementById('player')?.classList.contains('on');
 function closePlayer() {
   const P = document.getElementById('player'); if (!P) return;
+  P._closing = true; setTimeout(() => P._closing = false, 800);
+  P.classList.remove('paused');
   const v = P.querySelector('video');
   if (v && P._key && v.currentTime > 60) try { localStorage.setItem('pos.' + P._key, JSON.stringify({ t: v.currentTime, d: v.duration })); } catch {}
-  P.querySelector('.pl-stage').innerHTML = '';
+  const stg = P.querySelector('.pl-stage');
+  if (stg._hls) { try { stg._hls.destroy(); } catch {} stg._hls = null; }
+  stg.innerHTML = '';
   P.classList.remove('on');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
@@ -210,14 +259,31 @@ async function openPlayer(src, title, sub, key) {
   P.querySelector('.pl-t b').textContent = title;
   P.querySelector('.pl-t span').textContent = (sub ? sub + ' · ' : '') + src.label;
   P._key = key;
-  P.classList.add('on'); P.classList.remove('idle');
+  P.classList.add('on'); P.classList.remove('idle', 'paused');
   P.requestFullscreen().catch(() => {});
   q.style.display = s.style.display = 'none';
   stage.innerHTML = '<div class="pl-wait">Yükleniyor…</div>';
   if (src.kind === 'yt') {
-    const p = new URLSearchParams({ autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1, hl: 'tr', vq: 'hd1080', cc_lang_pref: 'tr', origin: location.origin });
+    const p = new URLSearchParams({ autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1, hl: 'tr', vq: 'hd1080', cc_lang_pref: 'tr', enablejsapi: 1, origin: location.origin });
     if (src.foreign) p.set('cc_load_policy', 1);
     stage.innerHTML = `<iframe src="https://www.youtube.com/embed/${src.id}?${p}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  } else if (src.kind === 'live') {
+    liveAttach(src, stage, q);
+  } else if (src.kind === 'direct') {
+    // official channel stream (Kanal D / ATV / Show TV): mp4 or HLS, played natively (no crossorigin: their CDNs refuse CORS)
+    const v = document.createElement('video');
+    v.controls = true; v.autoplay = true; v.preload = 'auto';
+    const files = (src.files && src.files.length ? src.files : [{ url: src.url, h: 0 }]);
+    v.src = files[0].url;
+    stage.innerHTML = ''; stage.appendChild(v);
+    try { const pos = JSON.parse(localStorage.getItem('pos.' + key) || 'null'); if (pos && pos.t < (pos.d || 1e9) - 120) v.addEventListener('loadedmetadata', () => { v.currentTime = pos.t; toast('Kaldığın yerden devam ediliyor'); }, { once: true }); } catch {}
+    v.addEventListener('error', () => { if (src.page) { toast('Doğrudan oynatılamadı, kanalın sayfası açılıyor'); closePlayer(); host.postMessage('watch:' + src.page); } }, { once: true });
+    v.play().catch(() => {});
+    if (files.length > 1) {
+      q.innerHTML = files.map((f, i) => `<option value="${i}">${f.label || f.h + 'p'}</option>`).join('');
+      q.style.display = '';
+      q.onchange = () => { const t = v.currentTime, pl = !v.paused; v.src = files[+q.value].url; v.addEventListener('loadedmetadata', () => { v.currentTime = t; if (pl) v.play(); }, { once: true }); };
+    }
   } else {
     let info; try { info = await iaFiles(src.id); } catch { stage.innerHTML = '<div class="pl-wait">Video dosyası alınamadı.</div>'; return; }
     if (!info.files.length) { stage.innerHTML = '<div class="pl-wait">Bu kayıtta oynatılabilir video yok.</div>'; return; }
@@ -262,13 +328,15 @@ async function freeDetail(it, d) {
     if (!document.body.contains(slot)) return;
     slot.innerHTML = src ? `<button class="btn free" title="${esc(src.label)}">▶&nbsp; Ücretsiz izle <small style="opacity:.75;font-weight:600">· ${src.kind === 'yt' ? 'YouTube' : 'Archive'}</small></button>` : '';
     if (src) slot.firstElementChild.onclick = () => openPlayer(src, it.title, year(it.date), it.type + ':' + it.id);
+    loadOffers(it, d, slot, !src);
   }
+  if (slot && it.type === 'tv') loadOffers(it, d, slot, true);
   const eps = document.getElementById('mEps');
   if (eps && it.type === 'tv' && d.seasons?.length) {
     const seasons = d.seasons.filter(x => x.season_number > 0 && x.episode_count > 0);
     if (!seasons.length) return;
     eps.innerHTML = `<h3 style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">Bölümler <span class="seg" id="sseg">${seasons.map((x, i) => `<button data-s="${x.season_number}" class="${i === 0 ? 'on' : ''}">${x.season_number}. Sezon</button>`).join('')}</span></h3>
-      <div class="eplist" id="eplist"></div><div class="epnote">${host ? 'Bölüme basınca resmi kanalların YouTube\'a yüklediği tam bölüm aranır ve uygulama içinde oynar.' : ''}</div>`;
+      <div class="eplist" id="eplist"></div><div class="epnote">${host ? 'Bölüme basınca ' + (channelOf(d) ? channelOf(d).name + ' sitesindeki resmi yayın, yoksa ' : '') + 'kanalın resmi YouTube yüklemesi aranır ve uygulama içinde oynar.' : ''}</div>`;
     const before = sn => seasons.filter(x => x.season_number < sn).reduce((a, x) => a + x.episode_count, 0);
     const show = async sn => {
       const L = document.getElementById('eplist'); L.innerHTML = '<div class="empty" style="padding:20px">Yükleniyor…</div>';
@@ -283,10 +351,12 @@ async function freeDetail(it, d) {
         const ep = +row.dataset.e, abs = before(sn) + ep, key = `tv:${it.id}:${sn}:${ep}`;
         const c = fcache.get(key);
         row.classList.add('busy');
-        const src = c ? c.src : await ytEpisode(it, d, sn, ep, abs).catch(() => null);
+        const src = c ? c.src : await episodeSource(it, d, sn, ep, abs).catch(() => null);
         row.classList.remove('busy');
-        if (!c) fcache.set(key, src);
-        if (!src) return toast('Bu bölümün resmi ücretsiz yüklemesi bulunamadı');
+        if (!c && src && src.kind !== 'page') fcache.set(key, src);
+        if (!src) return toast('Bu bölümün resmi ücretsiz yayını bulunamadı');
+        if (src.kind === 'page') { toast('▶ ' + src.label + ' açılıyor — Esc ile kapat'); return host.postMessage('watch:' + src.url); }
+        if (src.kind === 'site') { toast(src.label + ' açılıyor'); return openIn(src.url); }
         openPlayer(src, it.title, `${sn}. Sezon ${ep}. Bölüm`, key);
       });
     };
@@ -331,4 +401,98 @@ function addFreeRows(rows, after) {
       .then(() => { if (!items.length) sec.remove(); else sc.querySelectorAll('.skel').forEach(e => e.closest('.card').remove()); });
   }
   addRow(rows, 'Ücretsiz klasikler', 'Internet Archive · telifi dolmuş tam filmler, reklamsız', async () => mark(shuffle(await iaRowItems())));
+}
+/* ---------- official Turkish TV channels ---------- */
+// Episode pages follow fixed patterns; Kanal D / ATV / Show TV pages carry the stream address (JSON-LD contentUrl / player data).
+const slugify = s => nrm(s).replace(/ /g, '-');
+const CHANNELS = [
+  { re: /^kanal ?d$/i, name: 'Kanal D', page: (sl, n) => `https://www.kanald.com.tr/${sl}/bolumler/${sl}-${n}-bolum` },
+  { re: /^atv$/i, name: 'ATV', page: (sl, n) => `https://www.atv.com.tr/${sl}/${n}-bolum/izle` },
+  { re: /^star( ?tv)?$/i, name: 'Star TV', page: (sl, n) => `https://www.startv.com.tr/dizi/${sl}/bolumler/${n}-bolum` },
+  { re: /^(now|fox)( ?tv)?( turkey| türkiye)?$/i, name: 'NOW', page: (sl, n) => `https://www.nowtv.com.tr/${sl.split('-').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join('-')}/bolum/${n}` },
+  { re: /^show ?tv$/i, name: 'Show TV', find: showTvPage },
+  { re: /^trt ?1$|^trt$/i, name: 'TRT · tabii', tabii: true },
+];
+const channelOf = d => { for (const n of d.networks || []) { const c = CHANNELS.find(c => c.re.test(n.name.trim())); if (c) return c; } return null; };
+
+async function showTvPage(sl, n) {
+  const idx = await proxyGet('https://www.showtv.com.tr/diziler');
+  const m = idx.body && idx.body.match(new RegExp('/dizi/tanitim/' + sl + '/([0-9]+)'));
+  if (!m) return null;
+  const p = await proxyGet(`https://www.showtv.com.tr/dizi/tanitim/${sl}/${m[1]}`);
+  const e = p.body && p.body.match(new RegExp('/dizi/tum_bolumler/' + sl + '-sezon-[0-9]+-bolum-' + n + '-izle/[0-9]+'));
+  return e ? 'https://www.showtv.com.tr' + e[0] : null;
+}
+
+// "722. Bölüm", "722-bolum", "722 Bölüm" … (no backslashes: built from character classes)
+const epRe = n => new RegExp('(^|[^0-9])' + n + '[.\\- ][ ]*b[oö]l[uü]m', 'i');
+// read the stream address out of an official episode page
+function streamFromPage(html, n) {
+  const h = html.replace(/&quot;/g, '"').split('\\/').join('/');
+  if (!epRe(n).test(h)) return null;   // not that episode's page
+  const mp4s = [...h.matchAll(/"src":"(https:[^"]+?_(\d+)x(\d+)\.mp4)"/g)].map(x => ({ url: x[1], h: +x[3], label: x[3] + 'p' }));
+  if (mp4s.length) { const seen = new Set(); return { files: mp4s.sort((a, b) => b.h - a.h).filter(f => !seen.has(f.h) && seen.add(f.h)) }; }
+  const cu = h.match(/"contentUrl"\s*:\s*"(https:[^"]+\.(?:m3u8|mp4)[^"]*)"/);
+  if (cu && !/fragman|trailer/i.test(cu[1])) return { url: cu[1] };
+  return null;
+}
+
+async function episodeSource(show, d, season, ep, abs) {
+  const ch = d.original_language === 'tr' ? channelOf(d) : null;
+  const names = [...new Set([show.title, d.original_name].filter(Boolean))];
+  let pageUrl = null;
+  if (ch && !ch.tabii) {
+    for (const name of names) {
+      const sl = slugify(name);
+      for (const n of [...new Set([abs, ep])]) {
+        const url = ch.find ? await ch.find(sl, n).catch(() => null) : ch.page(sl, n);
+        if (!url) continue;
+        let r; try { r = await proxyGet(url); } catch { continue; }
+        if (r.status !== 200 || !r.body) continue;
+        const s = streamFromPage(r.body, n);
+        if (s) return { kind: 'direct', ...s, page: url, label: ch.name + ' · resmi yayın' };
+        if (epRe(n).test(r.body)) pageUrl = pageUrl || url;   // right page, stream not readable
+      }
+    }
+  }
+  const yt = await ytEpisode(show, d, season, ep, abs).catch(() => null);
+  if (yt) return yt;
+  if (pageUrl) return { kind: 'page', url: pageUrl, label: ch.name };
+  if (ch && ch.tabii) return { kind: 'site', url: 'https://www.tabii.com/', label: 'tabii (TRT, ücretsiz üyelikle)' };
+  return null;
+}
+
+/* ---------- film companies: their own YouTube channels count even without the verified badge ---------- */
+const PREF = ['arzu film', 'erler film', 'bkm', 'tukenmez kalem', 'kenda film', 'ugur film', 'acar film', 'saner film', 'fida film', 'trt arsiv'];
+const isPref = ch => { const c = nrm(ch); return PREF.some(p => c === nrm(p) || c.startsWith(nrm(p) + ' ')); };
+
+/* ---------- where to watch: provider buttons straight to their pages ---------- */
+const _offerWait = new Map();
+function onOffers(json) {
+  let m; try { m = JSON.parse(json); } catch { return; }
+  const f = _offerWait.get(m.id); if (f) { _offerWait.delete(m.id); f(m.offers || []); }
+}
+function fetchOffers(it, d) {
+  return new Promise(res => {
+    if (!host) return res([]);
+    _offerWait.set(String(it.id), res);
+    host.postMessage('offers:' + JSON.stringify({ id: it.id, type: it.type, title: it.title, orig: d.original_title || d.original_name || '', region: SET.region }));
+    setTimeout(() => { if (_offerWait.delete(String(it.id))) res([]); }, 15000);
+  });
+}
+const OFFER_RANK = { FLATRATE: 0, FREE: 1, ADS: 2, RENT: 3, BUY: 4 };
+const OFFER_VERB = { FLATRATE: 'izle', FREE: 'ücretsiz izle', ADS: 'ücretsiz izle', RENT: 'kirala', BUY: 'satın al' };
+async function loadOffers(it, d, slot, showButtons) {
+  const offers = (await fetchOffers(it, d)).sort((a, b) => (OFFER_RANK[a.type] ?? 9) - (OFFER_RANK[b.type] ?? 9));
+  if (!offers.length || !document.body.contains(slot)) return;
+  // platform logos in "Nerede izlenir" open that platform's own page for this title
+  const byName = new Map(); offers.forEach(o => { if (!byName.has(nrm(o.name))) byName.set(nrm(o.name), o); });
+  document.querySelectorAll('#mbox .prov img').forEach(im => {
+    const o = byName.get(nrm(im.title)) || [...byName.entries()].find(([n]) => n.startsWith(nrm(im.title).split(' ')[0]))?.[1];
+    if (o) { im.classList.add('click'); im.title = o.name + ' — ' + OFFER_VERB[o.type]; im.onclick = () => window.open(o.url, '_blank'); }
+  });
+  if (!showButtons) return;
+  const top = []; for (const o of offers) { if (top.length >= 2) break; if (!top.some(t => t.name === o.name)) top.push(o); }
+  slot.insertAdjacentHTML('afterbegin', top.map((o, i) => `<button class="btn ${i === 0 ? 'acc' : 'sec'} offer" data-u="${esc(o.url)}">▶&nbsp; ${esc(o.name)}'${/[aıou]$/i.test(o.name) ? 'da' : 'de'} ${OFFER_VERB[o.type]}${o.price ? ` <small style="opacity:.7">${esc(o.price)}</small>` : ''}</button>`).join(''));
+  slot.querySelectorAll('.offer').forEach(b => b.onclick = () => window.open(b.dataset.u, '_blank'));
 }

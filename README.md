@@ -14,6 +14,9 @@ Film ve dizi keşfetmek için Windows masaüstü uygulaması. Koyu, sinema tadı
   - YouTube'da **onaylı** hak sahibi kanallarının yüklediği tam film ve bölümler (ör. Yeşilçam filmleri, TV kanallarının dizileri)
 - **Üyelik** — açılışta giriş / üye ol; her üyenin Listem'i, izledikleri ve ayarları ayrı (bilgisayarda tutulur, şifreler PBKDF2 ile saklanır)
 - **Profil resmi** — karakter ara ("Örümcek Adam" → filmin görselleri) ya da kendi fotoğrafını yükle
+- **Canlı TV** — 125+ Türk kanalı (TRT, ulusal, haber, spor, çocuk, belgesel, müzik, dini, yerel), kategori sekmeleri ve arama, kanal logoları, şimdi/sonra bilgisi ve tam gün yayın akışı; yayınlar kanalların kendi sitelerinden, resmi CDN adreslerinden ve resmi YouTube canlı yayınlarından
+- **Yeni bölüm bildirimi** — Listem'deki dizilerin yeni bölümü çıkınca Windows bildirimi ve kartta YENİ BÖLÜM rozeti
+- **Dizi bölümleri** — Kanal D, ATV, Show TV gibi kanalların sitelerindeki resmi yayınlar doğrudan oynatıcıda
 - **Reklam engelleyici** — uygulama içinde açılan sitelerde reklam/takip adresleri engellenir
 - **Ayarlar** — içerik dili, bölge, görünüm, yedekle / geri yükle
 
@@ -38,9 +41,17 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 | `app/index.html` | Arayüzün tamamı (HTML/CSS/JS) |
 | `app/free.js` | Ücretsiz kaynak bulma (Internet Archive, YouTube onaylı kanallar) ve dahili oynatıcı |
 | `app/player.js` | Uygulama içi tarayıcıda videoyu bulup oynatan yardımcı betik |
+| `app/live.js` | Canlı TV, yayın akışı (XMLTV), yeni bölüm bildirimleri |
+| `app/channels.json` | Canlı TV kanal kataloğu (iptv-org verisinden, test edilmiş herkese açık yayınlar) |
+| `app/logos/` | Kanal logoları (iptv-org veritabanından) |
+| `app/hls.min.js` | [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0) |
 | `app/adhosts.txt` | Reklam/takip alan adı listesi (StevenBlack + yoyo) |
 | `build.ps1` | WebView2 SDK'sını indirip `Vitrin.exe`'yi derler |
 
+## Lisans
+
+MIT — bkz. [LICENSE](LICENSE). Kanal logoları ve adları ilgili yayıncılara aittir.
+
 ## Notlar
 
-Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış ya da desteklenmemektedir. Platform bilgileri JustWatch kaynaklıdır. Vitrin herhangi bir video barındırmaz; yalnızca kamu malı içerikleri ve hak sahiplerinin kendi yayınladığı videoları oynatır.
+Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış ya da desteklenmemektedir. Platform bilgileri JustWatch kaynaklıdır. Yayın akışı open-epg.com, kanal listesi ve logolar [iptv-org](https://github.com/iptv-org) kaynaklıdır. Vitrin herhangi bir video barındırmaz; yalnızca kamu malı içerikleri, hak sahiplerinin kendi yayınladığı videoları ve kanalların herkese açık resmi yayınlarını oynatır.
