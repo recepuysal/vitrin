@@ -1,0 +1,1363 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Vitrin</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0b10; --bg2:#14141c; --card:#1b1b25; --line:rgba(255,255,255,.08);
+  --tx:#f4f4f7; --tx2:#a6a6b5; --tx3:#6d6d7c; --acc:#e8b84a; --acc2:#ff5e6c; --ok:#3ecf8e;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--tx);font-family:Manrope,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select{font:inherit;color:inherit}
+::-webkit-scrollbar{width:10px;height:0}
+::-webkit-scrollbar-thumb{background:#2a2a36;border-radius:10px}
+a{color:inherit}
+
+/* top bar */
+#top{position:fixed;inset:0 0 auto 0;height:68px;display:flex;align-items:center;gap:28px;padding:0 44px;z-index:50;
+  background:linear-gradient(#0b0b10ee,#0b0b1000);transition:background .3s}
+#top{app-region:drag;-webkit-app-region:drag}
+#top button,#top input,.logo{app-region:no-drag;-webkit-app-region:no-drag}
+#wc{display:none;align-self:stretch;margin-right:-44px;margin-left:4px}
+body.host #wc{display:flex}
+#wc button{width:52px;display:grid;place-items:center;color:var(--tx2);transition:background .15s,color .15s}
+#wc button:hover{background:#ffffff14;color:var(--tx)}
+#wc button.x:hover{background:#e5484d;color:#fff}
+#top.solid{background:#0b0b10f2;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.5px;display:flex;align-items:center;gap:9px}
+.logo{cursor:pointer;letter-spacing:-.8px;gap:10px}
+.logo img{width:34px;height:34px;display:block;filter:drop-shadow(0 4px 10px #0008)}
+.logo .g{color:#eba74a}
+.logo .o{color:#ff5e6c}
+.kbox .logo img{width:64px;height:64px}
+.kbox .logo{flex-direction:column;gap:12px}
+nav{display:flex;gap:6px}
+nav button{padding:8px 14px;border-radius:999px;color:var(--tx2);font-weight:600;font-size:14.5px;transition:.2s}
+nav button:hover{color:var(--tx)}
+nav button.on{color:#111;background:var(--tx)}
+#sbox{margin-left:auto;position:relative}
+#sbox input{width:260px;background:#ffffff12;border:1px solid var(--line);border-radius:999px;padding:9px 16px 9px 38px;outline:none;transition:.25s}
+#sbox input:focus{width:340px;background:#ffffff1c;border-color:#ffffff30}
+#sbox svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.6}
+.ibtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--tx2)}
+.ibtn:hover{background:#ffffff14;color:var(--tx)}
+
+/* hero */
+#hero{position:relative;height:82vh;min-height:520px;overflow:hidden}
+#hero .bd{position:absolute;inset:0;background-size:cover;background-position:center 20%;transition:opacity 1s;transform:scale(1.04);animation:kb 22s ease-in-out infinite alternate}
+@keyframes kb{to{transform:scale(1.12) translateX(-1.5%)}}
+#hero::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(90deg,#0b0b10 0%,#0b0b10cc 28%,#0b0b1000 62%),
+  linear-gradient(0deg,#0b0b10 0%,#0b0b1000 38%)}
+#hero .in{position:absolute;left:44px;bottom:15vh;max-width:560px;z-index:2}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--acc)}
+#hero h1{font-size:clamp(34px,4.6vw,64px);line-height:1.02;font-weight:800;letter-spacing:-1.5px;margin:12px 0 14px}
+.meta{display:flex;gap:10px;align-items:center;color:var(--tx2);font-size:14px;font-weight:600;flex-wrap:wrap}
+.meta .star{color:var(--acc)}
+.dot{width:4px;height:4px;border-radius:50%;background:var(--tx3)}
+#hero p{color:#d6d6de;line-height:1.6;font-size:15.5px;margin:16px 0 26px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{text-decoration:none;display:inline-flex;align-items:center;gap:9px;padding:12px 22px;border-radius:999px;font-weight:700;font-size:15px;transition:.2s}
+.btn.pri{background:var(--tx);color:#111}
+.btn.pri:hover{background:#fff;transform:translateY(-1px)}
+.btn.sec{background:#ffffff1f;backdrop-filter:blur(10px)}
+.btn.sec:hover{background:#ffffff33}
+.btn.acc{background:linear-gradient(135deg,var(--acc),#f08a4b);color:#1a1205}
+.btn.on{background:var(--ok);color:#06210f}
+#hdots{position:absolute;right:44px;bottom:15vh;display:flex;gap:7px;z-index:2}
+#hdots b{width:26px;height:4px;border-radius:4px;background:#ffffff33;cursor:pointer;transition:.3s}
+#hdots b.on{background:var(--tx);width:44px}
+
+/* rows */
+main{position:relative;z-index:3;padding-bottom:80px}
+#hero + main,.pull{margin-top:-11vh}
+.row{margin:0 0 34px}
+.row h2{font-size:20px;font-weight:700;letter-spacing:-.3px;padding:0 44px;margin-bottom:12px;display:flex;align-items:baseline;gap:10px}
+.row h2 small{font-size:13px;color:var(--tx3);font-weight:600}
+.track{position:relative}
+.scroller{display:flex;gap:14px;overflow-x:auto;scroll-behavior:smooth;padding:8px 44px 16px;scroll-snap-type:x proximity}
+.arrow{position:absolute;top:8px;bottom:16px;width:44px;z-index:4;display:grid;place-items:center;opacity:0;transition:.2s;
+  background:linear-gradient(90deg,#0b0b10,#0b0b1000)}
+.arrow.r{right:0;background:linear-gradient(270deg,#0b0b10,#0b0b1000)}
+.track:hover .arrow{opacity:1}
+.arrow:hover svg{transform:scale(1.25)}
+.card{flex:0 0 auto;width:var(--cw,178px);scroll-snap-align:start;cursor:pointer;position:relative}
+.card .ph{aspect-ratio:2/3;border-radius:var(--r);overflow:hidden;background:var(--card);position:relative;transition:transform .25s,box-shadow .25s}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card:hover .ph{transform:translateY(-6px) scale(1.03);box-shadow:0 18px 40px #000a,0 0 0 2px #ffffff30}
+.card .t{font-size:14px;font-weight:600;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .s{font-size:12.5px;color:var(--tx3);margin-top:2px;display:flex;gap:6px}
+.badge{position:absolute;top:9px;left:9px;font-size:11px;font-weight:800;padding:4px 8px;border-radius:7px;background:#000b;backdrop-filter:blur(6px)}
+.badge.r{left:auto;right:9px;color:var(--acc)}
+.badge.free{top:auto;bottom:9px;left:auto;right:9px;background:var(--ok);color:#06210f}
+.btn.imdb{background:#f5c518;color:#000}
+.btn.imdb:hover{background:#ffd43b}
+.btn.free{background:linear-gradient(135deg,#3ecf8e,#1fb89a);color:#04210f}
+.prov img.click{cursor:pointer;transition:transform .15s}
+.prov img.click:hover{transform:scale(1.1);box-shadow:0 0 0 2px var(--ok)}
+.prov .lbl.g{color:var(--ok)}
+.badge.seen{top:auto;bottom:9px;left:9px;background:var(--ok);color:#06210f}
+.noimg{display:grid;place-items:center;height:100%;padding:14px;text-align:center;color:var(--tx3);font-weight:700}
+.wide .card{width:320px}
+.wide .card .ph{aspect-ratio:16/9}
+.rank .card{width:220px;padding-left:62px}
+.rank .num{position:absolute;left:-4px;bottom:28px;font-size:150px;font-weight:800;line-height:1;color:var(--bg);
+  -webkit-text-stroke:3px #ffffff40;letter-spacing:-12px;z-index:0}
+.rank .ph{z-index:1}
+.skel{background:linear-gradient(90deg,#1b1b25,#252532,#1b1b25);background-size:200% 100%;animation:sk 1.3s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+
+/* grid pages */
+.page{padding:100px 44px 60px}
+.page h1{font-size:38px;font-weight:800;letter-spacing:-1px}
+.page .sub{color:var(--tx2);margin:6px 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--cw,178px) - 8px),1fr));gap:26px 16px}
+.grid .card{width:auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.chip{padding:8px 15px;border-radius:999px;background:#ffffff10;border:1px solid var(--line);color:var(--tx2);font-weight:600;font-size:14px;transition:.15s}
+.chip:hover{color:var(--tx);background:#ffffff18}
+.chip.on{background:var(--tx);color:#111;border-color:transparent}
+.empty{color:var(--tx3);padding:60px 0;text-align:center;font-size:16px}
+
+/* öner */
+.moods{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:22px}
+.mood{padding:18px 16px;border-radius:16px;background:var(--bg2);border:1px solid var(--line);text-align:left;transition:.2s;position:relative;overflow:hidden}
+.mood .e{font-size:28px;display:block;margin-bottom:8px}
+.mood b{font-size:15px;display:block}
+.mood span{font-size:12.5px;color:var(--tx3)}
+.mood:hover{border-color:#ffffff30;transform:translateY(-2px)}
+.mood.on{border-color:var(--acc);background:linear-gradient(160deg,#e8b84a26,var(--bg2))}
+.filters{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-end;margin-bottom:26px;padding:18px 20px;background:var(--bg2);border-radius:16px;border:1px solid var(--line)}
+.fl label{display:block;font-size:12px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.seg{display:inline-flex;background:#ffffff0d;border-radius:999px;padding:3px}
+.seg button{padding:7px 14px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--tx2)}
+.seg button.on{background:var(--tx);color:#111}
+.tog{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:var(--tx2);cursor:pointer}
+.tog input{accent-color:var(--acc);width:17px;height:17px}
+select{background:#ffffff0d;border:1px solid var(--line);border-radius:10px;padding:8px 12px;outline:none}
+select option{background:#14141c}
+#pick{display:none;margin-top:6px}
+.spot{display:grid;grid-template-columns:300px 1fr;gap:34px;padding:28px;border-radius:22px;position:relative;overflow:hidden;border:1px solid var(--line);animation:pop .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.98)}}
+.spot .sbg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.28;filter:blur(2px)}
+.spot::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0b10f5 30%,#0b0b10b0);z-index:1}
+.spot>*:not(.sbg){position:relative;z-index:2}
+.spot img{width:100%;border-radius:14px;box-shadow:0 20px 50px #000c}
+.spot h2{font-size:38px;font-weight:800;letter-spacing:-1px;margin:10px 0 12px;line-height:1.05}
+.spot p{color:#d0d0da;line-height:1.65;margin:16px 0 22px;max-width:680px}
+.why{display:inline-block;background:#e8b84a1f;color:var(--acc);border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:600;margin-bottom:18px}
+
+/* modal */
+#modal{position:fixed;inset:68px 0 0 0;z-index:100;display:none;background:#000b;backdrop-filter:blur(6px);overflow-y:auto;padding:24px 20px 40px}
+#modal.on{display:block;animation:fd .2s}
+@keyframes fd{from{opacity:0}}
+.mbox{max-width:980px;margin:0 auto;background:var(--bg2);border-radius:20px;overflow:hidden;box-shadow:0 30px 80px #000;animation:pop .3s ease-out}
+.mhead{position:relative;aspect-ratio:16/7.2;background-size:cover;background-position:center 25%}
+.mhead::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg2) 3%,#14141c00 60%)}
+.mhead iframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2}
+.mclose{position:absolute;top:14px;right:14px;z-index:5;width:40px;height:40px;border-radius:50%;background:#000a;display:grid;place-items:center;font-size:22px}
+.mclose:hover{background:#000}
+.mtitle{position:absolute;left:36px;bottom:20px;right:36px;z-index:3}
+.mtitle h2{font-size:42px;font-weight:800;letter-spacing:-1px;line-height:1.05;text-shadow:0 3px 20px #000}
+.mtitle .tag{color:var(--tx2);font-style:italic;margin-top:6px}
+.mbody{padding:10px 36px 36px}
+.mgrid{display:grid;grid-template-columns:1fr 260px;gap:34px;margin-top:16px}
+.mbody p.ov{line-height:1.7;color:#d6d6de;font-size:15.5px}
+.side div{font-size:13.5px;color:var(--tx3);margin-bottom:12px;line-height:1.5}
+.side b{color:var(--tx2);font-weight:600}
+.genres{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.genres span{font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--tx2)}
+h3{font-size:17px;font-weight:700;margin:28px 0 12px}
+.prov{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.prov img{width:46px;height:46px;border-radius:12px}
+.prov .lbl{font-size:12px;color:var(--tx3);font-weight:700;width:100%;text-transform:uppercase;letter-spacing:1px}
+.cast{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px}
+.person{flex:0 0 92px;text-align:center}
+.person .av{width:92px;height:92px;border-radius:50%;background:var(--card) center/cover;margin-bottom:7px}
+.person[data-p]{cursor:pointer}
+.person .av{transition:transform .2s,box-shadow .2s}
+.person[data-p]:hover .av{transform:scale(1.06);box-shadow:0 0 0 3px var(--acc)}
+.person[data-p]:hover b{color:var(--acc)}
+.mback{position:absolute;top:14px;left:14px;z-index:5;width:40px;height:40px;border-radius:50%;background:#000a;display:grid;place-items:center;font-size:28px;line-height:1;padding-bottom:3px}
+.mback:hover{background:#000}
+.phead{position:relative;overflow:hidden;padding:56px 36px 30px}
+.pbg{position:absolute;inset:0;background-size:cover;background-position:center 25%;opacity:.35;filter:blur(3px);transform:scale(1.08)}
+.phead::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg2) 5%,#14141c99)}
+.pin{position:relative;z-index:2;display:grid;grid-template-columns:200px 1fr;gap:30px;align-items:end}
+.pph{aspect-ratio:2/3;border-radius:16px;background:var(--card) center/cover;box-shadow:0 20px 50px #000c;display:grid;place-items:center;font-size:64px;font-weight:800;color:var(--tx3)}
+.pin h2{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1.05;margin:8px 0 12px}
+.pstats{display:flex;gap:28px;margin-top:20px}
+.pstats b{display:block;font-size:24px;font-weight:800}
+.pstats span{font-size:12px;color:var(--tx3);font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.pbio{max-height:10.2em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent)}
+.pbio.open{max-height:none;-webkit-mask-image:none}
+.more{color:var(--acc);font-weight:700;font-size:14px;margin-top:6px}
+.flist{display:flex;flex-direction:column;gap:2px}
+.frow{display:grid;grid-template-columns:62px 38px 1fr auto auto;gap:14px;align-items:center;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background .15s}
+.frow:hover{background:#ffffff0d}
+.fy{color:var(--tx3);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.fp{width:38px;height:57px;border-radius:6px;background:var(--card) center/cover}
+.ft b{display:block;font-size:14.5px;font-weight:600}
+.ft span{display:block;font-size:12.5px;color:var(--tx3);margin-top:2px}
+.fv{color:var(--acc);font-size:13px;font-weight:700}
+.fs{color:var(--ok);font-weight:800}
+.person b{font-size:12.5px;display:block;line-height:1.3}
+.person span{font-size:11.5px;color:var(--tx3);display:block;line-height:1.3;margin-top:2px}
+.mbox .scroller{padding:6px 0 10px}
+.mbox .card{width:140px}
+
+/* key screen */
+#keyscr{position:fixed;inset:0;z-index:200;display:none;place-items:center;background:radial-gradient(ellipse at top,#2a2030,#0b0b10 60%)}
+#keyscr.on{display:grid}
+.kbox{width:min(520px,92vw);padding:40px;border-radius:22px;background:var(--bg2);border:1px solid var(--line);text-align:center}
+.kbox .logo{justify-content:center;font-size:34px;margin-bottom:12px}
+.kbox p{color:var(--tx2);line-height:1.6;margin-bottom:22px;font-size:14.5px}
+.kbox input{width:100%;padding:13px 16px;border-radius:12px;background:#0b0b10;border:1px solid var(--line);outline:none;margin-bottom:14px;font-family:Consolas,monospace;font-size:13px}
+.kbox .err{color:var(--acc2);font-size:13.5px;min-height:20px;margin-bottom:8px}
+/* avatar */
+.av-btn{width:38px;height:38px;border-radius:50%;padding:0;overflow:hidden;box-shadow:0 0 0 2px #ffffff22;transition:box-shadow .2s}
+.av-btn:hover,.av-btn.on{box-shadow:0 0 0 2px var(--acc)}
+.avatar{border-radius:50%;display:grid;place-items:center;font-weight:800;color:#1a1205;background-size:cover;background-position:center;flex:0 0 auto}
+/* settings */
+.sett{display:grid;grid-template-columns:220px 1fr;gap:40px;max-width:1080px;margin:0 auto}
+.smenu{position:sticky;top:96px;align-self:start;display:flex;flex-direction:column;gap:2px}
+.smenu .back{display:inline-flex;align-items:center;gap:8px;color:var(--tx2);font-weight:700;margin-bottom:18px;padding:8px 0}
+.smenu .back:hover{color:var(--tx)}
+.smenu a{padding:10px 14px;border-radius:10px;color:var(--tx2);font-weight:600;text-decoration:none;font-size:14.5px}
+.smenu a:hover{background:#ffffff0d;color:var(--tx)}
+.smenu a.on{background:#ffffff14;color:var(--tx)}
+.scol h1{font-size:34px;font-weight:800;letter-spacing:-1px;margin-bottom:24px}
+.sblock{background:var(--bg2);border:1px solid var(--line);border-radius:18px;margin-bottom:22px;scroll-margin-top:96px}
+.sblock>h2{font-size:13px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--tx3);padding:20px 24px 4px}
+.srow{display:flex;align-items:center;gap:20px;padding:16px 24px;border-top:1px solid var(--line)}
+.sblock>h2+.srow{border-top:0}
+.srow .lab{flex:1}
+.srow .lab b{display:block;font-size:15px;font-weight:600}
+.srow .lab span{display:block;font-size:13px;color:var(--tx3);margin-top:3px;line-height:1.45}
+.switch{position:relative;width:46px;height:26px;flex:0 0 auto}
+.switch input{opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;border-radius:999px;background:#ffffff1f;transition:.2s;cursor:pointer}
+.switch i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked+i{background:var(--acc)}
+.switch input:checked+i::after{transform:translateX(20px)}
+.prof{display:flex;align-items:center;gap:22px;padding:24px}
+.prof .nm{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.prof .sub2{color:var(--tx3);font-size:13.5px;margin-top:4px}
+.prof input{background:transparent;border:0;border-bottom:1px dashed #ffffff30;font-size:24px;font-weight:800;letter-spacing:-.5px;outline:none;padding:2px 0;width:100%;max-width:340px}
+.prof input:focus{border-bottom-color:var(--acc)}
+.pst{display:flex;gap:30px;padding:0 24px 22px}
+.pst b{font-size:22px;font-weight:800;display:block}
+.pst span{font-size:12px;color:var(--tx3);font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.colors{display:flex;gap:8px}
+.colors button{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 2px transparent;transition:.15s}
+.colors button.on{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px var(--tx)}
+.tmdb{display:flex;align-items:center;gap:16px;padding:18px 24px;border-top:1px solid var(--line)}
+.tmdb .lg{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#90cea1,#01b4e4);display:grid;place-items:center;font-weight:800;color:#0d253f;font-size:13px;flex:0 0 auto}
+.tmdb .lab{flex:1}
+.tmdb .lab b{display:block;font-size:15px}
+.tmdb .lab span{display:block;font-size:13px;color:var(--tx3);margin-top:3px;line-height:1.45}
+.ok-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+.btn.sm{padding:8px 16px;font-size:13.5px}
+.btn.danger{background:#e5484d22;color:#ff8a8f}
+.btn.danger:hover{background:#e5484d40}
+.kbox .row2{display:flex;gap:10px}
+.kbox .row2 .btn{flex:1;justify-content:center}
+/* auth */
+#auth{position:fixed;inset:0;z-index:250;display:none;place-items:center;background:radial-gradient(ellipse at top,#2a2030,#0b0b10 62%);app-region:drag;-webkit-app-region:drag}
+#auth.on{display:grid}
+body.authing #top{z-index:300;background:none!important;border:0!important;backdrop-filter:none!important}
+body.authing #top>*:not(#wc){visibility:hidden}
+#auth .abox{width:min(440px,92vw);app-region:no-drag;-webkit-app-region:no-drag}
+#auth .logo{justify-content:center;font-size:34px;flex-direction:column;gap:12px;margin-bottom:26px}
+#auth .logo img{width:72px;height:72px}
+.users{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+.utile{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--tx2);transition:.15s}
+.utile .avatar{box-shadow:0 0 0 2px transparent;transition:.15s}
+.utile:hover{color:var(--tx)} .utile:hover .avatar,.utile.on .avatar{box-shadow:0 0 0 3px var(--acc)}
+.utile.on{color:var(--tx)}
+.acard{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:26px}
+.atabs{display:flex;background:#ffffff0d;border-radius:999px;padding:4px;margin-bottom:20px}
+.atabs button{flex:1;padding:9px;border-radius:999px;font-weight:700;color:var(--tx2)}
+.atabs button.on{background:var(--tx);color:#111}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:12px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.fld input{width:100%;padding:12px 14px;border-radius:12px;background:#0b0b10;border:1px solid var(--line);outline:none;transition:border-color .15s}
+.fld input:focus{border-color:var(--acc)}
+.aerr{color:var(--acc2);font-size:13.5px;min-height:20px;margin:4px 0 10px}
+.acard .btn{width:100%;justify-content:center}
+.anote{text-align:center;color:var(--tx3);font-size:12.5px;margin-top:16px;line-height:1.5}
+.pwbox{display:none;gap:10px;padding:0 24px 18px;flex-wrap:wrap}
+.pwbox.on{display:flex}
+.pwbox input{flex:1;min-width:160px;padding:10px 12px;border-radius:10px;background:#0b0b10;border:1px solid var(--line);outline:none}
+/* password eye */
+.pw{position:relative;display:block;flex:1;min-width:160px}
+.pw input{padding-right:44px!important;width:100%}
+.pw .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--tx3)}
+.pw .eye:hover{color:var(--tx);background:#ffffff10}
+/* avatar picker */
+.prof .avwrap{position:relative;cursor:pointer;border-radius:50%}
+.prof .avwrap::after{content:"Değiştir";position:absolute;inset:0;border-radius:50%;background:#000a;color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;opacity:0;transition:.15s}
+.prof .avwrap:hover::after{opacity:1}
+#picker{position:fixed;inset:68px 0 0 0;z-index:120;display:none;background:#000b;backdrop-filter:blur(6px);overflow-y:auto;padding:24px 20px 40px}
+#picker.on{display:block;animation:fd .2s}
+.pkbox{max-width:900px;margin:0 auto;background:var(--bg2);border-radius:20px;padding:26px 28px 30px;box-shadow:0 30px 80px #000;animation:pop .3s ease-out}
+.pkhead{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.pkhead h2{font-size:24px;font-weight:800;letter-spacing:-.5px;flex:1}
+.pksearch{display:flex;gap:10px;margin-bottom:14px}
+.pksearch input{flex:1;padding:12px 16px;border-radius:12px;background:#0b0b10;border:1px solid var(--line);outline:none}
+.pksearch input:focus{border-color:var(--acc)}
+.pkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px;margin-top:8px}
+.pkitem{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:12.5px;font-weight:600;color:var(--tx2)}
+.pkitem .ph2{width:104px;height:104px;border-radius:50%;background:var(--card) center 22%/cover;box-shadow:0 0 0 2px transparent;transition:.15s}
+.pkitem:hover .ph2{box-shadow:0 0 0 3px var(--acc);transform:scale(1.04)}
+.pkitem:hover{color:var(--tx)}
+.pkitem .ph2.sq{border-radius:18px}
+.pkitem span{line-height:1.3;max-width:110px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pksub{font-size:13px;color:var(--tx3);margin:16px 0 4px;font-weight:700;text-transform:uppercase;letter-spacing:1px}
+/* player */
+#player{position:fixed;inset:0;z-index:400;background:#000;display:none}
+#player.on{display:block}
+#player .pl-stage,#player .pl-stage iframe,#player .pl-stage video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;object-fit:contain}
+#player .pl-top{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:16px 22px 40px;background:linear-gradient(#000c,#0000);transition:opacity .3s}
+#player.idle .pl-top{opacity:0;pointer-events:none}
+#player.idle{cursor:none}
+.pl-back{width:42px;height:42px;border-radius:50%;background:#ffffff1f;font-size:28px;line-height:1;padding-bottom:3px}
+.pl-back:hover{background:#ffffff38}
+.pl-t{flex:1;min-width:0}
+.pl-t b{display:block;font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-t span{display:block;font-size:13px;color:var(--tx2)}
+#player select{background:#000a;border:1px solid #ffffff30}
+.pl-fs{width:42px;height:42px;border-radius:10px;background:#ffffff1f;font-size:20px}
+.pl-wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--tx2);font-weight:600}
+/* episodes */
+.eplist{display:flex;flex-direction:column;gap:4px}
+.ep{display:grid;grid-template-columns:180px 1fr;gap:16px;padding:10px;border-radius:14px;cursor:pointer;transition:background .15s;align-items:start}
+.ep:hover{background:#ffffff0b}
+.ep.future{opacity:.45;cursor:default}
+.ep .es{aspect-ratio:16/9;border-radius:10px;background:var(--card) center/cover;position:relative;display:grid;place-items:center}
+.ep .es span{width:40px;height:40px;border-radius:50%;background:#000a;display:grid;place-items:center;font-size:15px;opacity:0;transition:.15s}
+.ep:hover .es span{opacity:1}
+.ep.busy .es span{opacity:1;animation:sk 1s infinite}
+.ep.busy .es span::after{content:"";position:absolute}
+.et b{display:block;font-size:15px;font-weight:700}
+.et span{display:block;font-size:12.5px;color:var(--tx3);margin:3px 0 6px}
+.et p{font-size:13.5px;color:var(--tx2);line-height:1.5}
+.epnote{font-size:12.5px;color:var(--tx3);margin-top:8px}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--tx);color:#111;padding:11px 20px;border-radius:999px;font-weight:700;font-size:14px;z-index:300;transition:.3s;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%)}
+@media (max-width:820px){
+  .sett{grid-template-columns:1fr} .smenu{position:static;flex-direction:row;flex-wrap:wrap}
+  #top{padding:0 16px;gap:12px} nav button{padding:7px 9px;font-size:13px} #sbox input{width:150px} #sbox input:focus{width:190px}
+  #hero .in{left:16px;right:16px} #wc{margin-right:-16px} #wc button{width:44px} .row h2,.page{padding-left:16px;padding-right:16px} .scroller{padding-left:16px;padding-right:16px}
+  .spot,.mgrid{grid-template-columns:1fr} .spot img{max-width:220px}
+}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="logo"><img src="logo.svg" alt=""><span>v<span class="g">i</span>tr<span class="o">i</span>n</span></div>
+  <nav id="nav">
+    <button data-v="home" class="on">Ana Sayfa</button>
+    <button data-v="movie">Filmler</button>
+    <button data-v="tv">Diziler</button>
+    <button data-v="oner">✨ Bana Öner</button>
+    <button data-v="list">Listem</button>
+  </nav>
+  <div id="sbox">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" placeholder="Film, dizi, oyuncu ara…  ( / )" autocomplete="off">
+  </div>
+  <button class="av-btn" id="setBtn" title="Profil ve ayarlar"></button>
+  <div id="wc">
+    <button data-w="min" title="Simge durumuna küçült"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.2"/></svg></button>
+    <button data-w="max" title="Ekranı kapla" id="wmax"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/></svg></button>
+    <button data-w="close" class="x" title="Kapat"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.3"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>
+  </div>
+</header>
+
+<div id="view"></div>
+
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+
+<div id="keyscr">
+  <div class="kbox">
+    <div class="logo"><img src="logo.svg" alt=""><span>v<span class="g">i</span>tr<span class="o">i</span>n</span></div>
+    <p>Afiş ve bilgiler <b>themoviedb.org</b>'dan gelir. TV'deki Vitrin'de kullandığın anahtarı buraya yapıştır
+      (TMDB → Ayarlar → API: "API Anahtarı" ya da "API Okuma Erişim Jetonu"). Bir kez sorulur.</p>
+    <input id="keyIn" placeholder="API anahtarı veya eyJ… ile başlayan jeton" spellcheck="false">
+    <div class="err" id="keyErr"></div>
+    <div class="row2"><button class="btn sec" id="keyCancel" style="display:none">‹ Vazgeç</button><button class="btn pri" id="keyOk">Kaydet ve başla</button></div>
+    <p style="margin:16px 0 0;font-size:12.5px"><a href="https://www.themoviedb.org/settings/api" target="_blank">Anahtarı nereden alırım?</a></p>
+  </div>
+</div>
+<div id="picker"><div class="pkbox" id="pkbox"></div></div>
+<input type="file" id="avFile" accept="image/*" hidden>
+<div id="auth">
+  <div class="abox">
+    <div class="logo"><img src="logo.svg" alt=""><span>v<span class="g">i</span>tr<span class="o">i</span>n</span></div>
+    <div class="users" id="aUsers"></div>
+    <div class="acard">
+      <div class="atabs"><button data-t="in" class="on">Giriş yap</button><button data-t="up">Üye ol</button></div>
+      <form id="aForm" autocomplete="on">
+        <div class="fld" id="fName" style="display:none"><label>Adın</label><input id="aName" maxlength="30" autocomplete="name"></div>
+        <div class="fld"><label>E-posta</label><input id="aMail" type="email" autocomplete="username" spellcheck="false"></div>
+        <div class="fld"><label>Şifre</label><input id="aPass" type="password" autocomplete="current-password"></div>
+        <div class="fld" id="fPass2" style="display:none"><label>Şifre (tekrar)</label><input id="aPass2" type="password" autocomplete="new-password"></div>
+        <label class="tog" style="margin:4px 0 6px"><input type="checkbox" id="aRem" checked> Beni hatırla</label>
+        <div class="aerr" id="aErr"></div>
+        <button class="btn pri" id="aGo" type="submit">Giriş yap</button>
+      </form>
+    </div>
+    <div class="anote">Üyelikler bu bilgisayarda tutulur; şifreler geri çözülemeyecek şekilde saklanır.<br>Her üyenin Listem'i, izledikleri ve ayarları ayrıdır.</div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="free.js"></script>
+<script>
+const IMG = 'https://image.tmdb.org/t/p/';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+// ---- members (local) ----
+const UKEYS = ['mylist', 'seen', 'oner', 'settings', 'profile'];
+const sess = { get() { try { return localStorage.getItem('session') || sessionStorage.getItem('session') || ''; } catch { return ''; } } };
+let USERS = store.get('users', []);
+let UID = sess.get();
+if (UID && !USERS.some(u => u.id === UID)) UID = '';
+{ const g = store.get, st = store.set;
+  store.get = (k, d) => g(UKEYS.includes(k) && UID ? 'u.' + UID + '.' + k : k, d);
+  store.set = (k, v) => st(UKEYS.includes(k) && UID ? 'u.' + UID + '.' + k : k, v); }
+const ME = () => USERS.find(u => u.id === UID);
+let KEY = store.get('key', '');
+const SET = Object.assign({ lang: 'tr-TR', region: 'TR', heroAuto: true, card: 'm', hideSeen: true, autoTrailer: false }, store.get('settings', {}));
+let PROFILE = Object.assign({ name: '', color: 0 }, store.get('profile', {}));
+let SESSION = '', ACCT = null; // TMDB account login removed: TMDB is only the catalogue
+const REGIONS = { TR: ['Türkiye', 'tr'], US: ['ABD', 'en'], GB: ['Birleşik Krallık', 'en'], DE: ['Almanya', 'de'], NL: ['Hollanda', 'nl'], FR: ['Fransa', 'fr'], AZ: ['Azerbaycan', 'az'] };
+const LANGS = { 'tr-TR': 'Türkçe', 'en-US': 'English', 'de-DE': 'Deutsch', 'fr-FR': 'Français', 'es-ES': 'Español', 'ru-RU': 'Русский', 'ar-SA': 'العربية', 'az-AZ': 'Azərbaycan' };
+const localLang = () => (REGIONS[SET.region] || REGIONS.TR)[1];
+const AV_COLORS = ['linear-gradient(135deg,#f6d27a,#ff5e6c)', 'linear-gradient(135deg,#7ad7f6,#5e6cff)', 'linear-gradient(135deg,#9af67a,#1fb89a)', 'linear-gradient(135deg,#f67ad9,#8a5eff)', 'linear-gradient(135deg,#ffb36b,#ff6b3d)', 'linear-gradient(135deg,#d6d6e0,#7d7d92)'];
+function applySettings() {
+  document.documentElement.style.setProperty('--cw', { s: '150px', m: '178px', l: '214px' }[SET.card] || '178px');
+  store.set('settings', SET);
+}
+const cache = new Map();
+
+async function api(path, params = {}) {
+  const u = new URL('https://api.themoviedb.org/3' + path);
+  u.searchParams.set('language', params.language || SET.lang);
+  for (const [k, v] of Object.entries(params)) if (v !== '' && v != null && k !== 'language') u.searchParams.set(k, v);
+  const v4 = KEY.startsWith('eyJ');
+  if (!v4) u.searchParams.set('api_key', KEY);
+  const url = u.toString();
+  if (cache.has(url)) return cache.get(url);
+  const p = fetch(url, { headers: v4 ? { Authorization: 'Bearer ' + KEY } : {} }).then(async r => {
+    if (r.status === 401) { showKey('Anahtar geçersiz, tekrar dener misin?'); throw new Error('401'); }
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  });
+  cache.set(url, p);
+  p.catch(() => cache.delete(url));
+  return p;
+}
+
+/* ---------- state ---------- */
+let myList = store.get('mylist', []);   // [{id,type,title,poster,backdrop,vote,date}]
+let seen = store.get('seen', []);       // ["movie:123"]
+const k = it => it.type + ':' + it.id;
+const inList = it => myList.some(x => k(x) === k(it));
+const isSeen = it => seen.includes(k(it));
+function toggleList(it) {
+  if (inList(it)) myList = myList.filter(x => k(x) !== k(it)), toast('Listemden çıkarıldı');
+  else myList.unshift(slim(it)), toast('Listeme eklendi');
+  store.set('mylist', myList);
+  tmdbWatch(it, inList(it));
+}
+function toggleSeen(it) {
+  if (isSeen(it)) seen = seen.filter(x => x !== k(it)), toast('İzlendi işareti kaldırıldı');
+  else seen.push(k(it)), toast('İzledim — artık önerilmeyecek');
+  store.set('seen', seen);
+}
+const slim = it => ({ id: it.id, type: it.type, title: it.title, poster: it.poster, backdrop: it.backdrop, vote: it.vote, date: it.date });
+function norm(r, def) {
+  const type = r.media_type || def;
+  if (type === 'person') return null;
+  return { id: r.id, type, title: r.title || r.name, poster: r.poster_path, backdrop: r.backdrop_path,
+    vote: r.vote_average || 0, date: r.release_date || r.first_air_date || '', overview: r.overview, genres: r.genre_ids || [] };
+}
+const list = (arr, def) => (arr || []).map(r => norm(r, def)).filter(Boolean);
+const year = d => (d || '').slice(0, 4);
+
+let GENRES = {};
+async function loadGenres() {
+  const [m, t] = await Promise.all([api('/genre/movie/list'), api('/genre/tv/list')]);
+  for (const g of [...m.genres, ...t.genres]) GENRES[g.id] = g.name;
+}
+
+/* ---------- UI helpers ---------- */
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1800); }
+function cardHTML(it, i, mode) {
+  const img = mode === 'wide' ? (it.backdrop ? IMG + 'w780' + it.backdrop : '') : (it.poster ? IMG + 'w342' + it.poster : '');
+  return `<div class="card" data-i="${i}">
+    ${mode === 'rank' ? `<div class="num">${i + 1}</div>` : ''}
+    <div class="ph">${img ? `<img loading="lazy" src="${img}" alt="">` : `<div class="noimg">${esc(it.title)}</div>`}
+      ${it.vote ? `<span class="badge r">★ ${it.vote.toFixed(1)}</span>` : ''}
+      ${it.type === 'tv' ? `<span class="badge">DİZİ</span>` : ''}
+      ${isSeen(it) ? `<span class="badge seen">✓ İzlendi</span>` : ''}
+      ${it.free ? `<span class="badge free">ÜCRETSİZ</span>` : ''}
+    </div>
+    <div class="t">${esc(it.title)}</div>
+    <div class="s">${year(it.date)}${it.genres?.[0] && GENRES[it.genres[0]] ? ' · ' + GENRES[it.genres[0]] : ''}</div>
+  </div>`;
+}
+function bindCards(root, items) {
+  root.querySelectorAll('.card').forEach(c => c.onclick = () => openDetail(items[+c.dataset.i]));
+}
+function rowEl(title, sub, mode) {
+  const s = document.createElement('section');
+  s.className = 'row' + (mode ? ' ' + mode : '');
+  s.innerHTML = `<h2>${title}${sub ? `<small>${sub}</small>` : ''}</h2>
+    <div class="track"><button class="arrow l"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div class="scroller">${'<div class="card"><div class="ph skel"></div></div>'.repeat(8)}</div>
+    <button class="arrow r"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"><path d="m9 18 6-6-6-6"/></svg></button></div>`;
+  const sc = s.querySelector('.scroller');
+  s.querySelector('.l').onclick = () => sc.scrollBy({ left: -sc.clientWidth * .85 });
+  s.querySelector('.r').onclick = () => sc.scrollBy({ left: sc.clientWidth * .85 });
+  return s;
+}
+async function addRow(parent, title, sub, loader, mode) {
+  const s = rowEl(title, sub, mode);
+  parent.appendChild(s);
+  try {
+    let items = (await loader()).filter(x => mode === 'wide' ? x.backdrop : true);
+    if (mode === 'rank') items = items.slice(0, 10);
+    if (!items.length) { s.remove(); return; }
+    const sc = s.querySelector('.scroller');
+    sc.innerHTML = items.map((it, i) => cardHTML(it, i, mode)).join('');
+    bindCards(sc, items);
+  } catch (e) { s.remove(); }
+}
+function gridHTML(items) { return `<div class="grid">${items.map((it, i) => cardHTML(it, i)).join('')}</div>`; }
+
+/* ---------- views ---------- */
+let current = 'home', heroTimer, prevView = 'home';
+function go(v, arg) {
+  if (v === 'settings' && current !== 'settings') prevView = current === 'search' ? 'home' : current;
+  current = v; clearInterval(heroTimer);
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#setBtn').classList.toggle('on', v === 'settings');
+  window.scrollTo(0, 0);
+  ({ home, movie: () => browse('movie'), tv: () => browse('tv'), oner, list: listPage, search, settings })[v](arg);
+}
+
+async function home() {
+  const V = $('#view');
+  V.innerHTML = `<section id="hero"><div class="bd"></div><div class="in"></div><div id="hdots"></div></section><main id="rows"></main>`;
+  const rows = $('#rows');
+  api('/trending/all/day').then(d => hero(list(d.results).filter(x => x.backdrop).slice(0, 6))).catch(() => {});
+  addRow(rows, 'Bu hafta Top 10', '', async () => list((await api('/trending/all/week')).results), 'rank');
+  addFreeRows(rows);
+  if (myList.length) {
+    const seed = myList[Math.floor(Math.random() * myList.length)];
+    addRow(rows, `Çünkü listende “${esc(seed.title)}” var`, '', async () =>
+      list((await api(`/${seed.type}/${seed.id}/recommendations`)).results, seed.type).filter(x => !inList(x) && !isSeen(x)));
+  }
+  addRow(rows, 'Popüler diziler', '', async () => list((await api('/tv/popular')).results, 'tv'));
+  addRow(rows, 'Sinemada şimdi', '', async () => list((await api('/movie/now_playing', { region: SET.region })).results, 'movie'), 'wide');
+  addRow(rows, 'Yerli yapımlar', 'Türk dizi ve filmleri', async () => {
+    const [a, b] = await Promise.all([
+      api('/discover/tv', { with_original_language: localLang(), sort_by: 'popularity.desc', 'vote_count.gte': 20 }),
+      api('/discover/movie', { with_original_language: localLang(), sort_by: 'popularity.desc', 'vote_count.gte': 30 })]);
+    return shuffle([...list(a.results, 'tv'), ...list(b.results, 'movie')]);
+  });
+  addRow(rows, 'Tüm zamanların en iyileri', 'Filmler', async () => list((await api('/movie/top_rated')).results, 'movie'));
+  addRow(rows, 'Bitirilmesi kolay mini diziler', 'Tek sezonluk, yüksek puanlı', async () =>
+    list((await api('/discover/tv', { sort_by: 'vote_average.desc', 'vote_count.gte': 400, with_type: 2, 'first_air_date.gte': '2015-01-01' })).results, 'tv'));
+  addRow(rows, 'Yakında', 'Vizyona girecek filmler', async () => list((await api('/movie/upcoming', { region: SET.region })).results, 'movie'), 'wide');
+  addRow(rows, 'En sevilen diziler', '', async () => list((await api('/tv/top_rated')).results, 'tv'));
+}
+
+function hero(items) {
+  if (!items.length) return;
+  let i = 0;
+  const bd = $('#hero .bd'), inn = $('#hero .in'), dots = $('#hdots');
+  dots.innerHTML = items.map((_, j) => `<b data-j="${j}"></b>`).join('');
+  const show = j => {
+    i = j; const it = items[j];
+    bd.style.opacity = 0;
+    const img = new Image(); img.src = IMG + 'original' + it.backdrop;
+    img.onload = () => { bd.style.backgroundImage = `url(${img.src})`; bd.style.opacity = 1; };
+    inn.innerHTML = `<div class="kicker">${it.type === 'tv' ? 'Dizi' : 'Film'} · Bugün trend #${j + 1}</div>
+      <h1>${esc(it.title)}</h1>
+      <div class="meta"><span class="star">★ ${it.vote.toFixed(1)}</span><span class="dot"></span><span>${year(it.date)}</span>
+        ${it.genres.slice(0, 3).map(g => GENRES[g] ? `<span class="dot"></span><span>${GENRES[g]}</span>` : '').join('')}</div>
+      <p>${esc(it.overview || '')}</p>
+      <div class="btns"><button class="btn pri" id="hDet">▶&nbsp; Detay ve fragman</button>
+        <button class="btn sec" id="hList">${inList(it) ? '✓ Listemde' : '+ Listem'}</button>${googleBtn(it.title)}</div>`;
+    $('#hDet').onclick = () => openDetail(it);
+    $('#hList').onclick = e => { toggleList(it); e.target.textContent = inList(it) ? '✓ Listemde' : '+ Listem'; };
+    dots.querySelectorAll('b').forEach((b, x) => b.classList.toggle('on', x === j));
+  };
+  dots.onclick = e => { if (e.target.dataset.j) { show(+e.target.dataset.j); restart(); } };
+  const restart = () => { clearInterval(heroTimer); if (!SET.heroAuto) return; heroTimer = setInterval(() => show((i + 1) % items.length), 9000); };
+  show(0); restart();
+}
+
+async function browse(type) {
+  const V = $('#view');
+  const gl = (await api(`/genre/${type}/list`)).genres;
+  V.innerHTML = `<div class="page"><h1>${type === 'tv' ? 'Diziler' : 'Filmler'}</h1><div class="sub">Türe ve sıralamaya göre keşfet</div>
+    <div class="chips" id="gch"><button class="chip on" data-g="">Hepsi</button>${gl.map(g => `<button class="chip" data-g="${g.id}">${g.name}</button>`).join('')}</div>
+    <div class="chips" id="sch">
+      <button class="chip on" data-s="popularity.desc">Popüler</button><button class="chip" data-s="vote_average.desc">En yüksek puan</button>
+      <button class="chip" data-s="${type === 'tv' ? 'first_air_date' : 'primary_release_date'}.desc">En yeni</button>
+      <button class="chip" data-s="tr">🇹🇷 Yerli</button></div>
+    <div id="bgrid"></div><div style="text-align:center;margin-top:30px"><button class="btn sec" id="more">Daha fazla</button></div></div>`;
+  let g = '', s = 'popularity.desc', page = 1, items = [];
+  const load = async (reset) => {
+    if (reset) { page = 1; items = []; }
+    const p = { page, with_genres: g, sort_by: s === 'tr' || s === 'free' ? 'popularity.desc' : s, 'vote_count.gte': s.startsWith('vote') ? 300 : 20 };
+    if (s === 'tr') p.with_original_language = localLang();
+    if (s === 'free') { p.sort_by = 'popularity.desc'; p.watch_region = SET.region; p.with_watch_monetization_types = 'free|ads'; }
+    if (s.includes('date')) p[type === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte'] = new Date().toISOString().slice(0, 10);
+    const d = await api(`/discover/${type}`, p);
+    items = items.concat(list(d.results, type).map(x => (x.free = s === 'free', x)));
+    $('#bgrid').innerHTML = gridHTML(items); bindCards($('#bgrid'), items);
+  };
+  const chipset = (sel, fn) => $(sel).onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
+    $(sel).querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); fn(b); load(true); };
+  chipset('#gch', b => g = b.dataset.g); chipset('#sch', b => s = b.dataset.s);
+  $('#more').onclick = () => { page++; load(); };
+  load(true);
+}
+
+function listPage() {
+  const V = $('#view');
+  const show = (f) => {
+    const items = myList.filter(x => f === 'all' || x.type === f);
+    $('#lgrid').innerHTML = items.length ? gridHTML(items) : `<div class="empty">Listen boş. Beğendiğin bir şeyin detayında “+ Listem”e bas.</div>`;
+    bindCards($('#lgrid'), items);
+  };
+  V.innerHTML = `<div class="page"><h1>Listem</h1><div class="sub">${myList.length} yapım · izlendi olarak işaretlediklerin: ${seen.length}</div>
+    <div class="chips" id="lch"><button class="chip on" data-f="all">Hepsi</button><button class="chip" data-f="movie">Filmler</button><button class="chip" data-f="tv">Diziler</button></div>
+    <div id="lgrid"></div></div>`;
+  $('#lch').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('#lch').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); show(b.dataset.f); };
+  show('all');
+}
+
+async function search(q) {
+  const V = $('#view');
+  V.innerHTML = `<div class="page"><h1>“${esc(q)}”</h1><div class="sub">Arama sonuçları</div><div id="sgrid"><div class="empty">Aranıyor…</div></div></div>`;
+  const d = await api('/search/multi', { query: q, include_adult: false });
+  let items = [];
+  for (const r of d.results) {
+    if (r.media_type === 'person') items.push(...list(r.known_for || []));
+    else { const n = norm(r); if (n) items.push(n); }
+  }
+  const seenK = new Set(); items = items.filter(x => !seenK.has(k(x)) && seenK.add(k(x)));
+  $('#sgrid').innerHTML = items.length ? gridHTML(items) : `<div class="empty">Bir şey bulunamadı.</div>`;
+  bindCards($('#sgrid'), items);
+}
+
+/* ---------- Bana Öner ---------- */
+const MOODS = [
+  { e: '😂', n: 'Gülmek istiyorum', d: 'Komedi', m: '35', t: '35' },
+  { e: '😰', n: 'Diken üstünde', d: 'Gerilim, gizem', m: '53|9648', t: '9648|80' },
+  { e: '💥', n: 'Aksiyon', d: 'Macera, hız', m: '28|12', t: '10759' },
+  { e: '❤️', n: 'Romantik', d: 'Aşk hikayeleri', m: '10749', t: '18', tk: '9840' },
+  { e: '👻', n: 'Korkmak istiyorum', d: 'Korku', m: '27', t: '9648', tk: '315058' },
+  { e: '🚀', n: 'Başka dünyalar', d: 'Bilim kurgu, fantastik', m: '878|14', t: '10765' },
+  { e: '🕵️', n: 'Suç ve dedektif', d: 'Polisiye', m: '80', t: '80' },
+  { e: '🧠', n: 'Düşündürsün', d: 'Sağlam dram', m: '18', t: '18', min: 7.6 },
+  { e: '👨‍👩‍👧', n: 'Aileyle', d: 'Herkese uygun', m: '10751|16', t: '10751|16' },
+  { e: '📚', n: 'Gerçek hikaye', d: 'Belgesel, tarih', m: '99|36', t: '99' },
+  { e: '🎲', n: 'Şaşırt beni', d: 'Tamamen rastgele', m: '', t: '' },
+];
+let onerState = store.get('oner', { mood: 0, type: 'any', era: 'any', min: 7, tr: false, short: false, prov: '' });
+let pool = [], poolIdx = 0;
+
+async function oner() {
+  const V = $('#view'), S = onerState;
+  V.innerHTML = `<div class="page"><h1>Bu akşam ne izlesem?</h1><div class="sub">Modunu seç, gerisini Vitrin halletsin. İzlediklerini “İzledim” ile işaretle, bir daha önermeyeyim.</div>
+    <div class="moods" id="moods">${MOODS.map((m, i) => `<button class="mood${i === S.mood ? ' on' : ''}" data-i="${i}"><span class="e">${m.e}</span><b>${m.n}</b><span>${m.d}</span></button>`).join('')}</div>
+    <div class="filters">
+      <div class="fl"><label>Ne olsun</label><div class="seg" id="fType">${[['any', 'Fark etmez'], ['movie', 'Film'], ['tv', 'Dizi']].map(([v, l]) => `<button data-v="${v}" class="${S.type === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="fl"><label>Dönem</label><div class="seg" id="fEra">${[['any', 'Hepsi'], ['new', '2020+'], ['10s', '2010\'lar'], ['old', 'Klasik']].map(([v, l]) => `<button data-v="${v}" class="${S.era === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="fl"><label>En az puan</label><select id="fMin">${[6, 6.5, 7, 7.5, 8].map(v => `<option ${S.min == v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div class="fl"><label>Platform</label><select id="fProv"><option value="">Hepsi</option></select></div>
+      <div class="fl"><label class="tog"><input type="checkbox" id="fTr" ${S.tr ? 'checked' : ''}> Yerli yapım</label>
+        <label class="tog" style="margin-top:8px"><input type="checkbox" id="fShort" ${S.short ? 'checked' : ''}> Kısa olsun</label></div>
+      <button class="btn acc" id="go" style="margin-left:auto">✨ Öner</button>
+    </div>
+    <div id="pick"></div></div>`;
+  // providers
+  api('/watch/providers/movie', { watch_region: SET.region }).then(d => {
+    const top = d.results.sort((a, b) => (a.display_priorities?.[SET.region] ?? 99) - (b.display_priorities?.[SET.region] ?? 99)).slice(0, 14);
+    $('#fProv').innerHTML += top.map(p => `<option value="${p.provider_id}" ${S.prov == p.provider_id ? 'selected' : ''}>${esc(p.provider_name)}</option>`).join('');
+  }).catch(() => {});
+  $('#moods').onclick = e => { const b = e.target.closest('.mood'); if (!b) return; S.mood = +b.dataset.i;
+    $('#moods').querySelectorAll('.mood').forEach(x => x.classList.toggle('on', x === b)); suggest(); };
+  const seg = (id, key) => $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v;
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  seg('#fType', 'type'); seg('#fEra', 'era');
+  $('#go').onclick = suggest;
+}
+
+async function suggest() {
+  const S = onerState;
+  S.min = +$('#fMin').value; S.tr = $('#fTr').checked; S.short = $('#fShort').checked; S.free = false; S.prov = $('#fProv').value;
+  store.set('oner', S);
+  const P = $('#pick'); P.style.display = 'block';
+  P.innerHTML = `<div class="spot"><div class="skel" style="aspect-ratio:2/3;border-radius:14px"></div><div><div class="kicker">Senin için seçiliyor…</div></div></div>`;
+  const m = MOODS[S.mood];
+  const types = S.type === 'any' ? ['movie', 'tv'] : [S.type];
+  const reqs = types.map(async type => {
+    const date = type === 'tv' ? 'first_air_date' : 'primary_release_date';
+    const p = { sort_by: 'popularity.desc', 'vote_average.gte': Math.max(S.min, m.min || 0), 'vote_count.gte': S.tr ? 40 : (type === 'tv' ? 150 : 400),
+      with_genres: type === 'tv' ? m.t : m.m, include_adult: false };
+    if (type === 'tv' && m.tk) { p.with_keywords = m.tk; }
+    if (S.era === 'new') p[date + '.gte'] = '2020-01-01';
+    if (S.era === '10s') { p[date + '.gte'] = '2010-01-01'; p[date + '.lte'] = '2019-12-31'; }
+    if (S.era === 'old') p[date + '.lte'] = '1999-12-31';
+    if (S.tr) p.with_original_language = localLang();
+    if (S.short) { if (type === 'movie') p['with_runtime.lte'] = 105; else p.with_type = 2; }
+    if (S.prov) { p.with_watch_providers = S.prov; p.watch_region = SET.region; p.with_watch_monetization_types = 'flatrate'; }
+    if (S.free) { p.watch_region = SET.region; p.with_watch_monetization_types = 'free|ads'; }
+    const first = await api(`/discover/${type}`, p);
+    const pages = Math.min(first.total_pages || 1, 8);
+    const picks = new Set([1]); while (picks.size < Math.min(3, pages)) picks.add(1 + Math.floor(Math.random() * pages));
+    const all = await Promise.all([...picks].map(pg => pg === 1 ? first : api(`/discover/${type}`, { ...p, page: pg })));
+    return all.flatMap(d => list(d.results, type));
+  });
+  const res = (await Promise.allSettled(reqs)).flatMap(r => r.status === 'fulfilled' ? r.value : []);
+  if (S.free) res.forEach(x => x.free = true);
+  pool = shuffle(res.filter(x => !(SET.hideSeen && isSeen(x)) && x.poster));
+  poolIdx = 0;
+  if (!pool.length) { P.innerHTML = `<div class="empty">Bu filtrelere uyan bir şey bulamadım. Puanı düşürmeyi ya da platformu “Hepsi” yapmayı dene.</div>`; return; }
+  showPick();
+}
+
+async function showPick() {
+  const P = $('#pick'), it = pool[poolIdx % pool.length], m = MOODS[onerState.mood];
+  const alts = pool.filter((_, i) => i !== poolIdx % pool.length).slice(0, 12);
+  let extra = '';
+  try {
+    const d = await api(`/${it.type}/${it.id}`);
+    extra = it.type === 'movie' ? (d.runtime ? `${Math.floor(d.runtime / 60)} sa ${d.runtime % 60} dk` : '')
+      : `${d.number_of_seasons} sezon · ${d.number_of_episodes} bölüm`;
+    it.overview = it.overview || d.overview;
+  } catch {}
+  const why = [m.n !== 'Şaşırt beni' ? `“${m.n}” moduna uygun` : 'Rastgele seçildi', `${it.vote.toFixed(1)} puan`,
+    onerState.tr ? 'yerli yapım' : '', onerState.prov ? $('#fProv').selectedOptions[0]?.text + '’te var' : ''].filter(Boolean).join(' · ');
+  P.innerHTML = `<div class="spot"><div class="sbg" style="background-image:url(${it.backdrop ? IMG + 'w1280' + it.backdrop : ''})"></div>
+    <img src="${IMG}w500${it.poster}" alt="">
+    <div><div class="kicker">✨ Bu akşamın önerisi · ${it.type === 'tv' ? 'Dizi' : 'Film'}</div>
+      <h2>${esc(it.title)}</h2>
+      <div class="meta"><span class="star">★ ${it.vote.toFixed(1)}</span><span class="dot"></span><span>${year(it.date)}</span>${extra ? `<span class="dot"></span><span>${extra}</span>` : ''}
+        ${it.genres.slice(0, 3).map(g => GENRES[g] ? `<span class="dot"></span><span>${GENRES[g]}</span>` : '').join('')}</div>
+      <p>${esc(it.overview || 'Türkçe özet yok.')}</p>
+      <div class="why">${why}</div>
+      <div class="btns"><button class="btn pri" id="pDet">▶&nbsp; Detay ve fragman</button>
+        <button class="btn acc" id="pNext">↻ Başka öner</button>
+        <button class="btn sec" id="pList">${inList(it) ? '✓ Listemde' : '+ Listem'}</button>
+        <button class="btn sec" id="pSeen">İzledim, geç</button>${googleBtn(it.title)}</div></div></div>
+    ${alts.length ? `<section class="row" style="margin-top:34px"><h2 style="padding:0">Bunlar da olabilir</h2><div class="scroller" style="padding:8px 0 16px" id="alts">${alts.map((a, i) => cardHTML(a, i)).join('')}</div></section>` : ''}`;
+  $('#pDet').onclick = () => openDetail(it);
+  $('#pNext').onclick = () => { poolIdx++; showPick(); };
+  $('#pList').onclick = e => { toggleList(it); e.target.textContent = inList(it) ? '✓ Listemde' : '+ Listem'; };
+  $('#pSeen').onclick = () => { if (!isSeen(it)) toggleSeen(it); pool.splice(poolIdx % pool.length, 1); if (pool.length) showPick(); else suggest(); };
+  if (alts.length) bindCards($('#alts'), alts);
+  P.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------- detail ---------- */
+async function openDetail(it) {
+  const M = $('#modal'), B = $('#mbox');
+  mstack.push({ k: 'i', it });
+  M.classList.add('on'); document.body.style.overflow = 'hidden'; M.scrollTop = 0;
+  B.innerHTML = `<div class="mhead skel"></div><div class="mbody" style="height:300px"></div>`;
+  let d;
+  try { d = await api(`/${it.type}/${it.id}`, { append_to_response: 'credits,videos,watch/providers,recommendations,external_ids', include_video_language: 'tr,en,null' }); }
+  catch { B.innerHTML = `<div class="mbody" style="padding:40px">Yüklenemedi.</div>`; return; }
+  const full = norm(d, it.type); full.genres = (d.genres || []).map(g => g.id);
+  const vids = (d.videos?.results || []).filter(v => v.site === 'YouTube');
+  const tr = vids.find(v => v.type === 'Trailer' && v.iso_639_1 === 'tr') || vids.find(v => v.type === 'Trailer') || vids.find(v => v.type === 'Teaser') || vids[0];
+  const wp = d['watch/providers']?.results?.[SET.region];
+  const freeProv = [...(wp?.free || []), ...(wp?.ads || [])];
+  const imdbId = d.external_ids?.imdb_id || d.imdb_id;
+  const provBlock = (arr, lbl) => arr?.length ? `<div class="prov"><span class="lbl">${lbl}</span>${arr.map(p => `<img title="${esc(p.provider_name)}" src="${IMG}w92${p.logo_path}">`).join('')}</div>` : '';
+  const cast = (d.credits?.cast || []).slice(0, 14);
+  const dir = it.type === 'movie' ? (d.credits?.crew || []).filter(c => c.job === 'Director').map(c => c.name).join(', ') : (d.created_by || []).map(c => c.name).join(', ');
+  const len = it.type === 'movie' ? (d.runtime ? `${Math.floor(d.runtime / 60)} sa ${d.runtime % 60} dk` : '') : `${d.number_of_seasons} sezon · ${d.number_of_episodes} bölüm`;
+  const recs = list(d.recommendations?.results, it.type).slice(0, 14);
+  const status = it.type === 'tv' ? ({ 'Returning Series': 'Devam ediyor', Ended: 'Bitti', Canceled: 'İptal edildi', 'In Production': 'Yapımda' }[d.status] || d.status) : '';
+  const next = d.next_episode_to_air ? `Yeni bölüm: ${new Date(d.next_episode_to_air.air_date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}` : '';
+  let overview = d.overview;
+  if (!overview) { try { overview = (await api(`/${it.type}/${it.id}`, { language: 'en-US' })).overview; } catch {} }
+
+  B.innerHTML = `<div class="mhead" id="mh" style="background-image:url(${d.backdrop_path ? IMG + 'w1280' + d.backdrop_path : ''})">
+      <button class="mclose" id="mx">×</button>
+      <div class="mtitle"><h2>${esc(full.title)}</h2>${d.tagline ? `<div class="tag">${esc(d.tagline)}</div>` : ''}</div></div>
+    <div class="mbody">
+      <div class="meta"><span class="star">★ ${full.vote.toFixed(1)}</span><span class="dot"></span><span>${year(full.date)}</span>
+        ${len ? `<span class="dot"></span><span>${len}</span>` : ''}${status ? `<span class="dot"></span><span>${status}</span>` : ''}
+        ${next ? `<span class="dot"></span><span style="color:var(--ok)">${next}</span>` : ''}</div>
+      <div class="btns" style="margin-top:18px">
+        ${tr ? `<button class="btn pri" id="mTr">▶&nbsp; Fragmanı izle</button>` : ''}
+        <button class="btn sec" id="mList">${inList(full) ? '✓ Listemde' : '+ Listem'}</button>
+        <button class="btn sec ${isSeen(full) ? 'on' : ''}" id="mSeen">${isSeen(full) ? '✓ İzledim' : 'İzledim'}</button>
+        <span id="mFreeSlot" style="display:contents"></span>
+        ${imdbId ? `<button class="btn imdb" id="mImdb">IMDb'de aç</button>` : ''}
+        ${googleBtn(full.title)}
+      </div>
+      <div class="mgrid">
+        <div>
+          <div class="genres">${(d.genres || []).map(g => `<span>${g.name}</span>`).join('')}</div>
+          <p class="ov">${esc(overview || 'Özet yok.')}</p>
+          <h3>Nerede izlenir · ${REGIONS[SET.region]?.[0] || SET.region}</h3>
+          ${(wp?.free?.length ? provBlock(wp.free, 'Ücretsiz').replace('class="lbl"', 'class="lbl g"') : '') + (wp?.ads?.length ? provBlock(wp.ads, 'Reklamlı ücretsiz').replace('class="lbl"', 'class="lbl g"') : '')}${provBlock(wp?.flatrate, 'Abonelikle') + provBlock(wp?.rent, 'Kirala') + provBlock(wp?.buy, 'Satın al') || '<div style="color:var(--tx3);font-size:14px">Bu bölge için platform bilgisi yok.</div>'}
+        </div>
+        <div class="side">
+          ${dir ? `<div><b>${it.type === 'movie' ? 'Yönetmen' : 'Yaratıcı'}</b><br>${esc(dir)}</div>` : ''}
+          ${d.original_title || d.original_name ? `<div><b>Orijinal adı</b><br>${esc(d.original_title || d.original_name)}</div>` : ''}
+          ${d.networks?.length ? `<div><b>Kanal</b><br>${d.networks.map(n => esc(n.name)).join(', ')}</div>` : ''}
+          ${d.production_countries?.length ? `<div><b>Ülke</b><br>${d.production_countries.map(c => esc(c.name)).slice(0, 3).join(', ')}</div>` : ''}
+          <div><b>Oy sayısı</b><br>${(d.vote_count || 0).toLocaleString('tr-TR')}</div>
+        </div>
+      </div>
+      ${cast.length ? `<h3>Oyuncular</h3><div class="cast">${cast.map(c => `<div class="person" data-p="${c.id}" title="${esc(c.name)} hakkında"><div class="av" style="${c.profile_path ? `background-image:url(${IMG}w185${c.profile_path})` : ''}"></div><b>${esc(c.name)}</b><span>${esc(c.character || '')}</span></div>`).join('')}</div>` : ''}
+      <div id="mEps"></div>
+      ${recs.length ? `<h3>Bunu sevenler bunları da izledi</h3><div class="scroller" id="mrec">${recs.map((r, i) => cardHTML(r, i)).join('')}</div>` : ''}
+    </div>`;
+  $('#mx').onclick = closeDetail;
+  if (tr) $('#mTr').onclick = () => {
+    const mh = $('#mh'), f = mh.querySelector('iframe');
+    if (f) { f.remove(); $('#mTr').innerHTML = '▶&nbsp; Fragmanı izle'; return; }
+    mh.insertAdjacentHTML('beforeend', `<iframe src="https://www.youtube.com/embed/${tr.key}?autoplay=1&rel=0&playsinline=1&hl=tr&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`);
+    $('#mTr').innerHTML = '■&nbsp; Fragmanı kapat';
+    $('#modal').scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  if (tr && SET.autoTrailer) $('#mTr').click();
+  freeDetail(full, d);
+  if (imdbId) $('#mImdb').onclick = () => openIn('https://www.imdb.com/title/' + imdbId + '/');
+  B.querySelectorAll('.prov img').forEach(im => { if (wp?.link) { im.classList.add('click'); im.onclick = () => openIn(wp.link); } });
+  $('#mList').onclick = e => { toggleList(full); e.target.textContent = inList(full) ? '✓ Listemde' : '+ Listem'; };
+  $('#mSeen').onclick = e => { toggleSeen(full); e.target.textContent = isSeen(full) ? '✓ İzledim' : 'İzledim'; e.target.classList.toggle('on', isSeen(full)); };
+  if (recs.length) bindCards($('#mrec'), recs);
+  B.querySelectorAll('.person[data-p]').forEach(p => p.onclick = () => openPerson(+p.dataset.p));
+  addBack();
+}
+
+/* modal navigation: detail → person → detail … with a back button */
+let mstack = [];
+function addBack() {
+  if (mstack.length < 2) return;
+  const h = $('#mbox').querySelector('.mhead, .phead');
+  h && h.insertAdjacentHTML('beforeend', `<button class="mback" id="mbk" title="Geri (Esc)">‹</button>`);
+  $('#mbk').onclick = modalBack;
+}
+function modalBack() {
+  mstack.pop();
+  const top = mstack.pop();
+  if (!top) return closeDetail();
+  top.k === 'p' ? openPerson(top.id) : openDetail(top.it);
+}
+
+async function openPerson(id) {
+  const M = $('#modal'), B = $('#mbox');
+  mstack.push({ k: 'p', id });
+  M.classList.add('on'); document.body.style.overflow = 'hidden'; M.scrollTop = 0;
+  B.innerHTML = `<div class="phead"><div class="pin"><div class="pph skel"></div><div></div></div></div><div class="mbody" style="height:300px"></div>`;
+  let d;
+  try { d = await api(`/person/${id}`, { append_to_response: 'combined_credits' }); }
+  catch { B.innerHTML = `<div class="mbody" style="padding:40px">Yüklenemedi.</div>`; return; }
+  let bio = d.biography;
+  if (!bio) { try { bio = (await api(`/person/${id}`, { language: 'en-US' })).biography; } catch {} }
+
+  const acting = d.known_for_department === 'Acting' || !(d.combined_credits?.crew || []).length;
+  const raw = acting ? (d.combined_credits?.cast || []) : (d.combined_credits?.crew || []);
+  const SKIP = [10767, 10763]; // talk shows, news
+  const byKey = new Map();
+  for (const c of raw) {
+    if ((c.genre_ids || []).some(g => SKIP.includes(g))) continue;
+    const it = norm(c, c.media_type); if (!it) continue;
+    it.role = acting ? (c.character || '') : (c.job || '');
+    it.eps = c.episode_count || 0; it.votes = c.vote_count || 0;
+    const key = k(it), prev = byKey.get(key);
+    if (prev) { if (it.role && !prev.role.includes(it.role)) prev.role += ', ' + it.role; prev.eps += it.eps; }
+    else byKey.set(key, it);
+  }
+  const all = [...byKey.values()];
+  const known = [...all].filter(x => x.poster).sort((a, b) => b.votes - a.votes).slice(0, 14);
+  const films = all.sort((a, b) => (b.date || '9999').localeCompare(a.date || '9999'));
+  const bd = known.find(x => x.backdrop)?.backdrop;
+  const age = (from, to) => { if (!from) return ''; const a = new Date(from), b = to ? new Date(to) : new Date();
+    let y = b.getFullYear() - a.getFullYear(); if (b < new Date(b.getFullYear(), a.getMonth(), a.getDate())) y--; return y; };
+  const fd = s => s ? new Date(s).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const dept = { Acting: 'Oyuncu', Directing: 'Yönetmen', Writing: 'Senarist', Production: 'Yapımcı', Sound: 'Müzik', Camera: 'Görüntü', Editing: 'Kurgu' }[d.known_for_department] || d.known_for_department || '';
+  const nMovie = all.filter(x => x.type === 'movie').length, nTv = all.length - nMovie;
+
+  B.innerHTML = `<div class="phead"><div class="pbg" style="${bd ? `background-image:url(${IMG}w1280${bd})` : ''}"></div>
+      <button class="mclose" id="mx">×</button>
+      <div class="pin">
+        <div class="pph" style="${d.profile_path ? `background-image:url(${IMG}h632${d.profile_path})` : ''}">${d.profile_path ? '' : esc(d.name[0] || '')}</div>
+        <div>
+          <div class="kicker">${dept}</div>
+          <h2>${esc(d.name)}</h2>
+          <div class="meta">
+            ${d.birthday ? `<span>${fd(d.birthday)}${d.deathday ? '' : ` · ${age(d.birthday)} yaşında`}</span>` : ''}
+            ${d.deathday ? `<span class="dot"></span><span>Ölüm: ${fd(d.deathday)} (${age(d.birthday, d.deathday)})</span>` : ''}
+          </div>
+          ${d.place_of_birth ? `<div class="meta" style="margin-top:6px"><span>📍 ${esc(d.place_of_birth)}</span></div>` : ''}
+          <div class="pstats"><div><b>${nMovie}</b><span>Film</span></div><div><b>${nTv}</b><span>Dizi</span></div>
+            ${films.find(x => x.date) ? `<div><b>${year(films.filter(x => x.date).at(-1).date)}</b><span>İlk yapım</span></div>` : ''}</div>
+        </div>
+      </div></div>
+    <div class="mbody">
+      ${bio ? `<h3>Hakkında</h3><p class="ov pbio" id="pbio">${esc(bio).replace(/\n+/g, '<br><br>')}</p>
+        ${bio.length > 600 ? `<button class="more" id="pmore">Devamını oku ▾</button>` : ''}` : ''}
+      ${known.length ? `<h3>En bilinen yapımları</h3><div class="scroller" id="pknown">${known.map((r, i) => cardHTML(r, i)).join('')}</div>` : ''}
+      <h3 style="display:flex;align-items:center;gap:14px">Filmografi
+        <span class="seg" id="pf"><button class="on" data-f="all">Hepsi · ${all.length}</button><button data-f="movie">Filmler · ${nMovie}</button><button data-f="tv">Diziler · ${nTv}</button></span></h3>
+      <div class="flist" id="flist"></div>
+    </div>`;
+  $('#mx').onclick = closeDetail;
+  if (known.length) bindCards($('#pknown'), known);
+  if ($('#pmore')) $('#pmore').onclick = e => { $('#pbio').classList.toggle('open'); e.target.textContent = $('#pbio').classList.contains('open') ? 'Daha az ▴' : 'Devamını oku ▾'; };
+  const showF = f => {
+    const rows = films.filter(x => f === 'all' || x.type === f);
+    $('#flist').innerHTML = rows.map((x, i) => `<div class="frow" data-i="${i}">
+        <span class="fy">${year(x.date) || 'Yakında'}</span>
+        <div class="fp" style="${x.poster ? `background-image:url(${IMG}w92${x.poster})` : ''}"></div>
+        <div class="ft"><b>${esc(x.title)}</b><span>${x.type === 'tv' ? 'Dizi' : 'Film'}${x.role ? ' · ' + esc(x.role) : ''}${x.eps ? ` · ${x.eps} bölüm` : ''}</span></div>
+        ${x.vote ? `<span class="fv">★ ${x.vote.toFixed(1)}</span>` : ''}
+        ${isSeen(x) ? `<span class="fs">✓</span>` : ''}</div>`).join('') || '<div class="empty">Kayıt yok.</div>';
+    $('#flist').querySelectorAll('.frow').forEach(r => r.onclick = () => openDetail(rows[+r.dataset.i]));
+  };
+  $('#pf').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#pf').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); showF(b.dataset.f); };
+  showF('all');
+  addBack();
+}
+
+function closeDetail() {
+  mstack = [];
+  $('#modal').classList.remove('on'); document.body.style.overflow = ''; $('#mbox').innerHTML = '';
+  if (current === 'list') listPage();
+}
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeDetail(); };
+
+/* ---------- window (WebView2 host) ---------- */
+const host = window.chrome && chrome.webview;
+if (host) {
+  document.body.classList.add('host');
+  $('#wc').onclick = e => { const b = e.target.closest('button'); if (b) host.postMessage(b.dataset.w); };
+  host.addEventListener('message', e => {
+    if (typeof e.data === 'string' && e.data.startsWith('got:')) return onProxy(e.data.slice(4));
+    if (typeof e.data === 'string' && e.data.startsWith('playstatus:')) return onPlayStatus(e.data.slice(11));
+    $('#wmax').title = e.data === 'maximized' ? 'Önceki boyut' : 'Ekranı kapla';
+    $('#wmax').innerHTML = e.data === 'maximized'
+      ? '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="3.5" width="7" height="7" rx="1.2"/><path d="M3.5 3.5V2.7c0-.7.5-1.2 1.2-1.2h4.6c.7 0 1.2.5 1.2 1.2v4.6c0 .7-.5 1.2-1.2 1.2h-.8"/></svg>'
+      : '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/></svg>';
+  });
+  host.postMessage('state');
+}
+function playFree(it, d, fallback) {
+  if (!host) return openIn(fallback);
+  toast('Video hazırlanıyor…');
+  host.postMessage('play:' + JSON.stringify({ id: it.id, type: it.type, title: it.title, orig: d.original_title || d.original_name || '', region: SET.region, fallback }));
+}
+function onPlayStatus(m) {
+  if (m.startsWith('open:')) toast('▶ ' + (m.slice(5) || 'Ücretsiz') + ' açılıyor — Esc ile kapat');
+  else if (m === 'fallback') toast('Doğrudan video bulunamadı, ücretsiz izlenebilecek siteler açıldı');
+  else if (m === 'novideo') toast('Video kendiliğinden başlamadı; site üyelik istiyor olabilir. Pencerede devam edebilirsin.');
+  else toast('Ücretsiz video bulunamadı');
+}
+const openIn = url => host ? host.postMessage('browse:' + url) : window.open(url, '_blank');
+const googleBtn = t => `<a class="btn sec" href="https://www.google.com/search?q=${encodeURIComponent(t + ' izle')}" target="_blank" title="Google'da “${esc(t)} izle” ara"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Google'da ara</a>`;
+
+/* ---------- profile / settings ---------- */
+const displayName = () => ME()?.name || 'Misafir';
+const PERSON_SVG = px => `<svg width="${px * .5}" height="${px * .5}" viewBox="0 0 24 24" fill="#1a1205"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-7 8.5-7s7.7 2.6 8.5 7z"/></svg>`;
+function avatarFor(u, px) {
+  const img = u?.avatar || '';
+  const ch = ((u?.name || '?')[0]).toLocaleUpperCase('tr-TR');
+  const bg = AV_COLORS[u?.color ?? PROFILE.color] || AV_COLORS[0];
+  return `<div class="avatar" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .42)}px;background:${img ? `url('${img}') center ${u.avatarPos || '22%'}/cover,` : ''}${bg}">${img ? '' : u ? esc(ch) : PERSON_SVG(px)}</div>`;
+}
+function avatarHTML(px) { return avatarFor(ME(), px); }
+function renderAvatar() { $('#setBtn').innerHTML = avatarHTML(38); }
+
+function settings() {
+  const V = $('#view');
+  const opt = (obj, cur) => Object.entries(obj).map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${Array.isArray(l) ? l[0] : l}</option>`).join('');
+  const sw = (key, label, desc) => `<div class="srow"><div class="lab"><b>${label}</b><span>${desc}</span></div><label class="switch"><input type="checkbox" data-set="${key}" ${SET[key] ? 'checked' : ''}><i></i></label></div>`;
+  const masked = KEY ? (KEY.length > 16 ? KEY.slice(0, 6) + '••••••' + KEY.slice(-4) : '••••••') : 'yok';
+  V.innerHTML = `<div class="page"><div class="sett">
+    <aside class="smenu"><button class="back" id="sBack">‹ Geri</button>
+      <a href="#s-prof" class="on">Profil</a><a href="#s-gen">Genel</a><a href="#s-look">Görünüm</a><a href="#s-data">Veri ve API</a><a href="#s-about">Hakkında</a></aside>
+    <div class="scol"><h1>Ayarlar</h1>
+      <section class="sblock" id="s-prof"><h2>Profil</h2>
+        <div class="prof"><div class="avwrap" id="pAv" title="Profil resmini değiştir">${avatarHTML(84)}</div>
+          <div style="flex:1;min-width:0"><input id="pName" maxlength="30" placeholder="Adın" value="${esc(ME()?.name || '')}">
+            <div class="sub2">${esc(ME()?.email || '')} · üye ${ME()?.created ? new Date(ME().created).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }) : ''}</div></div></div>
+        <div class="pst"><div><b>${myList.length}</b><span>Listem</span></div><div><b>${seen.length}</b><span>İzlediklerim</span></div>
+          <div><b>${myList.filter(x => x.type === 'tv').length}</b><span>Dizi</span></div><div><b>${myList.filter(x => x.type === 'movie').length}</b><span>Film</span></div></div>
+        <div class="srow"><div class="lab"><b>Profil rengi</b><span>Baş harfinin arkasındaki renk</span></div>
+          <div class="colors" id="pCol">${AV_COLORS.map((c, i) => `<button data-c="${i}" class="${i === PROFILE.color ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div></div>
+        <div class="srow"><div class="lab"><b>Şifre</b><span>Hesabının şifresini değiştir</span></div><button class="btn sec sm" id="pPw">Değiştir</button></div>
+        <div class="pwbox" id="pwBox"><input type="password" id="pw0" placeholder="Mevcut şifre"><input type="password" id="pw1" placeholder="Yeni şifre (en az 6)"><button class="btn pri sm" id="pwOk">Kaydet</button></div>
+        <div class="srow"><div class="lab"><b>Oturum</b><span>${USERS.length} üye kayıtlı. Çıkış yapınca giriş ekranı açılır.</span></div>
+          <button class="btn sec sm" id="pOut">Çıkış yap</button><button class="btn danger sm" id="pDel">Hesabı sil</button></div>
+      </section>
+      <section class="sblock" id="s-gen"><h2>Genel</h2>
+        <div class="srow"><div class="lab"><b>İçerik dili</b><span>Film/dizi adları, özetler ve türler bu dilde gelir (çevirisi yoksa orijinali).</span></div>
+          <select data-sel="lang">${opt(LANGS, SET.lang)}</select></div>
+        <div class="srow"><div class="lab"><b>Bölge</b><span>Hangi platformda izlenebileceği, vizyon tarihleri ve “Yerli yapımlar” buna göre.</span></div>
+          <select data-sel="region">${opt(REGIONS, SET.region)}</select></div>
+        ${sw('hideSeen', 'İzlediklerimi önerme', '“İzledim” dediklerin Bana Öner sonuçlarında çıkmaz.')}
+      </section>
+      <section class="sblock" id="s-look"><h2>Görünüm</h2>
+        ${sw('heroAuto', 'Tanıtım otomatik geçsin', 'Ana sayfanın üstündeki büyük görsel 9 saniyede bir değişir.')}
+        ${sw('autoTrailer', 'Detayda fragman kendiliğinden başlasın', 'Bir yapıma tıklayınca fragman hemen oynar.')}
+        <div class="srow"><div class="lab"><b>Afiş boyutu</b><span>Satırlardaki ve ızgaradaki kartların büyüklüğü</span></div>
+          <div class="seg" id="sCard">${[['s', 'Küçük'], ['m', 'Orta'], ['l', 'Büyük']].map(([v, l]) => `<button data-v="${v}" class="${SET.card === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      </section>
+      <section class="sblock" id="s-data"><h2>Veri ve API</h2>
+        <div class="srow"><div class="lab"><b>TMDB API anahtarı</b><span style="font-family:Consolas,monospace">${esc(masked)}</span></div>
+          <button class="btn sec sm" id="dKey">Değiştir</button></div>
+        <div class="srow"><div class="lab"><b>Yedekle</b><span>Listem, izlediklerin, profil ve ayarları dosyaya kaydet ya da geri yükle.</span></div>
+          <button class="btn sec sm" id="dExp">Dışa aktar</button><button class="btn sec sm" id="dImp">İçe aktar</button><input type="file" id="dFile" accept=".json" hidden></div>
+        <div class="srow"><div class="lab"><b>Önbelleği temizle</b><span>Bilgiler bir sonraki açılışta TMDB'den yeniden çekilir.</span></div>
+          <button class="btn sec sm" id="dCache">Temizle</button></div>
+        <div class="srow"><div class="lab"><b>İzlediklerimi sıfırla</b><span>${seen.length} yapımın “izledim” işareti kaldırılır.</span></div>
+          <button class="btn danger sm" id="dSeen">Sıfırla</button></div>
+      </section>
+      <section class="sblock" id="s-about"><h2>Hakkında</h2>
+        <div class="srow"><img src="logo.svg" width="54" height="54" alt=""><div class="lab"><b>Vitrin 1.1</b><span>Film ve dizi keşfi. Kısayollar: <b>/</b> arama, <b>Esc</b> geri/kapat.</span></div></div>
+        <div class="srow"><div class="lab"><span>Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış ya da desteklenmemektedir. Platform bilgileri JustWatch kaynaklıdır.</span></div></div>
+      </section>
+    </div></div></div>`;
+
+  $('#sBack').onclick = () => go(prevView || 'home');
+  // menu scroll-spy
+  const links = [...V.querySelectorAll('.smenu a')];
+  links.forEach(a => a.onclick = e => { e.preventDefault(); V.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: 'smooth' }); });
+  const spy = () => { if (current !== 'settings') return removeEventListener('scroll', spy);
+    let on = links[0]; for (const a of links) if (V.querySelector(a.getAttribute('href')).getBoundingClientRect().top < 160) on = a;
+    links.forEach(a => a.classList.toggle('on', a === on)); };
+  addEventListener('scroll', spy, { passive: true });
+
+  $('#pName').onchange = e => { const v = e.target.value.trim(); if (!v) return; ME().name = v; store.set('users', USERS); renderAvatar(); $('#pAv').innerHTML = avatarHTML(84); toast('Kaydedildi'); };
+  $('#pPw').onclick = () => $('#pwBox').classList.toggle('on');
+  addEyes($('#pwBox'));
+  $('#pAv').onclick = openPicker;
+  $('#pwOk').onclick = async () => {
+    const u = ME(), a = $('#pw0').value, b = $('#pw1').value;
+    if (await pwHash(a, u.salt) !== u.hash) return toast('Mevcut şifre yanlış');
+    if (b.length < 6) return toast('Yeni şifre en az 6 karakter olmalı');
+    u.salt = newSalt(); u.hash = await pwHash(b, u.salt); store.set('users', USERS); toast('Şifre değişti'); settings();
+  };
+  $('#pOut').onclick = logout;
+  $('#pDel').onclick = e => {
+    if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Emin misin? Tekrar bas'; return; }
+    for (const k of UKEYS) try { localStorage.removeItem('u.' + UID + '.' + k); } catch {}
+    USERS = USERS.filter(u => u.id !== UID); store.set('users', USERS); logout();
+  };
+  if ($('#pCol')) $('#pCol').onclick = e => { const b = e.target.closest('button'); if (!b) return; PROFILE.color = +b.dataset.c; store.set('profile', PROFILE); if (ME()) { ME().color = PROFILE.color; store.set('users', USERS); } renderAvatar(); settings(); };
+  V.querySelectorAll('[data-set]').forEach(i => i.onchange = () => { SET[i.dataset.set] = i.checked; applySettings(); toast('Kaydedildi'); });
+  V.querySelectorAll('[data-sel]').forEach(i => i.onchange = async () => { SET[i.dataset.sel] = i.value; applySettings(); cache.clear(); GENRES = {}; try { await loadGenres(); } catch {} toast('Kaydedildi'); });
+  $('#sCard').onclick = e => { const b = e.target.closest('button'); if (!b) return; SET.card = b.dataset.v; applySettings(); $('#sCard').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#dKey').onclick = () => showKey();
+  $('#dExp').onclick = () => {
+    const data = { app: 'vitrin', v: 1, date: new Date().toISOString(), mylist: myList, seen, profile: PROFILE, settings: SET, oner: onerState };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+    a.download = 'vitrin-yedek-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  $('#dImp').onclick = () => $('#dFile').click();
+  $('#dFile').onchange = async e => {
+    try {
+      const d = JSON.parse(await e.target.files[0].text()); if (d.app !== 'vitrin') throw 0;
+      for (const it of d.mylist || []) if (!inList(it)) { myList.push(it); tmdbWatch(it, true); }
+      seen = [...new Set([...seen, ...(d.seen || [])])];
+      if (d.profile) PROFILE = Object.assign(PROFILE, d.profile);
+      if (d.settings) Object.assign(SET, d.settings);
+      store.set('mylist', myList); store.set('seen', seen); store.set('profile', PROFILE); applySettings(); renderAvatar();
+      toast('Yedek yüklendi'); settings();
+    } catch { toast('Bu dosya bir Vitrin yedeği değil'); }
+  };
+  $('#dCache').onclick = () => { cache.clear(); toast('Önbellek temizlendi'); };
+  $('#dSeen').onclick = e => { if (e.target.dataset.sure) { seen = []; store.set('seen', seen); toast('Sıfırlandı'); settings(); }
+    else { e.target.dataset.sure = 1; e.target.textContent = 'Emin misin? Tekrar bas'; } };
+}
+
+/* ---------- password visibility ---------- */
+const EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function addEyes(root) {
+  root.querySelectorAll('input[type=password]').forEach(inp => {
+    if (inp.parentElement.classList.contains('pw')) return;
+    const w = document.createElement('span'); w.className = 'pw';
+    inp.replaceWith(w); w.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'eye'; b.title = 'Şifreyi göster'; b.innerHTML = EYE; b.tabIndex = -1;
+    b.onclick = () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.title = show ? 'Şifreyi gizle' : 'Şifreyi göster'; inp.focus(); };
+    w.appendChild(b);
+  });
+}
+
+/* ---------- profile picture picker ---------- */
+const CHAR_IDEAS = ['Örümcek Adam', 'Batman', 'Iron Man', 'Joker', 'Harry Potter', 'Darth Vader', 'Shrek', 'Karlar Ülkesi', 'Yüzüklerin Efendisi', 'Breaking Bad', 'Game of Thrones', 'Pokémon', 'Oyuncak Hikayesi', 'Deadpool', 'Kurtlar Vadisi', 'Recep İvedik', 'Naruto', 'Stranger Things'];
+function setAvatar(url, pos) {
+  const u = ME(); if (!u) return;
+  if (url) { u.avatar = url; u.avatarPos = pos || '22%'; } else { delete u.avatar; delete u.avatarPos; }
+  store.set('users', USERS); renderAvatar();
+  closePicker(); toast(url ? 'Profil resmin güncellendi' : 'Profil resmi kaldırıldı');
+  if (current === 'settings') settings();
+}
+function closePicker() { $('#picker').classList.remove('on'); document.body.style.overflow = ''; }
+$('#picker').onclick = e => { if (e.target.id === 'picker') closePicker(); };
+function openPicker() {
+  $('#picker').classList.add('on'); document.body.style.overflow = 'hidden';
+  $('#pkbox').innerHTML = `<div class="pkhead">${avatarHTML(56)}<h2>Profil resmi</h2>
+      <button class="btn sec sm" id="pkUp">📷 Bilgisayardan yükle</button>${ME()?.avatar ? '<button class="btn danger sm" id="pkRm">Kaldır</button>' : ''}<button class="mclose" style="position:static" id="pkX">×</button></div>
+    <div class="pksearch"><input id="pkQ" placeholder="Karakter, film ya da dizi ara… (ör. Örümcek Adam)" autocomplete="off"></div>
+    <div class="chips" id="pkIdeas">${CHAR_IDEAS.map(c => `<button class="chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div id="pkRes"></div>`;
+  $('#pkX').onclick = closePicker;
+  if ($('#pkRm')) $('#pkRm').onclick = () => setAvatar('');
+  $('#pkUp').onclick = () => $('#avFile').click();
+  $('#pkIdeas').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('#pkQ').value = b.dataset.q; pickSearch(b.dataset.q); };
+  let t; $('#pkQ').oninput = e => { clearTimeout(t); const v = e.target.value.trim(); if (v.length >= 2) t = setTimeout(() => pickSearch(v), 350); };
+  $('#pkQ').focus();
+  pickSearch(CHAR_IDEAS[Math.floor(Math.random() * 6)]);
+}
+const pkItem = (img, label, extra = '', sq = false) => `<button class="pkitem" data-img="${img}" ${extra}><div class="ph2${sq ? ' sq' : ''}" style="background-image:url('${img}')"></div><span>${esc(label)}</span></button>`;
+async function pickSearch(q) {
+  const R = $('#pkRes'); R.innerHTML = '<div class="empty" style="padding:30px">Aranıyor…</div>';
+  let d; try { d = await api('/search/multi', { query: q, include_adult: false }); } catch { R.innerHTML = '<div class="empty">Aranamadı.</div>'; return; }
+  const titles = d.results.filter(r => (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path).slice(0, 12);
+  const people = d.results.filter(r => r.media_type === 'person' && r.profile_path).slice(0, 6);
+  if (!titles.length && !people.length) { R.innerHTML = '<div class="empty">Bir şey bulunamadı, başka bir isim dene.</div>'; return; }
+  // the best match first: its own artwork (characters on textless posters & scene stills)
+  let art = '';
+  if (titles[0]) {
+    try {
+      const im = await api(`/${titles[0].media_type}/${titles[0].id}/images`, { include_image_language: 'null,en,tr', language: '' });
+      const pics = [...(im.posters || []).filter(x => !x.iso_639_1).slice(0, 12), ...(im.backdrops || []).filter(x => !x.iso_639_1).slice(0, 12)];
+      if (pics.length) art = `<div class="pksub">${esc(titles[0].title || titles[0].name)} — karakter görselleri</div><div class="pkgrid">${pics.map(x => pkItem(IMG + (x.aspect_ratio > 1 ? 'w780' : 'w342') + x.file_path, '', `data-pos="${x.aspect_ratio > 1 ? '30%' : '18%'}"`)).join('')}</div>`;
+    } catch {}
+  }
+  R.innerHTML = art
+    + (titles.length ? `<div class="pksub">Filmler ve diziler · daha fazla görsel için tıkla</div><div class="pkgrid">${titles.map(r => pkItem(IMG + 'w342' + r.poster_path, r.title || r.name, `data-more="${r.media_type}:${r.id}"`, true)).join('')}</div>` : '')
+    + (people.length ? `<div class="pksub">Oyuncular</div><div class="pkgrid">${people.map(r => pkItem(IMG + 'w342' + r.profile_path, r.name)).join('')}</div>` : '');
+  R.onclick = async e => {
+    const b = e.target.closest('.pkitem'); if (!b) return;
+    if (b.dataset.more) {  // open that title's artwork
+      const [type, id] = b.dataset.more.split(':');
+      const label = b.querySelector('span').textContent;
+      R.innerHTML = '<div class="empty" style="padding:30px">Görseller yükleniyor…</div>';
+      try {
+        const im = await api(`/${type}/${id}/images`, { include_image_language: 'null,en,tr', language: '' });
+        const pics = [...(im.posters || []).filter(x => !x.iso_639_1), ...(im.backdrops || []).filter(x => !x.iso_639_1), ...(im.posters || []).filter(x => x.iso_639_1)].slice(0, 36);
+        R.innerHTML = `<button class="btn sec sm" id="pkBack" style="margin-top:6px">‹ Sonuçlara dön</button><div class="pksub">${esc(label)}</div><div class="pkgrid">${pics.map(x => pkItem(IMG + (x.aspect_ratio > 1 ? 'w780' : 'w342') + x.file_path, '', `data-pos="${x.aspect_ratio > 1 ? '30%' : '18%'}"`)).join('')}</div>`;
+        $('#pkBack').onclick = e2 => { e2.stopPropagation(); pickSearch(q); };
+      } catch { R.innerHTML = '<div class="empty">Görseller yüklenemedi.</div>'; }
+      return;
+    }
+    setAvatar(b.dataset.img, b.dataset.pos);
+  };
+}
+$('#avFile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {  // centre-crop to a 256px square, keep it small for storage
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const m = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 256, 256);
+    setAvatar(c.toDataURL('image/jpeg', 0.86), 'center');
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror = () => toast('Bu dosya açılamadı');
+  img.src = URL.createObjectURL(f);
+};
+
+/* ---------- members: register / login ---------- */
+const newSalt = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function pwHash(pw, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 150000, hash: 'SHA-256' }, key, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function setSession(uid, remember) {
+  try { localStorage.removeItem('session'); sessionStorage.removeItem('session'); (remember ? localStorage : sessionStorage).setItem('session', uid); } catch {}
+}
+function logout() { setSession('', false); try { sessionStorage.removeItem('session'); } catch {} location.reload(); }
+let authTab = 'in';
+function showAuth() {
+  const A = $('#auth'); A.classList.add('on'); document.body.classList.add('authing');
+  const tab = t => {
+    authTab = t;
+    A.querySelectorAll('.atabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    $('#fName').style.display = $('#fPass2').style.display = t === 'up' ? '' : 'none';
+    $('#aGo').textContent = t === 'up' ? 'Üye ol ve başla' : 'Giriş yap';
+    $('#aPass').autocomplete = t === 'up' ? 'new-password' : 'current-password';
+    $('#aErr').textContent = '';
+  };
+  $('#aUsers').innerHTML = USERS.map(u => `<button type="button" class="utile" data-m="${esc(u.email)}">${avatarFor(u, 64)}${esc(u.name)}</button>`).join('');
+  addEyes($('#auth'));
+  $('#aUsers').onclick = e => { const b = e.target.closest('.utile'); if (!b) return; tab('in'); $('#aMail').value = b.dataset.m;
+    $('#aUsers').querySelectorAll('.utile').forEach(x => x.classList.toggle('on', x === b)); $('#aPass').value = ''; $('#aPass').focus(); };
+  A.querySelector('.atabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
+  tab(USERS.length ? 'in' : 'up');
+  ($('#aUsers').firstElementChild && USERS.length === 1) ? $('#aUsers').firstElementChild.click() : (USERS.length ? $('#aMail') : $('#aName')).focus();
+  $('#aForm').onsubmit = async e => {
+    e.preventDefault();
+    const err = t => $('#aErr').textContent = t;
+    const mail = $('#aMail').value.trim().toLocaleLowerCase('tr-TR'), pw = $('#aPass').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return err('Geçerli bir e-posta yaz.');
+    if (authTab === 'up') {
+      const name = $('#aName').value.trim();
+      if (!name) return err('Adını yaz.');
+      if (pw.length < 6) return err('Şifre en az 6 karakter olmalı.');
+      if (pw !== $('#aPass2').value) return err('Şifreler aynı değil.');
+      if (USERS.some(u => u.email === mail)) return err('Bu e-posta ile zaten üye olunmuş, giriş yap.');
+      err('');
+      const u = { id: 'u' + Date.now().toString(36), name, email: mail, salt: newSalt(), color: USERS.length % AV_COLORS.length, created: Date.now() };
+      u.hash = await pwHash(pw, u.salt);
+      // first member inherits data created before members existed
+      if (!USERS.length) for (const k of UKEYS) { try { const v = localStorage.getItem(k); if (v != null && localStorage.getItem('u.' + u.id + '.' + k) == null) localStorage.setItem('u.' + u.id + '.' + k, v); } catch {} }
+      try { const prof = JSON.parse(localStorage.getItem('u.' + u.id + '.profile') || '{}'); prof.color = u.color; localStorage.setItem('u.' + u.id + '.profile', JSON.stringify(prof)); } catch {}
+      USERS.push(u); store.set('users', USERS);
+      setSession(u.id, $('#aRem').checked); location.reload();
+    } else {
+      const u = USERS.find(x => x.email === mail);
+      if (!u) return err('Bu e-postayla üye bulunamadı. “Üye ol” sekmesinden kaydolabilirsin.');
+      $('#aGo').textContent = 'Kontrol ediliyor…';
+      const ok = await pwHash(pw, u.salt) === u.hash;
+      $('#aGo').textContent = 'Giriş yap';
+      if (!ok) return err('Şifre yanlış.');
+      setSession(u.id, $('#aRem').checked); location.reload();
+    }
+  };
+}
+
+/* ---------- TMDB account (unused: kept for reference) ---------- */
+async function tmdbCall(path, params = {}, method = 'GET', body) {
+  const u = new URL('https://api.themoviedb.org/3' + path);
+  for (const [k2, v] of Object.entries(params)) u.searchParams.set(k2, v);
+  const v4 = KEY.startsWith('eyJ');
+  if (!v4) u.searchParams.set('api_key', KEY);
+  const h = { 'Content-Type': 'application/json;charset=utf-8' };
+  if (v4) h.Authorization = 'Bearer ' + KEY;
+  const r = await fetch(u, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.status_message || r.status), { status: r.status });
+  return j;
+}
+let pendingToken = '';
+async function tmdbLogin() {
+  try {
+    pendingToken = (await tmdbCall('/authentication/token/new')).request_token;
+    window.open(`https://www.themoviedb.org/authenticate/${pendingToken}?redirect_to=${encodeURIComponent(location.origin + '/tmdb-auth')}`, 'tmdb', 'width=600,height=780');
+    if (!host) $('#tWait').style.display = '';
+    else toast('TMDB penceresinde giriş yapıp Onayla\'ya bas');
+  } catch (e) { toast('Giriş başlatılamadı: ' + e.message); }
+}
+function onAuth(q) {
+  if (q === 'cancel') return;
+  const ps = new URLSearchParams(q);
+  if (ps.get('denied') || ps.get('approved') === 'false') return toast('Giriş iptal edildi');
+  finishLogin();
+}
+async function finishLogin() {
+  try {
+    SESSION = (await tmdbCall('/authentication/session/new', {}, 'POST', { request_token: pendingToken })).session_id;
+    store.set('tmdb_session', SESSION);
+    ACCT = await tmdbCall('/account', { session_id: SESSION });
+    store.set('tmdb_account', ACCT);
+    renderAvatar();
+    await syncWatchlist(true);
+    toast('Hoş geldin, ' + displayName() + '!');
+  } catch (e) { toast('Giriş tamamlanamadı: ' + e.message); }
+  if (current === 'settings') settings();
+}
+async function tmdbLogout() {
+  try { await tmdbCall('/authentication/session', {}, 'DELETE', { session_id: SESSION }); } catch {}
+  SESSION = ''; ACCT = null; store.set('tmdb_session', ''); store.set('tmdb_account', null);
+  renderAvatar(); toast('Çıkış yapıldı. Listem bu bilgisayarda kalmaya devam eder.'); settings();
+}
+async function remoteWatchlist() {
+  const out = [];
+  for (const [kind, type] of [['movies', 'movie'], ['tv', 'tv']]) {
+    for (let page = 1, total = 1; page <= total && page <= 20; page++) {
+      const d = await tmdbCall(`/account/${ACCT.id}/watchlist/${kind}`, { session_id: SESSION, page, language: SET.lang, sort_by: 'created_at.desc' });
+      total = d.total_pages || 1;
+      out.push(...list(d.results, type).map(slim));
+    }
+  }
+  return out;
+}
+// first = right after login: merge both ways. Otherwise TMDB is the source of truth (adds/removes elsewhere show up here).
+async function syncWatchlist(first) {
+  if (!SESSION || !ACCT) return;
+  try {
+    const remote = await remoteWatchlist();
+    const rk = new Set(remote.map(k));
+    if (first) {
+      const localOnly = myList.filter(x => !rk.has(k(x)));
+      await Promise.allSettled(localOnly.map(x => tmdbWatch(x, true, true)));
+      myList = [...localOnly, ...remote];
+    } else myList = remote;
+    store.set('mylist', myList);
+    if (current === 'list') listPage();
+  } catch (e) {
+    if (e.status === 401) { SESSION = ''; ACCT = null; store.set('tmdb_session', ''); store.set('tmdb_account', null); renderAvatar(); toast('TMDB oturumu sona erdi, tekrar giriş yap'); }
+  }
+}
+async function tmdbWatch(it, on, quiet) {
+  if (!SESSION || !ACCT) return;
+  try { await tmdbCall(`/account/${ACCT.id}/watchlist`, { session_id: SESSION }, 'POST', { media_type: it.type, media_id: it.id, watchlist: on }); }
+  catch (e) { if (!quiet) toast('TMDB ile eşitlenemedi'); }
+}
+
+/* ---------- misc ---------- */
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
+$('.logo').onclick = () => go('home');
+let qT;
+$('#q').oninput = e => { clearTimeout(qT); const v = e.target.value.trim(); if (v.length >= 2) qT = setTimeout(() => go('search', v), 380); else if (!v && current === 'search') go('home'); };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && playerOpen()) { if (!document.fullscreenElement) closePlayer(); return; }
+  if (e.key === 'Escape') { if ($('#modal').classList.contains('on')) mstack.length > 1 ? modalBack() : closeDetail(); else if (document.activeElement === $('#q')) $('#q').blur(); }
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#q').focus(); }
+});
+addEventListener('scroll', () => $('#top').classList.toggle('solid', scrollY > 40), { passive: true });
+
+function showKey(msg) { $('#keyCancel').style.display = store.get('key', '') ? '' : 'none'; $('#keyscr').classList.add('on'); $('#keyErr').textContent = msg || ''; $('#keyIn').value = KEY; $('#keyIn').focus(); }
+$('#setBtn').onclick = () => go('settings');
+$('#keyCancel').onclick = () => { KEY = store.get('key', ''); $('#keyscr').classList.remove('on'); };
+$('#keyIn').onkeydown = e => { if (e.key === 'Enter') $('#keyOk').click(); };
+$('#keyOk').onclick = async () => {
+  KEY = $('#keyIn').value.trim(); cache.clear();
+  if (!KEY) return;
+  $('#keyErr').textContent = 'Kontrol ediliyor…';
+  try { await api('/configuration'); const first = !store.get('key', ''); store.set('key', KEY); $('#keyscr').classList.remove('on'); first ? start() : (toast('Anahtar kaydedildi'), current === 'settings' && settings()); }
+  catch { $('#keyErr').textContent = 'Bu anahtar çalışmadı. Doğru kopyaladığından emin misin?'; }
+};
+async function start() { if (!UID) return showAuth(); applySettings(); renderAvatar(); try { await loadGenres(); } catch {} go('home'); }
+KEY ? start() : showKey();
+</script>
+</body>
+</html>
