@@ -18,7 +18,7 @@ copy /y "%PAKET%Vitrin-Guncelle.cmd" "%HEDEF%\" >nul
 copy /y "%PAKET%Vitrin-Kaldir.cmd" "%HEDEF%\" >nul
 echo  [2/3] Derleniyor (ilk kurulumda WebView2, oynatici ve torrent motoru indirilir, birkac dakika surebilir)...
 cd /d "%HEDEF%\vitrin"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& '.\build.ps1' -Version 1.3.0 *>&1 | Tee-Object -FilePath '%HEDEF%\vitrin-kurulum.log'"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& '.\build.ps1' *>&1 | Tee-Object -FilePath '%HEDEF%\vitrin-kurulum.log'"
 if not exist "%HEDEF%\vitrin\Vitrin.exe" goto hata
 echo  [3/3] Masaustu ve Baslat menusu kisayollari...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$w=New-Object -ComObject WScript.Shell; $exe=Join-Path $env:LOCALAPPDATA 'Programs\Vitrin\vitrin\Vitrin.exe'; foreach($d in @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'))){ $l=$w.CreateShortcut((Join-Path $d 'Vitrin.lnk')); $l.TargetPath=$exe; $l.WorkingDirectory=(Split-Path $exe); $l.IconLocation=$exe+',0'; $l.Description='Vitrin - film, dizi ve canli TV'; $l.Save() }"

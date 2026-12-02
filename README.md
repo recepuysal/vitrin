@@ -81,12 +81,15 @@ Anahtar gerekmez: film ve dizi bilgileri, afişler, bölümler ve arama Stremio'
 
 ## Sürüm yayınlamak
 
+1. Kökteki `VERSION` dosyasındaki numarayı artır (ör. `1.3.1` → `1.3.2`), commit et.
+2. Aynı numarayla etiket gönder:
+
 ```powershell
-git tag v1.3.0
-git push --tags
+git tag v1.3.2
+git push origin main --tags
 ```
 
-GitHub Actions Windows'ta derler, libmpv ve torrent motoruyla birlikte `Vitrin-1.3.0-win64.zip` paketini Releases'e koyar; uygulama içi güncelleme bunu indirir. Elle paket için: `build.ps1 -Version 1.3.0 -Package` (çıktı `dist\`).
+GitHub Actions Windows'ta derler, libmpv ve torrent motoruyla birlikte `Vitrin-1.3.2-win64.zip` paketini Releases'e koyar. Uygulama Ayarlar › Hakkında › **Güncellemeleri denetle** ile son sürümün numarasını kurulu sürümle karşılaştırır; yeniyse **Şimdi güncelle** düğmesi paketi indirir, kendini kapatıp dosyaları değiştirir ve yeniden açılır (açılışta da 3 saatte bir kendisi denetler). Elle paket için: `build.ps1 -Package` (çıktı `dist`).
 
 ## Lisans
 

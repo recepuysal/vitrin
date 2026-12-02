@@ -1338,8 +1338,8 @@ const sk=document.getElementById('sk');sk.oninput=()=>drag=1;sk.onchange=()=>{dr
     {
         get { try { var v = File.ReadAllText(Path.Combine(AppDir, "commit.txt")).Trim(); return v.StartsWith("$") ? "" : v; } catch { return ""; } }
     }
-    // Güncelleme: GitHub'daki main dalının kaynak kodunu indirir, kurulu klasörün üstüne kopyalar ve bu bilgisayarda
-    // yeniden derler (build.ps1). Kişisel dosyalar korunur: mpv\*.conf, app\addons-default.json, indirilen kütüphaneler,
+    // Güncelleme: GitHub Releases paketini (hazır Vitrin.exe) ya da bir etiketin kaynak kodunu indirir, kurulu klasörün üstüne kopyalar;
+    // kaynaksa bu bilgisayarda yeniden derler (build.ps1). Kişisel dosyalar korunur: mpv\*.conf, app\addons-default.json, indirilen kütüphaneler,
     // torrent motoru. Ayarlar, eklentiler ve geçmiş zaten %LOCALAPPDATA%\VitrinPC'de durur, dokunulmaz.
     void ApplyUpdate(string json)
     {
@@ -1373,6 +1373,8 @@ const sk=document.getElementById('sk');sk.oninput=()=>drag=1;sk.onchange=()=>{dr
                 sb.Append("$src = '" + from.Replace("'", "''") + "'; $dst = '" + dst.Replace("'", "''") + "'\r\n");
                 sb.Append("Start-Transcript -Path '" + log.Replace("'", "''") + "' -Force | Out-Null\r\n");
                 sb.Append("try {\r\n");
+                sb.Append("Get-Process rivulet-engine -ErrorAction SilentlyContinue | Where-Object { $_.Path -like ($dst + '\\*') } | Stop-Process -Force -ErrorAction SilentlyContinue\r\n");
+                sb.Append("Write-Host '  Dosyalar kopyalanıyor...'\r\n");
                 sb.Append("Get-ChildItem $src -Recurse -File -Force | ForEach-Object { $rel = $_.FullName.Substring($src.Length + 1); $to = Join-Path $dst $rel\r\n");
                 sb.Append("  if (($rel -like 'mpv\\*.conf' -or $rel -eq 'app\\addons-default.json') -and (Test-Path $to)) { return }\r\n");
                 sb.Append("  if ($rel -like '.github\\*' -or $rel -like 'kurulum\\*') { return }\r\n");

@@ -382,37 +382,44 @@ function renderSyncInfo() {
 /* ================= güncellemeler ================= */
 let UPD = null;
 const verCmp = (a, b) => { const x = String(a).split('.').map(n => parseInt(n) || 0), y = String(b).split('.').map(n => parseInt(n) || 0); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
-// Güncelleme: GitHub'daki main dalının son commit'i ile bu kurulumun commit'i (app/commit.txt) karşılaştırılır
+// Güncelleme: GitHub Releases'teki son sürüm (v1.2.3 etiketi) ile kurulu sürüm (app/version.txt) karşılaştırılır.
+// Sürümün hazır paketi (Vitrin-x.y.z-win64.zip) varsa o indirilip kurulur; yoksa o etiketin kaynağı indirilip burada derlenir.
 const UPD_REPO = 'recepuysal/vitrin';
+const GH = { Accept: 'application/vnd.github+json' };
 async function checkUpdate(manual) {
   if (!host) { if (manual) toast('Güncelleme yalnızca masaüstü uygulamasında'); return; }
-  const cur = String(CAPS.commit || '').split(' '), curSha = cur[0] || '', curDate = cur[1] || '';
+  const cur = CAPS.version || 'dev';
   try {
     if (manual) { UPD = Object.assign(UPD || {}, { busy: true }); renderUpd(); }
-    const j = hjson(await hostHttp('GET', `https://api.github.com/repos/${UPD_REPO}/commits/main`, { Accept: 'application/vnd.github+json' }));
-    if (!j || !j.sha) throw new Error('yanıt yok');
-    UPD = { sha: j.sha, date: j.commit && j.commit.committer && j.commit.committer.date, msg: (j.commit && j.commit.message || '').split('\n')[0], newer: j.sha !== curSha, log: [] };
-    if (UPD.newer && curSha) {   // neler değişti: bu kurulumdan bu yana commit başlıkları
-      try {
-        const c = hjson(await hostHttp('GET', `https://api.github.com/repos/${UPD_REPO}/compare/${curSha}...${j.sha}`, { Accept: 'application/vnd.github+json' }));
-        if (c && c.status === 'behind') UPD.newer = false;   // bu kurulum GitHub'dakinden yeni
+    const r = await hostHttp('GET', `https://api.github.com/repos/${UPD_REPO}/releases/latest`, GH), j = hjson(r);
+    if (!j || !j.tag_name) throw new Error(r && r.status === 404 ? 'henüz yayınlanmış sürüm yok' : 'yanıt yok');
+    const ver = j.tag_name.replace(/^v/i, ''), asset = (j.assets || []).find(a => /^Vitrin-.*-win64\.zip$/i.test(a.name));
+    UPD = { ver, tag: j.tag_name, date: j.published_at, url: asset ? asset.browser_download_url : '', size: asset ? asset.size : 0,
+      newer: cur === 'dev' || verCmp(ver, cur) > 0, log: [] };
+    if (UPD.newer) {
+      // neler değişti: önce sürüm notlarının madde satırları, yoksa iki etiket arasındaki commit başlıkları
+      UPD.log = String(j.body || '').split('\n').map(s => s.trim()).filter(s => /^[-*] /.test(s)).map(s => s.slice(2).replace(/ by @\S+ in \S+$/, '')).slice(0, 12);
+      if (!UPD.log.length && cur !== 'dev') try {
+        const c = hjson(await hostHttp('GET', `https://api.github.com/repos/${UPD_REPO}/compare/v${cur}...${j.tag_name}`, GH));
         UPD.log = ((c && c.commits) || []).map(x => (x.commit.message || '').split('\n')[0]).reverse().slice(0, 12);
-        if (c && c.status === 'ahead') UPD.n = c.ahead_by;
       } catch {}
+      if (!UPD.url) {   // hazır paket yok: etiketin commit'i kaynaktan derlenir
+        const t = hjson(await hostHttp('GET', `https://api.github.com/repos/${UPD_REPO}/commits/${j.tag_name}`, GH));
+        if (t && t.sha) UPD.sha = t.sha; else UPD.newer = false;
+      }
     }
-    if (UPD.newer && !manual) toast('Vitrin için güncelleme var — Ayarlar › Hakkında › Güncelle');
-    else if (manual && !UPD.newer) toast('Vitrin güncel');
+    if (UPD.newer && !manual) toast(`Vitrin ${ver} çıktı — Ayarlar › Hakkında › Şimdi güncelle`);
+    else if (manual && !UPD.newer) toast(`Vitrin güncel (${cur})`);
   } catch (e) { UPD = Object.assign(UPD || {}, { busy: false }); if (manual) toast('Güncelleme denetlenemedi: ' + e.message); }
   renderUpd();
 }
-const fmtDay = d => { try { return new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+const fmtDay = d => { try { return new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; } };
 function renderUpd() {
   const i = document.getElementById('upInfo'), b = document.getElementById('upGo'), L = document.getElementById('upLog'); if (!i) return;
-  const cur = String(CAPS.commit || '').split(' ');
-  const mine = cur[0] ? `Kurulu: ${fmtDay(cur[1])} (${cur[0].slice(0, 7)})` : `Kurulu: ${CAPS.version || 'dev'}`;
-  i.textContent = UPD && UPD.busy ? 'Denetleniyor…' : mine + (UPD && UPD.sha ? (UPD.newer ? ` · GitHub'da daha yeni sürüm var (${fmtDay(UPD.date)})` : ' · güncel') : '');
-  if (b) b.style.display = UPD && UPD.newer && UPD.sha ? '' : 'none';
-  if (L) L.innerHTML = UPD && UPD.newer ? (UPD.log && UPD.log.length ? UPD.log : [UPD.msg]).map(t => `<li>${esc(t)}</li>`).join('') : '';
+  const mine = `Kurulu sürüm: ${CAPS.version || 'dev'}`;
+  i.textContent = UPD && UPD.busy ? 'Denetleniyor…' : mine + (UPD && UPD.ver ? (UPD.newer ? ` · yeni sürüm: ${UPD.ver} (${fmtDay(UPD.date)}${UPD.size ? ', ' + Math.round(UPD.size / 1048576) + ' MB' : ''})` : ' · güncel') : '');
+  if (b) { b.style.display = UPD && UPD.newer && (UPD.url || UPD.sha) ? '' : 'none'; if (UPD && UPD.ver) b.textContent = `${UPD.ver} sürümüne güncelle`; }
+  if (L) L.innerHTML = UPD && UPD.newer ? UPD.log.map(t => `<li>${esc(t)}</li>`).join('') : '';
 }
 
 /* ================= ayarlar: Hesaplar ve Cihazlar ================= */
@@ -469,7 +476,11 @@ function extrasSettingsBind(V) {
   if ($('#syOff')) $('#syOff').onclick = () => { SET.syncDir = ''; SET.syncAt = 0; applySettings(); settings(); };
   $('#protoSw').onchange = e => host && host.postMessage('proto:' + (e.target.checked ? 'on' : 'off'));
   $('#upChk').onclick = () => checkUpdate(true);
-  $('#upGo').onclick = async () => { if (UPD && UPD.sha && await askDialog('Vitrin güncellensin mi?', 'GitHub\'daki son sürüm indirilip bu bilgisayarda kurulur (yarım dakika kadar sürer), sonra Vitrin kendiliğinden yeniden açılır. Eklentilerin, ayarların ve geçmişin korunur.', 'Güncelle')) host.postMessage('update:' + JSON.stringify({ sha: UPD.sha, version: CAPS.version || '' })); };
+  $('#upGo').onclick = async () => {
+    if (!UPD || !(UPD.url || UPD.sha)) return;
+    if (!await askDialog(`Vitrin ${UPD.ver} kurulsun mu?`, 'Yeni sürüm indirilip kurulur, sonra Vitrin kendiliğinden yeniden açılır. Eklentilerin, ayarların ve geçmişin korunur.', 'Güncelle')) return;
+    host.postMessage('update:' + JSON.stringify(UPD.url ? { url: UPD.url, version: UPD.ver } : { sha: UPD.sha, version: UPD.ver }));
+  };
 }
 
 /* ---------- açılışta ---------- */

@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # Windows PowerShell 5.1'de indirmeyi çok yavaşlatıyor
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $root = $PSScriptRoot
+# sürüm numarası verilmezse kökteki VERSION dosyasından okunur
+if (-not $Version -and (Test-Path (Join-Path $root 'VERSION'))) { $Version = (Get-Content (Join-Path $root 'VERSION') -TotalCount 1).Trim() }
 $ver = '1.0.4370.26'
 $lib = Join-Path $root 'lib'
 
