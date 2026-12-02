@@ -542,15 +542,16 @@ const srv = http.createServer(async (req, res) => {
       return relay(req, res, u.searchParams.get('u') || '');
     }
     if (u.pathname === '/_linux/relayhosts') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(relayList())); }
-    if (u.pathname === '/_linux/bridge.js' || u.pathname === '/vitrin-sw.js') {
-      const f = path.join(__dirname, u.pathname === '/vitrin-sw.js' ? 'sw.js' : 'bridge.js');
+    const LJS = { '/_linux/bridge.js': 'bridge.js', '/_linux/tvnav.js': 'tvnav.js', '/vitrin-sw.js': 'sw.js' };
+    if (LJS[u.pathname]) {
+      const f = path.join(__dirname, LJS[u.pathname]);
       res.writeHead(200, { 'content-type': TYPES['.js'], 'cache-control': 'no-cache' }); return res.end(fs.readFileSync(f));
     }
     let p = decodeURIComponent(u.pathname); if (p === '/') p = '/index.html';
     const f = path.normalize(path.join(APP, p));
     if (!f.startsWith(APP + path.sep)) { res.writeHead(403); return res.end(); }
     let body; try { body = await fsp.readFile(f); } catch { res.writeHead(404); return res.end(); }
-    if (p === '/index.html') body = Buffer.from(body.toString('utf8').replace(/<head>/i, '<head><script src="/_linux/bridge.js"></script>'));
+    if (p === '/index.html') body = Buffer.from(body.toString('utf8').replace(/<head>/i, '<head><script src="/_linux/bridge.js"></script><script src="/_linux/tvnav.js" defer></script>'));
     res.writeHead(200, { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' });
     res.end(body);
   } catch (e) { log('istek', req.url, e.message); try { res.writeHead(500); res.end(); } catch {} }
