@@ -356,14 +356,15 @@ class Player {
     else if (c === 'to') this.cmd('seek', x, 'absolute');
     else if (c === 'vol') this.cmd('add', 'volume', x);
     else if (c === 'mute') this.cmd('cycle', 'mute');
-    else if (c === 'sub') this.cmd('cycle', 'sub');
+    else if (c === 'sub') { this.subOff = !this.subOff; this.cmd('set', 'sub-visibility', this.subOff ? 'no' : 'yes'); this.cmd('show-text', this.subOff ? 'Altyazı kapalı' : 'Altyazı açık'); }
+    else if (c === 'subt') { this.subOff = false; this.cmd('set', 'sub-visibility', 'yes'); this.cmd('cycle', 'sub'); }
     else if (c === 'subd') this.cmd('add', 'sub-delay', x);
     else if (c === 'audio') this.cmd('cycle', 'audio');
     else if (c === 'fs') this.cmd('cycle', 'fullscreen');
     else if (c === 'next') post('mpvnext:' + this.pos());
     else if (c === 'quit') this.quit();
   }
-  state() { const p = this.prop; return this.alive ? { playing: true, title: p['media-title'] || '', t: Math.round(this.lastT), d: Math.round(this.lastD), paused: !!p.pause, vol: p.volume || 0 } : { playing: false }; }
+  state() { const p = this.prop; return this.alive ? { playing: true, title: p['media-title'] || '', t: Math.round(this.lastT), d: Math.round(this.lastD), paused: !!p.pause, vol: p.volume || 0, subOff: !!this.subOff } : { playing: false }; }
   finish() {
     if (this.closed) return;
     this.closed = true; this.alive = false; clearInterval(this.timer);

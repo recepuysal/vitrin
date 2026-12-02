@@ -20,8 +20,8 @@ button:active{transform:scale(.96);background:#2a2a38}small{display:block;font-s
 <div class=g><button class=big onclick=c('pause')>⏯<small>Oynat / duraklat</small></button>
 <button onclick=c('seek',-30)>⏪<small>-30 sn</small></button><button onclick=c('seek',-10)>↺<small>-10 sn</small></button><button onclick=c('seek',30)>⏩<small>+30 sn</small></button>
 <button onclick=c('vol',-5)>🔉<small>Ses -</small></button><button onclick=c('mute')>🔇<small>Sessiz</small></button><button onclick=c('vol',5)>🔊<small>Ses +</small></button>
-<button onclick=c('sub')>💬<small>Altyazı</small></button><button onclick=c('audio')>🗣<small>Ses dili</small></button><button onclick=c('next')>⏭<small>Sonraki</small></button>
-<button onclick=c('fs')>⛶<small>Tam ekran</small></button><button onclick=c('subd',-0.25)>«<small>Altyazı önce</small></button><button onclick=c('quit')>✕<small>Kapat</small></button></div></div>
+<button id=subb onclick=c('sub')>💬<small>Altyazı aç/kapa</small></button><button onclick=c('audio')>🗣<small>Ses dili</small></button><button onclick=c('next')>⏭<small>Sonraki</small></button>
+<button onclick=c('fs')>⛶<small>Tam ekran</small></button><button onclick=c('subt')>🔤<small>Altyazı dili</small></button><button onclick=c('quit')>✕<small>Kapat</small></button></div></div>
 <label id=hp style="position:fixed;left:-99px;opacity:0"><input type=checkbox switch></label>
 <script>const hpl=document.getElementById('hp');function bz(n){if(navigator.vibrate)navigator.vibrate(n||12);else try{hpl.click()}catch(e){}}
 const k0=new URLSearchParams(location.search).get('k');let d=0,drag=0,playing=false,manual=false;
@@ -46,7 +46,7 @@ pad.addEventListener('touchend',e=>{e.preventDefault();clearTimeout(hold);if(e.t
 let md=null;pad.onmousedown=e=>{md=[e.clientX,e.clientY];moved=0};pad.onmousemove=e=>{if(!md)return;acc[0]+=(e.clientX-md[0])*SP;acc[1]+=(e.clientY-md[1])*SP;moved+=Math.abs(e.clientX-md[0]);md=[e.clientX,e.clientY]};pad.onmouseup=()=>{if(moved<5)q('c=c&b=1');md=null};
 // oynatıcı
 const f=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
-function show(s){if(s.playing&&!playing&&!manual)tab(2),manual=false;playing=!!s.playing;document.getElementById('t').textContent=s.playing?s.title:'Oynayan bir şey yok';d=s.d||0;document.getElementById('tm').textContent=s.playing?(f(s.t)+' / '+f(d)+(s.paused?' · duraklatıldı':'')+' · ses %'+Math.round(s.vol||0)):'';if(!drag&&d)document.getElementById('sk').value=s.t/d*1000}
+function show(s){const sb=document.getElementById('subb');if(sb)sb.style.opacity=s.subOff?.45:1;if(s.playing&&!playing&&!manual)tab(2),manual=false;playing=!!s.playing;document.getElementById('t').textContent=s.playing?s.title:'Oynayan bir şey yok';d=s.d||0;document.getElementById('tm').textContent=s.playing?(f(s.t)+' / '+f(d)+(s.paused?' · duraklatıldı':'')+' · ses %'+Math.round(s.vol||0)):'';if(!drag&&d)document.getElementById('sk').value=s.t/d*1000}
 function c(x,v){fetch('/cmd?k='+k0+'&c='+x+'&v='+(v??'')).then(r=>r.json()).then(show).catch(()=>{})}
 setInterval(()=>fetch('/state?k='+k0).then(r=>r.json()).then(show).catch(()=>{}),1500);
 const sk=document.getElementById('sk');sk.oninput=()=>drag=1;sk.onchange=()=>{drag=0;if(d)c('to',sk.value/1000*d)};
