@@ -1,3 +1,5 @@
 *.png binary
 *.ico binary
 app/commit.txt export-subst
+*.sh text eol=lf
+linux/* text eol=lf

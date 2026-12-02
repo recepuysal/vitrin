@@ -1,0 +1,28 @@
+#!/bin/bash
+# Vitrin TV kutusu: oturum açılınca tam ekran Vitrin. Xfce'nin otomatik başlatılanlarından çağrılır.
+# Ekran kararmaz, Vitrin kapanırsa (ya da çökerse) yeniden açılır.
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+PROFILE="$HOME/snap/chromium/common/vitrin-tv"   # snap Chromium yalnızca buraya yazabilir
+
+# ekran koruyucu ve güç yönetimi kapalı
+xset s off -dpms s noblank 2>/dev/null
+xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-enabled -n -t bool -s false 2>/dev/null
+xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/blank-on-ac -n -t int -s 0 2>/dev/null
+xfconf-query -c xfce4-screensaver -p /saver/enabled -n -t bool -s false 2>/dev/null
+
+# arka taraf mpv'yi bu ekranda açsın
+systemctl --user import-environment DISPLAY XAUTHORITY
+systemctl --user restart vitrin.service
+for i in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:8790/ && break; sleep 0.25; done
+
+mkdir -p "$PROFILE"
+# önceki kapanış "çöktü" sayılmasın (geri yükle balonu çıkmasın)
+sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"Crashed"/"exit_type":"Normal"/' "$PROFILE/Default/Preferences" 2>/dev/null
+
+while true; do
+  /snap/bin/chromium --kiosk --app=http://127.0.0.1:8790/ --user-data-dir="$PROFILE" \
+    --no-first-run --noerrdialogs --disable-infobars --disable-session-crashed-bubble --disable-translate \
+    --autoplay-policy=no-user-gesture-required --lang=tr-TR --password-store=basic \
+    --enable-features=VaapiVideoDecoder,VaapiVideoDecodeLinuxGL --ignore-gpu-blocklist >/dev/null 2>&1
+  sleep 2
+done
