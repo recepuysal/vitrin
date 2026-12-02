@@ -1,17 +1,50 @@
-<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1,user-scalable=no'><title>Vitrin kumanda</title>
-<style>body{margin:0;background:#0b0b10;color:#f4f4f7;font-family:system-ui,sans-serif;padding:22px;user-select:none}h1{font-size:15px;color:#e8b84a;letter-spacing:2px;margin:0 0 6px}
-#t{font-size:20px;font-weight:800;min-height:26px}#tm{color:#a6a6b5;margin:6px 0 16px}input{width:100%;accent-color:#e8b84a}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}button{background:#1b1b25;color:#fff;border:1px solid #ffffff14;border-radius:18px;font-size:22px;padding:20px 0}
-button.big{grid-column:span 3;background:#f4f4f7;color:#111;font-weight:800}button:active{transform:scale(.96)}small{display:block;font-size:12px;color:#a6a6b5;margin-top:4px}</style></head><body>
-<h1>VİTRİN</h1><div id=t>Oynayan bir şey yok</div><div id=tm></div><input id=sk type=range min=0 max=1000 value=0>
+<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1,user-scalable=no'><meta name=apple-mobile-web-app-capable content=yes><meta name=theme-color content=#0b0b10><title>Vitrin kumanda</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0b0b10;color:#f4f4f7;font-family:system-ui,sans-serif;padding:14px 16px;user-select:none;-webkit-user-select:none}
+h1{font-size:15px;color:#e8b84a;letter-spacing:2px;margin:0;flex:1}.top{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.tab{background:#1b1b25;border:1px solid #ffffff14;color:#a6a6b5;border-radius:12px;padding:8px 14px;font-size:14px}.tab.on{background:#e8b84a;color:#111;font-weight:700}
+#pad{height:42vh;border-radius:22px;background:#15151d;border:1px solid #ffffff18;display:flex;align-items:center;justify-content:center;color:#55556a;font-size:14px;text-align:center;touch-action:none}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}button{background:#1b1b25;color:#fff;border:1px solid #ffffff14;border-radius:18px;font-size:22px;padding:16px 0}
+button:active{transform:scale(.96);background:#2a2a38}small{display:block;font-size:11px;color:#a6a6b5;margin-top:3px}.ok{background:#e8b84a;color:#111;font-weight:800}
+.row{display:flex;gap:8px;margin-top:12px}.row input{flex:1;background:#1b1b25;border:1px solid #ffffff24;color:#fff;border-radius:14px;padding:12px;font-size:16px}.row button{padding:0 18px;font-size:16px}
+#t{font-size:20px;font-weight:800;min-height:26px}#tm{color:#a6a6b5;margin:6px 0 16px}input[type=range]{width:100%;accent-color:#e8b84a}button.big{grid-column:span 3;background:#f4f4f7;color:#111;font-weight:800}.hide{display:none}</style></head><body>
+<div class=top><h1>VİTRİN</h1><button class="tab on" id=b1 onclick=tab(1)>Ekran</button><button class=tab id=b2 onclick=tab(2)>Oynatıcı</button></div>
+<div id=p1>
+<div id=pad>Parmağını kaydır: fare<br>Dokun: tıkla · İki parmak: kaydır<br>Basılı tut: sağ tık</div>
+<div class=g>
+<button onclick="k('Escape')">✕<small>Geri / Esc</small></button><button onclick="k('Up')">▲</button><button onclick="k('BackSpace')">⌫<small>Sil</small></button>
+<button onclick="k('Left')">◀</button><button class=ok onclick="k('Return')">OK</button><button onclick="k('Right')">▶</button>
+<button onclick="k('Page_Up')">⇞<small>Sayfa yukarı</small></button><button onclick="k('Down')">▼</button><button onclick="k('Page_Down')">⇟<small>Sayfa aşağı</small></button></div>
+<div class=row><input id=tx placeholder="Yaz (arama için)" enterkeyhint=send><button onclick=yaz()>Gönder</button></div>
+</div>
+<div id=p2 class=hide><div id=t>Oynayan bir şey yok</div><div id=tm></div><input id=sk type=range min=0 max=1000 value=0>
 <div class=g><button class=big onclick=c('pause')>⏯<small>Oynat / duraklat</small></button>
 <button onclick=c('seek',-30)>⏪<small>-30 sn</small></button><button onclick=c('seek',-10)>↺<small>-10 sn</small></button><button onclick=c('seek',30)>⏩<small>+30 sn</small></button>
 <button onclick=c('vol',-5)>🔉<small>Ses -</small></button><button onclick=c('mute')>🔇<small>Sessiz</small></button><button onclick=c('vol',5)>🔊<small>Ses +</small></button>
 <button onclick=c('sub')>💬<small>Altyazı</small></button><button onclick=c('audio')>🗣<small>Ses dili</small></button><button onclick=c('next')>⏭<small>Sonraki</small></button>
-<button onclick=c('fs')>⛶<small>Tam ekran</small></button><button onclick=c('subd',-0.25)>«<small>Altyazı önce</small></button><button onclick=c('quit')>✕<small>Kapat</small></button></div>
-<script>const k=new URLSearchParams(location.search).get('k');let d=0,drag=0;
+<button onclick=c('fs')>⛶<small>Tam ekran</small></button><button onclick=c('subd',-0.25)>«<small>Altyazı önce</small></button><button onclick=c('quit')>✕<small>Kapat</small></button></div></div>
+<script>const k0=new URLSearchParams(location.search).get('k');let d=0,drag=0,playing=false,manual=false;
+const q=(p)=>fetch('/in?k='+k0+'&'+p).catch(()=>{});
+function k(v){q('c=k&v='+v);navigator.vibrate&&navigator.vibrate(12)}
+function yaz(){const e=document.getElementById('tx');if(e.value){q('c=t&v='+encodeURIComponent(e.value));e.value='';setTimeout(()=>k('Return'),250)}}
+document.getElementById('tx').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();yaz()}});
+function tab(n){manual=true;document.getElementById('p1').classList.toggle('hide',n!==1);document.getElementById('p2').classList.toggle('hide',n!==2);document.getElementById('b1').classList.toggle('on',n===1);document.getElementById('b2').classList.toggle('on',n===2)}
+// touchpad: hareketleri biriktirip saniyede ~30 kez gönder
+const pad=document.getElementById('pad');let last=null,moved=0,acc=[0,0],sacc=0,t0=0,two=false,hold=null,busy=false;
+const SP=2.2;
+function flush(){if(busy)return;const x=Math.round(acc[0]),y=Math.round(acc[1]),s=Math.round(sacc/25);
+ if(x||y){acc=[acc[0]-x,acc[1]-y];busy=true;q('c=m&x='+x+'&y='+y).finally(()=>busy=false)}
+ else if(s){sacc-=s*25;busy=true;q('c=s&y='+s).finally(()=>busy=false)}}
+setInterval(flush,33);
+pad.addEventListener('touchstart',e=>{e.preventDefault();two=e.touches.length>1;const t=e.touches[0];last=[t.clientX,t.clientY,(e.touches[1]||t).clientY];moved=0;t0=Date.now();
+ clearTimeout(hold);if(!two)hold=setTimeout(()=>{if(moved<8){q('c=c&b=3');navigator.vibrate&&navigator.vibrate(30);moved=999}},650)},{passive:false});
+pad.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0];if(!last)return;const dx=t.clientX-last[0],dy=t.clientY-last[1];moved+=Math.abs(dx)+Math.abs(dy);
+ if(e.touches.length>1||two){two=true;sacc+=dy}else{const f=SP*(1+Math.min(2,Math.hypot(dx,dy)/12));acc[0]+=dx*f;acc[1]+=dy*f}last=[t.clientX,t.clientY]},{passive:false});
+pad.addEventListener('touchend',e=>{e.preventDefault();clearTimeout(hold);if(e.touches.length)return;if(moved<8&&Date.now()-t0<400&&!two){q('c=c&b=1');navigator.vibrate&&navigator.vibrate(15)}last=null},{passive:false});
+// fare ile (bilgisayardan denerken)
+let md=null;pad.onmousedown=e=>{md=[e.clientX,e.clientY];moved=0};pad.onmousemove=e=>{if(!md)return;acc[0]+=(e.clientX-md[0])*SP;acc[1]+=(e.clientY-md[1])*SP;moved+=Math.abs(e.clientX-md[0]);md=[e.clientX,e.clientY]};pad.onmouseup=()=>{if(moved<5)q('c=c&b=1');md=null};
+// oynatıcı
 const f=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
-function show(s){document.getElementById('t').textContent=s.playing?s.title:'Oynayan bir şey yok';d=s.d||0;document.getElementById('tm').textContent=s.playing?(f(s.t)+' / '+f(d)+(s.paused?' · duraklatıldı':'')+' · ses %'+Math.round(s.vol||0)):'';if(!drag&&d)document.getElementById('sk').value=s.t/d*1000}
-function c(x,v){fetch('/cmd?k='+k+'&c='+x+'&v='+(v??'')).then(r=>r.json()).then(show).catch(()=>{})}
-setInterval(()=>fetch('/state?k='+k).then(r=>r.json()).then(show).catch(()=>{}),1000);
+function show(s){if(s.playing&&!playing&&!manual)tab(2),manual=false;playing=!!s.playing;document.getElementById('t').textContent=s.playing?s.title:'Oynayan bir şey yok';d=s.d||0;document.getElementById('tm').textContent=s.playing?(f(s.t)+' / '+f(d)+(s.paused?' · duraklatıldı':'')+' · ses %'+Math.round(s.vol||0)):'';if(!drag&&d)document.getElementById('sk').value=s.t/d*1000}
+function c(x,v){fetch('/cmd?k='+k0+'&c='+x+'&v='+(v??'')).then(r=>r.json()).then(show).catch(()=>{})}
+setInterval(()=>fetch('/state?k='+k0).then(r=>r.json()).then(show).catch(()=>{}),1500);
 const sk=document.getElementById('sk');sk.oninput=()=>drag=1;sk.onchange=()=>{drag=0;if(d)c('to',sk.value/1000*d)};</script></body></html>

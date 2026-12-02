@@ -490,14 +490,38 @@ function syncWrite(d) { const f = d && syncFile(d.dir, d.name); if (!f || !d.tex
 // ---------------- telefondan kumanda (aynı ağdan, PIN'li) ----------------
 const REMOTE_PORT = 8787; let remoteSrv = null, remotePin = '';
 const lanIp = () => { for (const l of Object.values(os.networkInterfaces())) for (const a of l) if (a.family === 'IPv4' && !a.internal && /^(192\.168|10\.|172\.)/.test(a.address)) return a.address; return '127.0.0.1'; };
+// TV kutusunda telefon ekranın tamamını yönetir: fare (touchpad), tuşlar, yazı → xinput.py (XTest)
+let xin = null;
+function xinput(line) {
+  if (!process.env.DISPLAY) return;
+  if (!xin || xin.exitCode !== null) {
+    xin = spawn('python3', [path.join(__dirname, 'xinput.py')], { stdio: ['pipe', 'ignore', 'pipe'] });
+    xin.stderr.on('data', d => log('xinput', String(d).trim()));
+    xin.on('error', e => { log('xinput', e.message); xin = null; });
+  }
+  xin.stdin.write(line.replace(/[\r\n]/g, ' ') + '\n');
+}
+const KEYS = new Set(['Up', 'Down', 'Left', 'Right', 'Return', 'Escape', 'BackSpace', 'Tab', 'space', 'F11', 'Home', 'Page_Up', 'Page_Down']);
+function remoteInput(q) {
+  const c = q.get('c') || '', n = v => Math.max(-400, Math.min(400, Math.round(+q.get(v) || 0)));
+  if (c === 'm') xinput(`m ${n('x')} ${n('y')}`);
+  else if (c === 'c') xinput(`c ${q.get('b') === '3' ? 3 : 1}`);
+  else if (c === 's') xinput(`s ${n('y')}`);
+  else if (c === 'k' && KEYS.has(q.get('v'))) xinput('k ' + q.get('v'));
+  else if (c === 't') xinput('t ' + String(q.get('v') || '').slice(0, 200));
+}
+const PIN_FILE = path.join(DATA, 'remote-pin');
 function remoteSet(on) {
   if (on && !remoteSrv) {
-    remotePin = String(100000 + crypto.randomInt(900000));
+    // PIN kalıcı: telefondaki yer imi her açılışta çalışsın
+    remotePin = readText(PIN_FILE);
+    if (!/^\d{6}$/.test(remotePin)) { remotePin = String(100000 + crypto.randomInt(900000)); try { fs.writeFileSync(PIN_FILE, remotePin); } catch {} }
     const page = readText(path.join(__dirname, 'remote.html'));
     remoteSrv = http.createServer((req, res) => {
       const u = new URL(req.url, 'http://x'), send = (code, type, body) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
       if (u.searchParams.get('k') !== remotePin) return send(403, 'text/html; charset=utf-8', "<meta name=viewport content='width=device-width'><p style='font:18px sans-serif;padding:30px'>Vitrin: PIN yanlış. Ayarlar › Telefondan kumanda'daki adresi aç.</p>");
-      if (u.pathname === '/') return send(200, 'text/html; charset=utf-8', page);
+      if (u.pathname === '/') return send(200, 'text/html; charset=utf-8', readText(path.join(__dirname, 'remote.html')) || page);
+      if (u.pathname === '/in') { remoteInput(u.searchParams); return send(204, 'text/plain', ''); }
       if (u.pathname === '/cmd' && player && !player.closed) player.remote(u.searchParams.get('c') || '', u.searchParams.get('v') || '');
       send(200, 'application/json; charset=utf-8', JSON.stringify(player && !player.closed ? player.state() : { playing: false }));
     });
@@ -535,6 +559,8 @@ srv.on('upgrade', (req, sock) => {
   if (req.url !== '/_linux/ws' || !OWN.has(req.headers.origin)) { sock.destroy(); return; }   // başka sitelerin bağlanmasına izin yok
   wsAccept(req, sock);
 });
+// TV kutusu: telefondan kumanda açılışta hep açık (kapatmak için ~/.config/vitrin-tv-noremote)
+if (!fs.existsSync(path.join(os.homedir(), '.config', 'vitrin-tv-noremote'))) setTimeout(() => remoteSet(true), 500);
 srv.listen(PORT, '127.0.0.1', () => log(`Vitrin ${version()} · http://127.0.0.1:${PORT} · mpv ${which('mpv') ? 'var' : 'yok'} · motor ${fs.existsSync(ENGINE) ? 'var' : 'yok'}`));
 const bye = () => { try { player && player.quit(); } catch {} try { engineProc && engineProc.kill(); } catch {} process.exit(0); };
 process.on('SIGTERM', bye); process.on('SIGINT', bye);
