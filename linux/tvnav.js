@@ -6,6 +6,7 @@
   var st = document.createElement('style');
   st.textContent = '.tvf{outline:4px solid #e8b84a!important;outline-offset:4px;border-radius:10px;position:relative;z-index:5}' +
     '.card.tvf{outline:none!important}.card.tvf .ph{transform:scale(1.08);box-shadow:0 0 0 4px #e8b84a,0 18px 40px #000c!important}' +
+    '.bd,.bd *{animation:none!important}' +   // TV kutusu: büyük afişin sürekli yakınlaşması işlemciyi ısıtır, kapalı
     'body.tvkeys{cursor:none}body.tvkeys .card:hover .ph{transform:none}';
   document.head.appendChild(st);
 
