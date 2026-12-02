@@ -42,7 +42,7 @@ cat > ~/.config/autostart/vitrin-tv.desktop <<EOF
 [Desktop Entry]
 Type=Application
 Name=Vitrin TV
-Exec=$DIR/linux/kiosk.sh
+Exec=/bin/bash $DIR/linux/kiosk.sh
 X-GNOME-Autostart-enabled=true
 EOF
 chmod +x linux/kiosk.sh linux/vitrin-server.js
