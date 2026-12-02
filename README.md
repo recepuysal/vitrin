@@ -17,6 +17,33 @@ Film ve dizi keşfetmek için Windows masaüstü uygulaması. Koyu, sinema tadı
 - **Canlı TV** — 125+ Türk kanalı (TRT, ulusal, haber, spor, çocuk, belgesel, müzik, dini, yerel), kategori sekmeleri ve arama, kanal logoları, şimdi/sonra bilgisi ve tam gün yayın akışı; yayınlar kanalların kendi sitelerinden, resmi CDN adreslerinden ve resmi YouTube canlı yayınlarından
 - **Yeni bölüm bildirimi** — Listem'deki dizilerin yeni bölümü çıkınca Windows bildirimi ve kartta YENİ BÖLÜM rozeti
 - **Dizi bölümleri** — Kanal D, ATV, Show TV gibi kanalların sitelerindeki resmi yayınlar doğrudan oynatıcıda
+- **Stremio eklentileri** — Stremio eklenti protokolüyle uyumlu: manifest adresini yapıştırıp eklenti kur, sırala, aç/kapat, yapılandır
+  - **Kaynaklar** — film detayında ve bölüme basınca eklentilerden gelen yayınlar tek listede; kalite (4K/1080p/720p) ve “yalnızca Türkçe” filtresi, ⚡ hazır (debrid önbelleği), boyut, HDR etiketleri, “En iyisini oynat”
+  - **Kişisel kurallar** — sıralama (kalite / boyut / eklenti sırası), en yüksek kalite sınırı, Türkçe kaynakları öne alma, CAM/TS ve torrent gizleme
+  - **Altyazı eklentileri** — tercih ettiğin dil kendiliğinden açılır; eski Windows-1254 Türkçe .srt dosyaları da doğru görünür
+  - **Harici oynatıcı** — istersen VLC, mpv, PotPlayer ya da MPC-HC ile aç (kuruluysa kendiliğinden bulunur)
+- **Vitrin oynatıcısı (libmpv)** — mpv, Vitrin'in kendi penceresinde: MKV, HEVC, DTS, Dolby Vision, gömülü altyazı ve ses izleri; Türkçe dublaj/altyazı tercihi, eklenti altyazıları, kaldığın yerden devam. Ayarları `mpv\mpv.conf`, kısayolları `mpv\input.conf`; kendi Lua betiklerini `mpv\scripts\` klasörüne koyabilirsin
+- **Torrent motoru** — [Rivulet Engine](https://github.com/rivulet-kodi/rivulet-engine) (MIT, Stremio uyumlu) yalnızca bu bilgisayardan erişilebilir şekilde (127.0.0.1) arka planda çalışır; açıksa Stremio'nun kendi sunucusu da kullanılır
+- **İzlemeye devam et** — yarım kalan film ve bölümler ana sayfanın en üstünde; bölüm bitince dizinin sıradaki bölümü oraya geçer
+- **Otomatik sonraki bölüm** — bölüm bitince 8 saniyelik geri sayım, aynı eklentiden ve aynı kalitede devam (N tuşu: hemen geç); izlenen bölümlerde ✓, yarım kalanlarda ilerleme çubuğu
+- **Çünkü X izledin** — izleme geçmişine göre öneri satırı
+- **Oynatıcı içi menü** — Vitrin oynatıcısında `TAB` kaynak değiştirir (aynı saniyeden sürer), `E` bölüm seçer; tarayıcı oynatıcısında da "Kaynaklar" ve "Sonraki bölüm" düğmeleri. Torrent açılırken eş sayısı, hız ve önbellek gösterilir
+- **Anime ve IMDb dışı içerik** — eklentinin kendi bilgisini (meta) kullanan detay sayfası; Kitsu gibi kimliklerle bölüm listesi, kaynaklar ve sonraki bölüm
+- **Eklentilerde arama** — arama sayfasında TMDB sonuçlarının altında eklentilerin arama katalogları
+- **Stremio hesabından eklentiler** — Stremio e-postan ve şifrenle bir kez giriş, kurulu eklentilerin hepsi gelir (şifre saklanmaz)
+- **Trakt** — cihaz koduyla bağlan; izledikleri içe al, izlediklerin Trakt'a işlensin
+- **Canlı TV ve resmî ücretsiz kaynaklar da Vitrin oynatıcısında**; ücretsiz izlenenler de "İzlemeye devam et"e girer
+- **Vitrin'in kendi oynatıcı çubuğu** — Vitrin renk ve yazı tipiyle ilerleme çubuğu (bölüm işaretleri, önbellek, üzerine gelince zaman), oynat/duraklat, ±10 sn, ses, altyazı ve ses menüleri, Kaynaklar, Bölümler, Sonraki bölüm, TV'ye gönder, tam ekran (`mpv\scripts\vitrin_osc.lua`)
+- **İntroyu atla / Sonraki bölüm** — intro başlayınca "İntroyu atla", jenerikte "Sonraki bölüm" düğmesi (Enter da olur). Zamanlar dosyanın bölüm işaretlerinden (Intro, Opening, Credits…), animede [AniSkip](https://aniskip.com)'ten, dizilerde [IntroDB](https://introdb.app)'den; hiçbiri yoksa dizinin son 40 saniyesinde "Sonraki bölüm"
+- **İzleme istatistikleri** — Listem › İstatistikler: bu ay / bu hafta kaç saat, kaç gün üst üste, son 30 gün grafiği, en sevdiğin türler, en çok izlediğin diziler ve filmler, günün hangi saatinde izlediğin (ileri sarılan ve duraklatılan süre sayılmaz)
+- **Televizyona gönder (DLNA)** — kaynak listesindeki 📺 ya da oynatıcıdaki "TV'ye gönder" ile aynı ağdaki akıllı televizyonda oynat; alttaki çubuktan duraklat, ileri-geri sar, durdur ya da "Bilgisayarda izle" ile kaldığı yerden bilgisayara dön. Televizyon yayını Vitrin'in yalnızca o yayına açılan tek kullanımlık adresinden alır (port 8788)
+- **Özet çevirisi** — Cinemeta ve eklentilerden İngilizce gelen film, dizi ve bölüm özetleri Ayarlar › İçerik dili neyse ona otomatik çevrilir; çevrilen yazıya tıklayınca orijinali görünür (Ayarlar › Genel › Özetleri çevir)
+- **Bağlantı ve önbellek** — Ayarlar › Oynatma: internet hızını ölç; en yüksek kalite, torrent bağlantı profili (hafif / dengeli / hızlı) ve oynatıcı önbelleği hıza ve RAM'e göre otomatik ayarlanır. Oynatırken öncelik: video açıkken Vitrin ve motor normalin üstü öncelikte, güç kısıtlaması kapalı, uyku engelli. Torrent disk önbelleği sınırı ve tek tuşla önbellek temizleme
+- **Telefondan kumanda** — aynı Wi-Fi'deki telefondan oynat/duraklat, ileri-geri, ses, altyazı, sonraki bölüm (PIN'li adres)
+- **Senkron klasörü** — Listem, izlediklerin, kaldığın yerler ve eklentiler OneDrive/Dropbox gibi bir klasörle eşitlenir
+- **stremio:// bağlantıları** — istersen eklenti sitelerindeki "Install" düğmesi doğrudan Vitrin'e kurar
+- **Güncellemeler** — Ayarlar › Hakkında'dan yeni sürümü indirip kurar (mpv ayarların korunur)
+  - **Eklenti katalogları** ana sayfada satır olarak (IMDb kimlikleri TMDB'de eşleştirilir, afiş ve detay Vitrin'in kendi sayfası)
 - **Reklam engelleyici** — uygulama içinde açılan sitelerde reklam/takip adresleri engellenir
 - **Ayarlar** — içerik dili, bölge, görünüm, yedekle / geri yükle
 
@@ -31,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 .\Vitrin.exe
 ```
 
-İlk açılışta ücretsiz bir [TMDB API anahtarı](https://www.themoviedb.org/settings/api) istenir; afiş ve bilgiler oradan gelir.
+Anahtar gerekmez: film ve dizi bilgileri, afişler, bölümler ve arama Stremio'nun herkese açık Cinemeta servisinden gelir (İngilizce). İstersen Ayarlar › Veri ve API'den ücretsiz bir [TMDB API anahtarı](https://www.themoviedb.org/settings/api) eklersin; Türkçe başlık ve özetler, Bana Öner, oyuncu sayfaları ve platform bilgisi açılır. OpenSubtitles v3 altyazı eklentisi hazır kurulu gelir.
 
 ## Yapı
 
@@ -40,13 +67,26 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 | `Vitrin.cs` | WinForms + WebView2 kabuğu: çerçevesiz pencere, reklam engelleyici, uygulama içi tarayıcı, YouTube arama aracısı |
 | `app/index.html` | Arayüzün tamamı (HTML/CSS/JS) |
 | `app/free.js` | Ücretsiz kaynak bulma (Internet Archive, YouTube onaylı kanallar) ve dahili oynatıcı |
+| `app/addons.js` | Stremio eklenti desteği, kaynak listesi, altyazılar, katalog satırları, oynatma ayarları; Vitrin oynatıcısı ve torrent köprüsü, izlemeye devam et, sonraki bölüm |
+| `app/extras.js` | Stremio hesabı, Trakt, anime/meta, eklenti araması, oynatıcı menüleri, kumanda, senkron, stremio:// bağlantıları, güncellemeler |
+| `mpv/` | Vitrin oynatıcısının ayarları (`mpv.conf`), kısayolları (`input.conf`) ve menü betiği (`scripts/vitrin.lua`) |
+| `.github/workflows/release.yml` | `v*` etiketi gönderilince derleyip paketler, GitHub Releases'e yükler |
 | `app/player.js` | Uygulama içi tarayıcıda videoyu bulup oynatan yardımcı betik |
 | `app/live.js` | Canlı TV, yayın akışı (XMLTV), yeni bölüm bildirimleri |
 | `app/channels.json` | Canlı TV kanal kataloğu (iptv-org verisinden, test edilmiş herkese açık yayınlar) |
 | `app/logos/` | Kanal logoları (iptv-org veritabanından) |
 | `app/hls.min.js` | [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0) |
 | `app/adhosts.txt` | Reklam/takip alan adı listesi (StevenBlack + yoyo) |
-| `build.ps1` | WebView2 SDK'sını indirip `Vitrin.exe`'yi derler |
+| `build.ps1` | WebView2 SDK'sını, libmpv'yi (`libmpv-2.dll`) ve torrent motorunu (`engine\`) indirip `Vitrin.exe`'yi derler; libmpv ya da motor indirilemezse Vitrin onlarsız da çalışır |
+
+## Sürüm yayınlamak
+
+```powershell
+git tag v1.3.0
+git push --tags
+```
+
+GitHub Actions Windows'ta derler, libmpv ve torrent motoruyla birlikte `Vitrin-1.3.0-win64.zip` paketini Releases'e koyar; uygulama içi güncelleme bunu indirir. Elle paket için: `build.ps1 -Version 1.3.0 -Package` (çıktı `dist\`).
 
 ## Lisans
 
@@ -54,4 +94,4 @@ MIT — bkz. [LICENSE](LICENSE). Kanal logoları ve adları ilgili yayıncılara
 
 ## Notlar
 
-Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış ya da desteklenmemektedir. Platform bilgileri JustWatch kaynaklıdır. Yayın akışı open-epg.com, kanal listesi ve logolar [iptv-org](https://github.com/iptv-org) kaynaklıdır. Vitrin herhangi bir video barındırmaz; yalnızca kamu malı içerikleri, hak sahiplerinin kendi yayınladığı videoları ve kanalların herkese açık resmi yayınlarını oynatır.
+Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış ya da desteklenmemektedir. Platform bilgileri JustWatch kaynaklıdır. Yayın akışı open-epg.com, kanal listesi ve logolar [iptv-org](https://github.com/iptv-org) kaynaklıdır. Vitrin herhangi bir video barındırmaz. Yerleşik ücretsiz bölümler yalnızca kamu malı içerikleri, hak sahiplerinin kendi yayınladığı videoları ve kanalların herkese açık resmi yayınlarını oynatır. Vitrin hiçbir yayın eklentisiyle birlikte gelmez; kullanıcının kendi eklediği Stremio eklentilerinin sunduğu içerikten kullanıcı sorumludur. Vitrin, Stremio eklenti protokolüyle uyumludur ancak Stremio ya da Smart Code OOD ile bağlantılı değildir. libmpv LGPL/GPL, Rivulet Engine MIT lisanslıdır; ikisi de derleme sırasında kendi yayın sayfalarından indirilir.

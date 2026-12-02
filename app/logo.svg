@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24212e"/><stop offset="1" stop-color="#0c0b11"/></linearGradient></defs>
-    <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-    <g transform="rotate(-21 256 400)"><rect x="196" y="76" width="96" height="340" rx="14" fill="#eba74a"/>
-      <g fill="#24212e"><rect x="206" y="96" width="16" height="22" rx="4"/><rect x="206" y="146" width="16" height="22" rx="4"/><rect x="206" y="196" width="16" height="22" rx="4"/><rect x="206" y="246" width="16" height="22" rx="4"/><rect x="206" y="296" width="16" height="22" rx="4"/>
-      <rect x="266" y="96" width="16" height="22" rx="4"/><rect x="266" y="146" width="16" height="22" rx="4"/><rect x="266" y="196" width="16" height="22" rx="4"/><rect x="266" y="246" width="16" height="22" rx="4"/><rect x="266" y="296" width="16" height="22" rx="4"/></g></g>
-    <g transform="rotate(21 256 400)"><rect x="220" y="76" width="96" height="340" rx="14" fill="#ff5e6c" fill-opacity=".92"/>
-      <g fill="#24212e"><rect x="230" y="96" width="16" height="22" rx="4"/><rect x="230" y="146" width="16" height="22" rx="4"/><rect x="230" y="196" width="16" height="22" rx="4"/><rect x="230" y="246" width="16" height="22" rx="4"/><rect x="230" y="296" width="16" height="22" rx="4"/>
-      <rect x="290" y="96" width="16" height="22" rx="4"/><rect x="290" y="146" width="16" height="22" rx="4"/><rect x="290" y="196" width="16" height="22" rx="4"/><rect x="290" y="246" width="16" height="22" rx="4"/><rect x="290" y="296" width="16" height="22" rx="4"/></g></g>
-  </svg>

@@ -1,6 +1,27 @@
 <!doctype html>
 <html lang="tr">
 <head>
+<script>
+/* tanı: sayfa hataları ve ağ hataları exe'ye gider (%LOCALAPPDATA%\VitrinPC\vitrin-tani.log); sayfa hatası ekranda da görünür */
+(function () {
+  function post(m) { try { if (window.chrome && chrome.webview) chrome.webview.postMessage('jserr:' + String(m).slice(0, 1200)); } catch (e) {} }
+  function rep(m, quiet) {
+    post(m);
+    if (quiet) return;
+    try {
+      var b = document.getElementById('jserrbar');
+      if (!b && document.body) { b = document.createElement('div'); b.id = 'jserrbar'; b.title = 'Kapatmak için tıkla';
+        b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#5a1620;color:#fff;font:13px Segoe UI,sans-serif;padding:10px 14px;border-radius:10px;white-space:pre-wrap;max-height:30vh;overflow:auto;cursor:pointer';
+        b.onclick = function () { b.remove(); }; document.body.appendChild(b); b.textContent = 'Vitrin hatası — ekran görüntüsünü Claude\'a gönder:'; }
+      if (b) b.textContent += '\n• ' + m;
+    } catch (e) {}
+  }
+  window.addEventListener('error', function (e) { rep((e.message || 'hata') + ' @ ' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno); });
+  window.addEventListener('unhandledrejection', function (e) { var r = e.reason; rep('Promise: ' + (r && (r.stack || r.message) || r), true); });
+  window.__rep = rep;
+  post('sayfa açıldı · ' + navigator.userAgent);
+})();
+</script>
 <meta charset="utf-8">
 <title>Vitrin</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -463,11 +484,11 @@ body.authing #top>*:not(#wc){visibility:hidden}
 <div id="keyscr">
   <div class="kbox">
     <div class="logo"><img src="logo.svg" alt=""><span>v<span class="g">i</span>tr<span class="o">i</span>n</span></div>
-    <p>Afiş ve bilgiler <b>themoviedb.org</b>'dan gelir. TV'deki Vitrin'de kullandığın anahtarı buraya yapıştır
-      (TMDB → Ayarlar → API: "API Anahtarı" ya da "API Okuma Erişim Jetonu"). Bir kez sorulur.</p>
+    <p><b>İsteğe bağlı.</b> Vitrin anahtarsız da çalışır (bilgiler Cinemeta'dan, İngilizce). <b>themoviedb.org</b> anahtarı eklersen Türkçe başlık ve özetler, Bana Öner, oyuncu sayfaları ve platform bilgisi gelir
+      (TMDB → Ayarlar → API: "API Anahtarı" ya da "API Okuma Erişim Jetonu").</p>
     <input id="keyIn" placeholder="API anahtarı veya eyJ… ile başlayan jeton" spellcheck="false">
     <div class="err" id="keyErr"></div>
-    <div class="row2"><button class="btn sec" id="keyCancel" style="display:none">‹ Vazgeç</button><button class="btn pri" id="keyOk">Kaydet ve başla</button></div>
+    <div class="row2"><button class="btn sec" id="keyCancel" style="display:none">‹ Vazgeç</button><button class="btn pri" id="keyOk">Kaydet</button></div>
     <p style="margin:16px 0 0;font-size:12.5px"><a href="https://www.themoviedb.org/settings/api" target="_blank">Anahtarı nereden alırım?</a></p>
   </div>
 </div>
@@ -497,6 +518,13 @@ body.authing #top>*:not(#wc){visibility:hidden}
 <script src="free.js"></script>
 <script src="hls.min.js"></script>
 <script src="live.js"></script>
+<script src="addons.js"></script>
+<script src="extras.js"></script>
+<script src="lite.js"></script>
+<script src="iptv.js"></script>
+<script src="vplayer.js"></script>
+<script src="translate.js"></script>
+<script src="net.js"></script>
 <script>
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -506,7 +534,7 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 // ---- members (local) ----
-const UKEYS = ['mylist', 'seen', 'oner', 'settings', 'profile'];
+const UKEYS = ['addonsGone', 'addonsDefIds', 'mylist', 'seen', 'oner', 'settings', 'profile', 'addons', 'cw', 'hist', 'epw', 'trakt', 'wstats', 'k2m'];
 const sess = { get() { try { return localStorage.getItem('session') || sessionStorage.getItem('session') || ''; } catch { return ''; } } };
 let USERS = store.get('users', []);
 let UID = sess.get();
@@ -516,7 +544,8 @@ if (UID && !USERS.some(u => u.id === UID)) UID = '';
   store.set = (k, v) => st(UKEYS.includes(k) && UID ? 'u.' + UID + '.' + k : k, v); }
 const ME = () => USERS.find(u => u.id === UID);
 let KEY = store.get('key', '');
-const SET = Object.assign({ lang: 'tr-TR', region: 'TR', heroAuto: true, card: 'm', hideSeen: true, autoTrailer: false }, store.get('settings', {}));
+const SET = Object.assign({ autoTr: true, lang: 'tr-TR', region: 'TR', heroAuto: true, card: 'm', hideSeen: true, autoTrailer: false,
+  stSort: 'quality', stMax: 0, stTrFirst: true, stHideCam: true, stHideTorrent: false, subLang: 'tur', plMode: 'auto', extPlayer: '', audioLang: 'tur', autoNext: true }, store.get('settings', {}));
 let PROFILE = Object.assign({ name: '', color: 0 }, store.get('profile', {}));
 let SESSION = '', ACCT = null; // TMDB account login removed: TMDB is only the catalogue
 const REGIONS = { TR: ['Türkiye', 'tr'], US: ['ABD', 'en'], GB: ['Birleşik Krallık', 'en'], DE: ['Almanya', 'de'], NL: ['Hollanda', 'nl'], FR: ['Fransa', 'fr'], AZ: ['Azerbaycan', 'az'] };
@@ -530,6 +559,7 @@ function applySettings() {
 const cache = new Map();
 
 async function api(path, params = {}) {
+  if (!KEY) throw new Error('nokey');   // anahtarsız: bilgiler Cinemeta'dan (lite.js)
   const u = new URL('https://api.themoviedb.org/3' + path);
   u.searchParams.set('language', params.language || SET.lang);
   for (const [k, v] of Object.entries(params)) if (v !== '' && v != null && k !== 'language') u.searchParams.set(k, v);
@@ -564,7 +594,9 @@ function toggleSeen(it) {
   else seen.push(k(it)), toast('İzledim — artık önerilmeyecek');
   store.set('seen', seen);
 }
-const slim = it => ({ id: it.id, type: it.type, title: it.title, poster: it.poster, backdrop: it.backdrop, vote: it.vote, date: it.date });
+const slim = it => Object.assign({ id: it.id, type: it.type, title: it.title, poster: it.poster, backdrop: it.backdrop, vote: it.vote, date: it.date },
+  it.genres && it.genres.length ? { genres: it.genres.slice(0, 4) } : {}, it.gtxt && it.gtxt.length ? { gtxt: it.gtxt.slice(0, 3) } : {},   // istatistikler (tür)
+  it.meta ? { meta: it.meta, posterUrl: it.posterUrl, backdropUrl: it.backdropUrl } : {});   // eklenti yapımları (anime vb.)
 function norm(r, def) {
   const type = r.media_type || def;
   if (type === 'person') return null;
@@ -583,7 +615,7 @@ async function loadGenres() {
 /* ---------- UI helpers ---------- */
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1800); }
 function cardHTML(it, i, mode) {
-  const img = mode === 'wide' ? (it.backdrop ? IMG + 'w780' + it.backdrop : '') : (it.poster ? IMG + 'w342' + it.poster : '');
+  const img = mode === 'wide' ? (it.backdrop ? IMG + 'w780' + it.backdrop : esc(it.backdropUrl || '')) : (it.poster ? IMG + 'w342' + it.poster : esc(it.posterUrl || ''));
   return `<div class="card" data-i="${i}">
     ${mode === 'rank' ? `<div class="num">${i + 1}</div>` : ''}
     <div class="ph">${img ? `<img loading="lazy" src="${img}" alt="">` : `<div class="noimg">${esc(it.title)}</div>`}
@@ -616,7 +648,7 @@ async function addRow(parent, title, sub, loader, mode) {
   const s = rowEl(title, sub, mode);
   parent.appendChild(s);
   try {
-    let items = (await loader()).filter(x => mode === 'wide' ? x.backdrop : true);
+    let items = (await loader()).filter(x => mode === 'wide' ? x.backdrop || x.backdropUrl : true);
     if (mode === 'rank') items = items.slice(0, 10);
     if (!items.length) { s.remove(); return; }
     const sc = s.querySelector('.scroller');
@@ -638,12 +670,16 @@ function go(v, arg) {
 }
 
 async function home() {
+  if (lite()) return homeLite();
   const V = $('#view');
   V.innerHTML = `<section id="hero"><div class="bd"></div><div class="in"></div><div id="hdots"></div></section><main id="rows"></main>`;
   const rows = $('#rows');
   freshRow(rows);
+  continueRow(rows);   // İzlemeye devam et (Vitrin'de oynatılanlar)
   api('/trending/all/day').then(d => hero(list(d.results).filter(x => x.backdrop).slice(0, 6))).catch(() => {});
   addRow(rows, 'Bu hafta Top 10', '', async () => list((await api('/trending/all/week')).results), 'rank');
+  historyRow(rows);   // Çünkü X izledin
+  addonRows(rows);    // kurulu Stremio eklentilerinin katalogları
   if (myList.length) {
     const seed = myList[Math.floor(Math.random() * myList.length)];
     addRow(rows, `Çünkü listende “${esc(seed.title)}” var`, '', async () =>
@@ -672,12 +708,12 @@ function hero(items) {
   const show = j => {
     i = j; const it = items[j];
     bd.style.opacity = 0;
-    const img = new Image(); img.src = IMG + 'original' + it.backdrop;
+    const img = new Image(); img.src = it.backdrop ? IMG + 'original' + it.backdrop : it.backdropUrl;
     img.onload = () => { bd.style.backgroundImage = `url(${img.src})`; bd.style.opacity = 1; };
-    inn.innerHTML = `<div class="kicker">${it.type === 'tv' ? 'Dizi' : 'Film'} · Bugün trend #${j + 1}</div>
+    inn.innerHTML = `<div class="kicker">${it.type === 'tv' ? 'Dizi' : 'Film'} · ${it.meta ? 'Popüler' : 'Bugün trend'} #${j + 1}</div>
       <h1>${esc(it.title)}</h1>
       <div class="meta"><span class="star">★ ${it.vote.toFixed(1)}</span><span class="dot"></span><span>${year(it.date)}</span>
-        ${it.genres.slice(0, 3).map(g => GENRES[g] ? `<span class="dot"></span><span>${GENRES[g]}</span>` : '').join('')}</div>
+        ${(it.gtxt || it.genres.slice(0, 3).map(g => GENRES[g]).filter(Boolean)).slice(0, 3).map(g => `<span class="dot"></span><span>${esc(g)}</span>`).join('')}</div>
       <p>${esc(it.overview || '')}</p>
       <div class="btns"><button class="btn pri" id="hDet">▶&nbsp; Detay ve fragman</button>
         <button class="btn sec" id="hList">${inList(it) ? '✓ Listemde' : '+ Listem'}</button>${googleBtn(it.title)}</div>`;
@@ -691,6 +727,7 @@ function hero(items) {
 }
 
 async function browse(type) {
+  if (lite()) return browseLite(type);
   const V = $('#view');
   const gl = (await api(`/genre/${type}/list`)).genres;
   V.innerHTML = `<div class="page"><h1>${type === 'tv' ? 'Diziler' : 'Filmler'}</h1><div class="sub">Türe ve sıralamaya göre keşfet</div>
@@ -718,6 +755,7 @@ async function browse(type) {
   load(true);
 }
 
+let listTab = 'list';
 function listPage() {
   const V = $('#view');
   const show = (f) => {
@@ -725,14 +763,21 @@ function listPage() {
     $('#lgrid').innerHTML = items.length ? gridHTML(items) : `<div class="empty">Listen boş. Beğendiğin bir şeyin detayında “+ Listem”e bas.</div>`;
     bindCards($('#lgrid'), items);
   };
-  V.innerHTML = `<div class="page"><h1>Listem</h1><div class="sub">${myList.length} yapım · izlendi olarak işaretlediklerin: ${seen.length}</div>
+  const nh = store.get('hist', []).filter(h => h.key).length;
+  V.innerHTML = `<div class="page"><h1>Listem</h1>
+    <span class="seg" id="ltab" style="margin:10px 0 18px"><button data-t="list" class="${listTab === 'list' ? 'on' : ''}">Listem · ${myList.length}</button><button data-t="hist" class="${listTab === 'hist' ? 'on' : ''}">İzleme geçmişi · ${nh}</button><button data-t="stats" class="${listTab === 'stats' ? 'on' : ''}">İstatistikler</button></span>
     <div class="chips" id="lch"><button class="chip on" data-f="all">Hepsi</button><button class="chip" data-f="movie">Filmler</button><button class="chip" data-f="tv">Diziler</button></div>
-    <div id="lgrid"></div></div>`;
-  $('#lch').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('#lch').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); show(b.dataset.f); };
-  show('all');
+    <div id="lgrid"></div><div id="histBox"></div><div id="statBox"></div></div>`;
+  const tab = t => { listTab = t; $('#lgrid').style.display = t === 'list' ? '' : 'none'; $('#histBox').style.display = t === 'hist' ? '' : 'none';
+    $('#statBox').style.display = t === 'stats' ? '' : 'none'; $('#lch').style.display = t === 'stats' ? 'none' : ''; if (t === 'stats') renderStats();
+    $('#ltab').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); };
+  $('#ltab').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
+  $('#lch').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('#lch').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); show(b.dataset.f); renderHistory(b.dataset.f); };
+  show('all'); renderHistory('all'); tab(listTab);
 }
 
 async function search(q) {
+  if (lite()) return searchLite(q);
   const V = $('#view');
   V.innerHTML = `<div class="page"><h1>“${esc(q)}”</h1><div class="sub">Arama sonuçları</div><div id="sgrid"><div class="empty">Aranıyor…</div></div></div>`;
   const d = await api('/search/multi', { query: q, include_adult: false });
@@ -744,21 +789,22 @@ async function search(q) {
   const seenK = new Set(); items = items.filter(x => !seenK.has(k(x)) && seenK.add(k(x)));
   $('#sgrid').innerHTML = items.length ? gridHTML(items) : `<div class="empty">Bir şey bulunamadı.</div>`;
   bindCards($('#sgrid'), items);
+  addonSearch(q, V.querySelector('.page'));   // eklentilerin arama katalogları
 }
 
 /* ---------- Bana Öner ---------- */
 const MOODS = [
-  { e: '😂', n: 'Gülmek istiyorum', d: 'Komedi', m: '35', t: '35' },
-  { e: '😰', n: 'Diken üstünde', d: 'Gerilim, gizem', m: '53|9648', t: '9648|80' },
-  { e: '💥', n: 'Aksiyon', d: 'Macera, hız', m: '28|12', t: '10759' },
-  { e: '❤️', n: 'Romantik', d: 'Aşk hikayeleri', m: '10749', t: '18', tk: '9840' },
-  { e: '👻', n: 'Korkmak istiyorum', d: 'Korku', m: '27', t: '9648', tk: '315058' },
-  { e: '🚀', n: 'Başka dünyalar', d: 'Bilim kurgu, fantastik', m: '878|14', t: '10765' },
-  { e: '🕵️', n: 'Suç ve dedektif', d: 'Polisiye', m: '80', t: '80' },
-  { e: '🧠', n: 'Düşündürsün', d: 'Sağlam dram', m: '18', t: '18', min: 7.6 },
-  { e: '👨‍👩‍👧', n: 'Aileyle', d: 'Herkese uygun', m: '10751|16', t: '10751|16' },
-  { e: '📚', n: 'Gerçek hikaye', d: 'Belgesel, tarih', m: '99|36', t: '99' },
-  { e: '🎲', n: 'Şaşırt beni', d: 'Tamamen rastgele', m: '', t: '' },
+  { e: '😂', n: 'Gülmek istiyorum', d: 'Komedi', m: '35', t: '35', cg: ['Comedy'] },
+  { e: '😰', n: 'Diken üstünde', d: 'Gerilim, gizem', m: '53|9648', t: '9648|80', cg: ['Thriller', 'Mystery'] },
+  { e: '💥', n: 'Aksiyon', d: 'Macera, hız', m: '28|12', t: '10759', cg: ['Action', 'Adventure'] },
+  { e: '❤️', n: 'Romantik', d: 'Aşk hikayeleri', m: '10749', t: '18', tk: '9840', cg: ['Romance'] },
+  { e: '👻', n: 'Korkmak istiyorum', d: 'Korku', m: '27', t: '9648', tk: '315058', cg: ['Horror'] },
+  { e: '🚀', n: 'Başka dünyalar', d: 'Bilim kurgu, fantastik', m: '878|14', t: '10765', cg: ['Sci-Fi', 'Fantasy'] },
+  { e: '🕵️', n: 'Suç ve dedektif', d: 'Polisiye', m: '80', t: '80', cg: ['Crime'] },
+  { e: '🧠', n: 'Düşündürsün', d: 'Sağlam dram', m: '18', t: '18', min: 7.6, cg: ['Drama'] },
+  { e: '👨‍👩‍👧', n: 'Aileyle', d: 'Herkese uygun', m: '10751|16', t: '10751|16', cg: ['Family', 'Animation'] },
+  { e: '📚', n: 'Gerçek hikaye', d: 'Belgesel, tarih', m: '99|36', t: '99', cg: ['Documentary', 'History', 'Biography'] },
+  { e: '🎲', n: 'Şaşırt beni', d: 'Tamamen rastgele', m: '', t: '', cg: [] },
 ];
 let onerState = store.get('oner', { mood: 0, type: 'any', era: 'any', min: 7, tr: false, short: false, prov: '' });
 let pool = [], poolIdx = 0;
@@ -771,8 +817,8 @@ async function oner() {
       <div class="fl"><label>Ne olsun</label><div class="seg" id="fType">${[['any', 'Fark etmez'], ['movie', 'Film'], ['tv', 'Dizi']].map(([v, l]) => `<button data-v="${v}" class="${S.type === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="fl"><label>Dönem</label><div class="seg" id="fEra">${[['any', 'Hepsi'], ['new', '2020+'], ['10s', '2010\'lar'], ['old', 'Klasik']].map(([v, l]) => `<button data-v="${v}" class="${S.era === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="fl"><label>En az puan</label><select id="fMin">${[6, 6.5, 7, 7.5, 8].map(v => `<option ${S.min == v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-      <div class="fl"><label>Platform</label><select id="fProv"><option value="">Hepsi</option></select></div>
-      <div class="fl"><label class="tog"><input type="checkbox" id="fTr" ${S.tr ? 'checked' : ''}> Yerli yapım</label>
+      <div class="fl" ${lite() ? 'style="display:none"' : ''}><label>Platform</label><select id="fProv"><option value="">Hepsi</option></select></div>
+      <div class="fl"><label class="tog" ${lite() ? 'style="display:none"' : ''}><input type="checkbox" id="fTr" ${S.tr && !lite() ? 'checked' : ''}> Yerli yapım</label>
         <label class="tog" style="margin-top:8px"><input type="checkbox" id="fShort" ${S.short ? 'checked' : ''}> Kısa olsun</label></div>
       <button class="btn acc" id="go" style="margin-left:auto">✨ Öner</button>
     </div>
@@ -798,6 +844,9 @@ async function suggest() {
   P.innerHTML = `<div class="spot"><div class="skel" style="aspect-ratio:2/3;border-radius:14px"></div><div><div class="kicker">Senin için seçiliyor…</div></div></div>`;
   const m = MOODS[S.mood];
   const types = S.type === 'any' ? ['movie', 'tv'] : [S.type];
+  if (lite()) { pool = await suggestLite(S, m, types); poolIdx = 0;   // anahtarsız: Cinemeta (lite.js)
+    if (!pool.length) { P.innerHTML = `<div class="empty">Bu filtrelere uyan bir şey bulamadım. Puanı düşürmeyi ya da dönemi “Hepsi” yapmayı dene.</div>`; return; }
+    return showPick(); }
   const reqs = types.map(async type => {
     const date = type === 'tv' ? 'first_air_date' : 'primary_release_date';
     const p = { sort_by: 'popularity.desc', 'vote_average.gte': Math.max(S.min, m.min || 0), 'vote_count.gte': S.tr ? 40 : (type === 'tv' ? 150 : 400),
@@ -828,7 +877,7 @@ async function showPick() {
   const P = $('#pick'), it = pool[poolIdx % pool.length], m = MOODS[onerState.mood];
   const alts = pool.filter((_, i) => i !== poolIdx % pool.length).slice(0, 12);
   let extra = '';
-  try {
+  if (!it.meta) try {
     const d = await api(`/${it.type}/${it.id}`);
     extra = it.type === 'movie' ? (d.runtime ? `${Math.floor(d.runtime / 60)} sa ${d.runtime % 60} dk` : '')
       : `${d.number_of_seasons} sezon · ${d.number_of_episodes} bölüm`;
@@ -836,13 +885,13 @@ async function showPick() {
   } catch {}
   const why = [m.n !== 'Şaşırt beni' ? `“${m.n}” moduna uygun` : 'Rastgele seçildi', `${it.vote.toFixed(1)} puan`,
     onerState.tr ? 'yerli yapım' : '', onerState.prov ? $('#fProv').selectedOptions[0]?.text + '’te var' : ''].filter(Boolean).join(' · ');
-  P.innerHTML = `<div class="spot"><div class="sbg" style="background-image:url(${it.backdrop ? IMG + 'w1280' + it.backdrop : ''})"></div>
-    <img src="${IMG}w500${it.poster}" alt="">
+  P.innerHTML = `<div class="spot"><div class="sbg" style="background-image:url('${it.backdrop ? IMG + 'w1280' + it.backdrop : esc(it.backdropUrl || '')}')"></div>
+    <img src="${it.poster ? IMG + 'w500' + it.poster : esc(it.posterUrl || '')}" alt="">
     <div><div class="kicker">✨ Bu akşamın önerisi · ${it.type === 'tv' ? 'Dizi' : 'Film'}</div>
       <h2>${esc(it.title)}</h2>
       <div class="meta"><span class="star">★ ${it.vote.toFixed(1)}</span><span class="dot"></span><span>${year(it.date)}</span>${extra ? `<span class="dot"></span><span>${extra}</span>` : ''}
-        ${it.genres.slice(0, 3).map(g => GENRES[g] ? `<span class="dot"></span><span>${GENRES[g]}</span>` : '').join('')}</div>
-      <p>${esc(it.overview || 'Türkçe özet yok.')}</p>
+        ${(it.gtxt || it.genres.slice(0, 3).map(g => GENRES[g]).filter(Boolean)).slice(0, 3).map(g => `<span class="dot"></span><span>${esc(g)}</span>`).join('')}</div>
+      <p>${esc(it.overview || (it.meta ? '' : 'Türkçe özet yok.'))}</p>
       <div class="why">${why}</div>
       <div class="btns"><button class="btn pri" id="pDet">▶&nbsp; Detay ve fragman</button>
         <button class="btn acc" id="pNext">↻ Başka öner</button>
@@ -859,6 +908,8 @@ async function showPick() {
 
 /* ---------- detail ---------- */
 async function openDetail(it) {
+  if (it.meta) return openAddonMeta(it);   // eklentinin kendi sayfası (extras.js)
+  if (lite()) return toast('Bu yapımın sayfası için TMDB anahtarı gerekiyor (Ayarlar › Veri ve API)');
   const M = $('#modal'), B = $('#mbox');
   mstack.push({ k: 'i', it });
   if (it.type === 'tv') clearFresh(it.id);
@@ -927,6 +978,8 @@ async function openDetail(it) {
   };
   if (tr && SET.autoTrailer) $('#mTr').click();
   freeDetail(full, d);
+  addonDetail(full, d);
+  continueDetail(full);   // kaldığın yerden (addons.js)
   if (imdbId) $('#mImdb').onclick = () => openIn('https://www.imdb.com/title/' + imdbId + '/');
   B.querySelectorAll('.prov img').forEach(im => { if (wp?.link) { im.classList.add('click'); im.onclick = () => openIn(wp.link); } });
   $('#mList').onclick = e => { toggleList(full); e.target.textContent = inList(full) ? '✓ Listemde' : '+ Listem'; };
@@ -1040,10 +1093,13 @@ if (host) {
   document.body.classList.add('host');
   $('#wc').onclick = e => { const b = e.target.closest('button'); if (b) host.postMessage(b.dataset.w); };
   host.addEventListener('message', e => {
+    if (typeof e.data === 'string' && onHostMsg(e.data)) return;   // oynatıcı, torrent, yetenekler (addons.js)
     if (typeof e.data === 'string' && e.data.startsWith('got:')) return onProxy(e.data.slice(4));
     if (typeof e.data === 'string' && e.data.startsWith('offers:')) return onOffers(e.data.slice(7));
     if (typeof e.data === 'string' && e.data.startsWith('open:')) return onOpenTag(e.data.slice(5));
     if (typeof e.data === 'string' && e.data.startsWith('playstatus:')) return onPlayStatus(e.data.slice(11));
+    if (typeof e.data === 'string' && e.data.startsWith('extstatus:')) return onExtStatus(e.data.slice(10));
+    if (typeof e.data === 'string' && e.data.startsWith('players:')) return onPlayers(e.data.slice(8));
     $('#wmax').title = e.data === 'maximized' ? 'Önceki boyut' : 'Ekranı kapla';
     $('#wmax').innerHTML = e.data === 'maximized'
       ? '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="3.5" width="7" height="7" rx="1.2"/><path d="M3.5 3.5V2.7c0-.7.5-1.2 1.2-1.2h4.6c.7 0 1.2.5 1.2 1.2v4.6c0 .7-.5 1.2-1.2 1.2h-.8"/></svg>'
@@ -1081,10 +1137,10 @@ function settings() {
   const V = $('#view');
   const opt = (obj, cur) => Object.entries(obj).map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${Array.isArray(l) ? l[0] : l}</option>`).join('');
   const sw = (key, label, desc) => `<div class="srow"><div class="lab"><b>${label}</b><span>${desc}</span></div><label class="switch"><input type="checkbox" data-set="${key}" ${SET[key] ? 'checked' : ''}><i></i></label></div>`;
-  const masked = KEY ? (KEY.length > 16 ? KEY.slice(0, 6) + '••••••' + KEY.slice(-4) : '••••••') : 'yok';
+  const masked = KEY ? (KEY.length > 16 ? KEY.slice(0, 6) + '••••••' + KEY.slice(-4) : '••••••') : 'yok · isteğe bağlı, şu an bilgiler Cinemeta\'dan geliyor';
   V.innerHTML = `<div class="page"><div class="sett">
     <aside class="smenu"><button class="back" id="sBack">‹ Geri</button>
-      <a href="#s-prof" class="on">Profil</a><a href="#s-gen">Genel</a><a href="#s-look">Görünüm</a><a href="#s-data">Veri ve API</a><a href="#s-about">Hakkında</a></aside>
+      <a href="#s-prof" class="on">Profil</a><a href="#s-gen">Genel</a><a href="#s-addons">Eklentiler</a><a href="#s-play">Oynatma</a><a href="#s-acc">Hesaplar</a><a href="#s-dev">Cihazlar</a><a href="#s-look">Görünüm</a><a href="#s-data">Veri ve API</a><a href="#s-about">Hakkında</a></aside>
     <div class="scol"><h1>Ayarlar</h1>
       <section class="sblock" id="s-prof"><h2>Profil</h2>
         <div class="prof"><div class="avwrap" id="pAv" title="Profil resmini değiştir">${avatarHTML(84)}</div>
@@ -1102,10 +1158,13 @@ function settings() {
       <section class="sblock" id="s-gen"><h2>Genel</h2>
         <div class="srow"><div class="lab"><b>İçerik dili</b><span>Film/dizi adları, özetler ve türler bu dilde gelir (çevirisi yoksa orijinali).</span></div>
           <select data-sel="lang">${opt(LANGS, SET.lang)}</select></div>
+        ${sw('autoTr', 'Özetleri çevir', 'Eklentilerden ve Cinemeta\'dan İngilizce gelen film, dizi ve bölüm özetleri içerik diline otomatik çevrilir (Google Çeviri). Çevrilen yazıya tıklayınca orijinali görünür.')}
         <div class="srow"><div class="lab"><b>Bölge</b><span>Hangi platformda izlenebileceği, vizyon tarihleri ve “Yerli yapımlar” buna göre.</span></div>
           <select data-sel="region">${opt(REGIONS, SET.region)}</select></div>
         ${sw('hideSeen', 'İzlediklerimi önerme', '“İzledim” dediklerin Bana Öner sonuçlarında çıkmaz.')}
       </section>
+      ${addonsSettingsHTML()}
+      ${extrasSettingsHTML()}
       <section class="sblock" id="s-look"><h2>Görünüm</h2>
         ${sw('heroAuto', 'Tanıtım otomatik geçsin', 'Ana sayfanın üstündeki büyük görsel 9 saniyede bir değişir.')}
         ${sw('autoTrailer', 'Detayda fragman kendiliğinden başlasın', 'Bir yapıma tıklayınca fragman hemen oynar.')}
@@ -1114,7 +1173,7 @@ function settings() {
       </section>
       <section class="sblock" id="s-data"><h2>Veri ve API</h2>
         <div class="srow"><div class="lab"><b>TMDB API anahtarı</b><span style="font-family:Consolas,monospace">${esc(masked)}</span></div>
-          <button class="btn sec sm" id="dKey">Değiştir</button></div>
+          <button class="btn sec sm" id="dKey">${KEY ? 'Değiştir' : 'Ekle'}</button>${KEY ? '<button class="btn danger sm" id="dKeyOff">Kaldır</button>' : ''}</div>
         <div class="srow"><div class="lab"><b>Yedekle</b><span>Listem, izlediklerin, profil ve ayarları dosyaya kaydet ya da geri yükle.</span></div>
           <button class="btn sec sm" id="dExp">Dışa aktar</button><button class="btn sec sm" id="dImp">İçe aktar</button><input type="file" id="dFile" accept=".json" hidden></div>
         <div class="srow"><div class="lab"><b>Önbelleği temizle</b><span>Bilgiler bir sonraki açılışta TMDB'den yeniden çekilir.</span></div>
@@ -1123,8 +1182,9 @@ function settings() {
           <button class="btn danger sm" id="dSeen">Sıfırla</button></div>
       </section>
       <section class="sblock" id="s-about"><h2>Hakkında</h2>
-        <div class="srow"><img src="logo.svg" width="54" height="54" alt=""><div class="lab"><b>Vitrin 1.1</b><span>Film ve dizi keşfi. Kısayollar: <b>/</b> arama, <b>Esc</b> geri/kapat.</span></div></div>
-        <div class="srow"><div class="lab"><span>Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış ya da desteklenmemektedir. Platform bilgileri JustWatch kaynaklıdır.</span></div></div>
+        <div class="srow"><img src="logo.svg" width="54" height="54" alt=""><div class="lab"><b>Vitrin</b><span>Film ve dizi keşfi. Kısayollar: <b>/</b> arama, <b>Esc</b> geri/kapat.</span></div></div>
+        <div class="srow"><div class="lab"><span>Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış ya da desteklenmemektedir. Platform bilgileri JustWatch kaynaklıdır. Stremio eklenti protokolüyle uyumludur; Stremio ya da Smart Code OOD ile bağlantısı yoktur.</span></div></div>
+        ${aboutUpdateHTML()}
       </section>
     </div></div></div>`;
 
@@ -1157,9 +1217,12 @@ function settings() {
   V.querySelectorAll('[data-set]').forEach(i => i.onchange = () => { SET[i.dataset.set] = i.checked; applySettings(); toast('Kaydedildi'); });
   V.querySelectorAll('[data-sel]').forEach(i => i.onchange = async () => { SET[i.dataset.sel] = i.value; applySettings(); cache.clear(); GENRES = {}; try { await loadGenres(); } catch {} toast('Kaydedildi'); });
   $('#sCard').onclick = e => { const b = e.target.closest('button'); if (!b) return; SET.card = b.dataset.v; applySettings(); $('#sCard').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  addonsSettingsBind(V);
+  extrasSettingsBind(V);
   $('#dKey').onclick = () => showKey();
+  if ($('#dKeyOff')) $('#dKeyOff').onclick = () => { KEY = ''; store.set('key', ''); cache.clear(); GENRES = {}; toast('TMDB anahtarı kaldırıldı, Cinemeta kullanılıyor'); settings(); };
   $('#dExp').onclick = () => {
-    const data = { app: 'vitrin', v: 1, date: new Date().toISOString(), mylist: myList, seen, profile: PROFILE, settings: SET, oner: onerState };
+    const data = { app: 'vitrin', v: 1, date: new Date().toISOString(), mylist: myList, seen, profile: PROFILE, settings: SET, oner: onerState, addons: addonsGet(), epw: store.get('epw', {}), hist: store.get('hist', []) };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
     a.download = 'vitrin-yedek-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
@@ -1171,6 +1234,10 @@ function settings() {
       seen = [...new Set([...seen, ...(d.seen || [])])];
       if (d.profile) PROFILE = Object.assign(PROFILE, d.profile);
       if (d.settings) Object.assign(SET, d.settings);
+      for (const a of d.addons || []) if (a && a.url && a.manifest && !addonsGet().some(x => x.url === a.url)) addonsGet().push(a);
+      addonsSave();
+      if (d.epw) { const w = store.get('epw', {}); for (const s in d.epw) w[s] = [...new Set([...(w[s] || []), ...d.epw[s]])]; store.set('epw', w); }
+      if (d.hist && !store.get('hist', []).length) store.set('hist', d.hist);
       store.set('mylist', myList); store.set('seen', seen); store.set('profile', PROFILE); applySettings(); renderAvatar();
       toast('Yedek yüklendi'); settings();
     } catch { toast('Bu dosya bir Vitrin yedeği değil'); }
@@ -1423,7 +1490,7 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('scroll', () => $('#top').classList.toggle('solid', scrollY > 40), { passive: true });
 
-function showKey(msg) { $('#keyCancel').style.display = store.get('key', '') ? '' : 'none'; $('#keyscr').classList.add('on'); $('#keyErr').textContent = msg || ''; $('#keyIn').value = KEY; $('#keyIn').focus(); }
+function showKey(msg) { $('#keyCancel').style.display = ''; $('#keyscr').classList.add('on'); $('#keyErr').textContent = msg || ''; $('#keyIn').value = KEY; $('#keyIn').focus(); }
 $('#setBtn').onclick = () => go('settings');
 $('#keyCancel').onclick = () => { KEY = store.get('key', ''); $('#keyscr').classList.remove('on'); };
 $('#keyIn').onkeydown = e => { if (e.key === 'Enter') $('#keyOk').click(); };
@@ -1434,8 +1501,8 @@ $('#keyOk').onclick = async () => {
   try { await api('/configuration'); const first = !store.get('key', ''); store.set('key', KEY); $('#keyscr').classList.remove('on'); first ? start() : (toast('Anahtar kaydedildi'), current === 'settings' && settings()); }
   catch { $('#keyErr').textContent = 'Bu anahtar çalışmadı. Doğru kopyaladığından emin misin?'; }
 };
-async function start() { if (!UID) return showAuth(); applySettings(); renderAvatar(); try { await loadGenres(); } catch {} go('home'); setTimeout(checkNewEpisodes, 4000); }
-KEY ? start() : showKey();
+async function start() { if (!UID) return showAuth(); applySettings(); renderAvatar(); if (KEY) { try { await loadGenres(); } catch {} setTimeout(checkNewEpisodes, 4000); } go('home'); ensureDefaultAddons().finally(addonsRefresh); extrasStart(); }
+start();   // TMDB anahtarı isteğe bağlı: yoksa Cinemeta (lite.js)
 </script>
 </body>
 </html>

@@ -182,6 +182,7 @@ function liveHero(list) {
 }
 
 async function livePage() {
+  if (liveSrc() !== 'vitrin') return iptvPage();   // eklentiden kanallar (iptv.js)
   const V = $('#view');
   const chans = await allChannels();
   if (current !== 'live') return;
@@ -202,12 +203,14 @@ async function livePage() {
   const keepScroll = window.scrollY;
   V.innerHTML = `<section id="lhero" class="lhero"></section>
     <main class="pull lmain">
+      ${tvAddons().length ? `<div class="lbarline" style="margin-bottom:14px">${liveTabsHTML()}</div>` : ''}
       <div class="lbarline"><div class="chips" id="lchips">${chips.map(([k, l, n]) => `<button class="chip${liveCat === k ? ' on' : ''}" data-c="${k}">${esc(l)} <small>${n}</small></button>`).join('')}</div>
         <input id="lq" class="lsearch" placeholder="Kanal ya da program ara…" value="${esc(liveQ)}" autocomplete="off"></div>
       ${body}
       <div class="lnote">Yayınlar kanalların kendi sitelerinden ve herkese açık resmi yayın adreslerinden gelir · yayın akışı: open-epg.com</div>
     </main>`;
   liveHero(heroList);
+  bindLiveTabs();
   V.querySelectorAll('.track').forEach(t => { const sc = t.querySelector('.scroller');
     t.querySelector('.l').onclick = () => sc.scrollBy({ left: -sc.clientWidth * .85 }); t.querySelector('.r').onclick = () => sc.scrollBy({ left: sc.clientWidth * .85 }); });
   $('#lchips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; liveCat = b.dataset.c; livePage(); };
@@ -222,7 +225,7 @@ async function livePage() {
   // the guide loads in the background; refresh each minute while the page is open
   if (!EPG) loadEpg().then(() => { if (current === 'live') livePage(); });
   clearInterval(_liveTick);
-  _liveTick = setInterval(() => { if (current !== 'live') return clearInterval(_liveTick);
+  _liveTick = setInterval(() => { if (current !== 'live' || liveSrc() !== 'vitrin') return clearInterval(_liveTick);
     if (!playerOpen() && !$('#modal').classList.contains('on') && document.activeElement?.id !== 'lq') livePage(); }, 60000);
 }
 
@@ -280,7 +283,7 @@ async function playLive(ch) {
   try { localStorage.setItem('liveLast', ch.n); } catch {}
   if (host) host.postMessage('cors:' + JSON.stringify({ url, ref }));   // let the exe relay this stream's host (no CORS on most CDNs)
   await loadEpg().catch(() => {});
-  openPlayer({ kind: 'live', url, page: ch.page, alt: ch.alt && ch.alt !== url ? ch.alt : null, altRef: ch.altRef, label: /medya\.trt/.test(url) ? 'TRT' : 'resmi yayın' }, ch.n, liveSub(ch.n), null);
+  openPlayer({ kind: 'live', url, ref, page: ch.page, alt: ch.alt && ch.alt !== url ? ch.alt : null, altRef: ch.altRef, label: /medya\.trt/.test(url) ? 'TRT' : 'resmi yayın' }, ch.n, liveSub(ch.n), null);
   keepLiveSub(ch.n);
 }
 // keep "now / next" in the player's title bar current while the channel plays

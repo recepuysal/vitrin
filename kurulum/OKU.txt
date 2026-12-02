@@ -1,0 +1,11 @@
+VİTRİN KURULUMU
+
+1) Bu zip'in tamamını bir klasöre çıkar (sağ tık > Tümünü ayıkla).
+2) Vitrin-Kur.cmd dosyasına çift tıkla.
+   Windows "bilinmeyen yayıncı" uyarısı verirse: Ek bilgi > Yine de çalıştır.
+3) Vitrin, %LOCALAPPDATA%\Programs\Vitrin klasörüne kurulur; masaüstüne ve Başlat menüsüne
+   kısayol eklenir. İlk kurulumda WebView2, oynatıcı (libmpv) ve torrent motoru indirilir.
+
+Hazır eklentiler (vitrin\app\addons-default.json) ilk açılışta kendiliğinden kurulur ve hep kurulu kalır.
+Sonraki güncellemeler: aynı paketin yenisiyle Vitrin-Kur.cmd'yi tekrar çalıştır (ayarlar ve geçmiş korunur).
+Kaldırmak: %LOCALAPPDATA%\Programs\Vitrin\Vitrin-Kaldir.cmd

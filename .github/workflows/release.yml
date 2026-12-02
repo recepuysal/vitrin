@@ -1,0 +1,24 @@
+# v ile başlayan bir etiket gönderilince (git tag v1.3.0 && git push --tags)
+# Windows'ta derler, libmpv ve torrent motoruyla birlikte paketler, GitHub Releases'e yükler.
+# Vitrin'in "Güncellemeleri denetle" düğmesi bu paketi indirir.
+name: Sürüm
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle ve paketle
+        shell: powershell
+        run: |
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          ./build.ps1 -Version $v -Package
+      - name: Yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

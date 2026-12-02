@@ -2,3 +2,8 @@
 *.dll
 /lib/
 *.log
+/engine/
+/mpv/watch_later/
+/dist/
+/app/version.txt
+/app/addons-default.json
