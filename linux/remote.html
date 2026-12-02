@@ -1,0 +1,17 @@
+<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1,user-scalable=no'><title>Vitrin kumanda</title>
+<style>body{margin:0;background:#0b0b10;color:#f4f4f7;font-family:system-ui,sans-serif;padding:22px;user-select:none}h1{font-size:15px;color:#e8b84a;letter-spacing:2px;margin:0 0 6px}
+#t{font-size:20px;font-weight:800;min-height:26px}#tm{color:#a6a6b5;margin:6px 0 16px}input{width:100%;accent-color:#e8b84a}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}button{background:#1b1b25;color:#fff;border:1px solid #ffffff14;border-radius:18px;font-size:22px;padding:20px 0}
+button.big{grid-column:span 3;background:#f4f4f7;color:#111;font-weight:800}button:active{transform:scale(.96)}small{display:block;font-size:12px;color:#a6a6b5;margin-top:4px}</style></head><body>
+<h1>VİTRİN</h1><div id=t>Oynayan bir şey yok</div><div id=tm></div><input id=sk type=range min=0 max=1000 value=0>
+<div class=g><button class=big onclick=c('pause')>⏯<small>Oynat / duraklat</small></button>
+<button onclick=c('seek',-30)>⏪<small>-30 sn</small></button><button onclick=c('seek',-10)>↺<small>-10 sn</small></button><button onclick=c('seek',30)>⏩<small>+30 sn</small></button>
+<button onclick=c('vol',-5)>🔉<small>Ses -</small></button><button onclick=c('mute')>🔇<small>Sessiz</small></button><button onclick=c('vol',5)>🔊<small>Ses +</small></button>
+<button onclick=c('sub')>💬<small>Altyazı</small></button><button onclick=c('audio')>🗣<small>Ses dili</small></button><button onclick=c('next')>⏭<small>Sonraki</small></button>
+<button onclick=c('fs')>⛶<small>Tam ekran</small></button><button onclick=c('subd',-0.25)>«<small>Altyazı önce</small></button><button onclick=c('quit')>✕<small>Kapat</small></button></div>
+<script>const k=new URLSearchParams(location.search).get('k');let d=0,drag=0;
+const f=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+function show(s){document.getElementById('t').textContent=s.playing?s.title:'Oynayan bir şey yok';d=s.d||0;document.getElementById('tm').textContent=s.playing?(f(s.t)+' / '+f(d)+(s.paused?' · duraklatıldı':'')+' · ses %'+Math.round(s.vol||0)):'';if(!drag&&d)document.getElementById('sk').value=s.t/d*1000}
+function c(x,v){fetch('/cmd?k='+k+'&c='+x+'&v='+(v??'')).then(r=>r.json()).then(show).catch(()=>{})}
+setInterval(()=>fetch('/state?k='+k).then(r=>r.json()).then(show).catch(()=>{}),1000);
+const sk=document.getElementById('sk');sk.oninput=()=>drag=1;sk.onchange=()=>{drag=0;if(d)c('to',sk.value/1000*d)};</script></body></html>
