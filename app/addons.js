@@ -167,6 +167,7 @@ function parseStream(s, a, ai, si) {
     tr: /🇹🇷|\btr\b|türkçe|turkce|turkish|dublaj|\btur\b/i.test(text),
     cached: /⚡|\[(rd|ad|pm|tb|dl|ed|oc|pk|ez)\+\]|\bcached\b|\binstant\b/i.test(text),
     hdr: /\bhdr(10)?\b|dolby ?vision|\bdv\b/.test(t),
+    av1: /\bav1\b|\bav01\b/.test(t),
     webReady: !bh.notWebReady && !headers,
     head: String(s.name || a.manifest.name).replace(/\s*\n\s*/g, ' · '),
     body: String(s.title || s.description || bh.filename || '').trim(),
@@ -192,7 +193,9 @@ function arrange(items, f = {}) {
     : o.sort === 'addon' ? (a, b) => a.ai - b.ai || a.si - b.si
     : (a, b) => b.q - a.q || b.cached - a.cached || b.size - a.size;
   const rank = x => x.kind === 'torrent' && canTorrent() ? 0 : PLAYABLE[x.kind];
-  return L.sort((a, b) => rank(a) - rank(b) || (o.trFirst ? b.tr - a.tr : 0) || key(a, b) || a.ai - b.ai || a.si - b.si);
+  // TV kutusu (Linux): AV1 donanımla çözülemiyor, takılır; en sona
+  const slow = x => window.VITRIN_LINUX && x.av1 ? 1 : 0;
+  return L.sort((a, b) => rank(a) - rank(b) || slow(a) - slow(b) || (o.trFirst ? b.tr - a.tr : 0) || key(a, b) || a.ai - b.ai || a.si - b.si);
 }
 
 /* ---------- kaynakları toplamak (10 dk bellekte) ---------- */
@@ -268,7 +271,7 @@ function openSources(ctx) {
       return `<div class="sitem${canPlay(x) || x.kind === 'ext' ? '' : ' dim'}" data-i="${i}">
         <div class="sq${x.q >= 2160 ? ' k4' : ''}">${x.kind === 'yt' ? 'YT' : qLabel(x.q)}</div>
         <div class="sinf"><b>${esc(x.head)}</b>${x.body ? `<p>${esc(x.body)}</p>` : ''}
-          <div class="stags">${x.cached ? '<i class="c">⚡ hazır</i>' : ''}${x.tr ? '<i class="t">TR</i>' : ''}${x.hdr ? '<i>HDR</i>' : ''}${x.size ? `<i>${fmtSize(x.size)}</i>` : ''}<i class="a">${esc(x.a.manifest.name)}</i>${note ? `<em>${note}</em>` : ''}</div></div>
+          <div class="stags">${x.cached ? '<i class="c">⚡ hazır</i>' : ''}${x.tr ? '<i class="t">TR</i>' : ''}${x.hdr ? '<i>HDR</i>' : ''}${x.av1 && window.VITRIN_LINUX ? '<i>AV1 · takılabilir</i>' : ''}${x.size ? `<i>${fmtSize(x.size)}</i>` : ''}<i class="a">${esc(x.a.manifest.name)}</i>${note ? `<em>${note}</em>` : ''}</div></div>
         <div class="sact">${(x.kind === 'url' || (x.kind === 'torrent' && canTorrent())) && host && CAPS.engine ? '<button data-x="cast" title="Televizyona gönder">📺</button>' : ''}${x.kind === 'url' && host ? '<button data-x="ext" title="Harici oynatıcıda aç">⧉</button>' : ''}${x.kind === 'url' || x.kind === 'torrent' ? '<button data-x="copy" title="Bağlantıyı kopyala">⎘</button>' : ''}</div></div>`;
     }).join('');
     if (errs.length && !st.pending) list.insertAdjacentHTML('beforeend', `<div class="serr">${errs.map(p => `${esc(p.a.manifest.name)}: ${esc(p.err)}`).join(' · ')}</div>`);
