@@ -22,7 +22,7 @@ sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"Crashed"
 while true; do
   /snap/bin/chromium --kiosk --app=http://127.0.0.1:8790/ --user-data-dir="$PROFILE" \
     --no-first-run --noerrdialogs --disable-infobars --disable-session-crashed-bubble --disable-translate \
-    --autoplay-policy=no-user-gesture-required --lang=tr-TR --password-store=basic \
+    --autoplay-policy=no-user-gesture-required --lang=tr-TR --password-store=basic --remote-debugging-port=9222 \
     --enable-features=VaapiVideoDecoder,VaapiVideoDecodeLinuxGL --ignore-gpu-blocklist >/dev/null 2>&1
   sleep 2
 done

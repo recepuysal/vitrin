@@ -17,7 +17,7 @@ fs.mkdirSync(DATA, { recursive: true });
 // ---------------- kayıt ----------------
 const LOG = path.join(DATA, 'vitrin.log');
 function log(...a) {
-  const line = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' ' + a.join(' ');
+  const line = new Date().toLocaleString('sv-SE') + ' ' + a.join(' ');
   try { if (fs.existsSync(LOG) && fs.statSync(LOG).size > 2e6) fs.renameSync(LOG, LOG + '.1'); fs.appendFileSync(LOG, line + '\n'); } catch {}
   if (process.stdout.isTTY) console.log(line);
 }
