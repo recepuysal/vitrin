@@ -37,7 +37,7 @@
   function pick(dir) {
     var L = cands(); if (!L.length) return null;
     if (!cur || !cur.isConnected || L.indexOf(cur) < 0) {
-      var pri = L.filter(function (e) { return e.matches('.btn.pri, .pri'); })[0]; if (pri && layer() !== document) return pri;
+      var pri = L.filter(function (e) { return e.matches('.btn.pri, .pri'); })[0] || L.filter(function (e) { return e.matches('.btn, .src, .ep') && !e.matches('.mclose'); })[0]; if (pri && layer() !== document) return pri;
       // ekranın sol üstüne en yakın kart (yoksa herhangi bir öğe)
       var best = null, bd = 1e9;
       L.forEach(function (e) { var c = center(e), r = c.r; if (r.bottom < 0 || r.top > innerHeight) return;
