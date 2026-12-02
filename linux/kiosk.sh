@@ -3,6 +3,8 @@
 # Ekran kararmaz, Vitrin kapanırsa (ya da çökerse) yeniden açılır.
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 PROFILE="$HOME/snap/chromium/common/vitrin-tv"   # snap Chromium yalnızca buraya yazabilir
+# arayüz büyütme (TV uzaktan izlenir): ~/.config/vitrin-tv-scale, varsayılan 1.5
+SCALE=$(cat "$HOME/.config/vitrin-tv-scale" 2>/dev/null || echo 1.5)
 
 # ekran koruyucu ve güç yönetimi kapalı
 xset s off -dpms s noblank 2>/dev/null
@@ -20,7 +22,7 @@ mkdir -p "$PROFILE"
 sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"Crashed"/"exit_type":"Normal"/' "$PROFILE/Default/Preferences" 2>/dev/null
 
 while true; do
-  /snap/bin/chromium --kiosk --app=http://127.0.0.1:8790/ --user-data-dir="$PROFILE" \
+  /snap/bin/chromium --kiosk --app=http://127.0.0.1:8790/ --force-device-scale-factor="$SCALE" --user-data-dir="$PROFILE" \
     --no-first-run --noerrdialogs --disable-infobars --disable-session-crashed-bubble --disable-translate \
     --autoplay-policy=no-user-gesture-required --lang=tr-TR --password-store=basic --remote-debugging-port=9222 \
     --enable-features=VaapiVideoDecoder,VaapiVideoDecodeLinuxGL --ignore-gpu-blocklist >/dev/null 2>&1
