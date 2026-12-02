@@ -42,7 +42,7 @@ Film ve dizi keşfetmek için Windows masaüstü uygulaması. Koyu, sinema tadı
 - **Telefondan kumanda** — aynı Wi-Fi'deki telefondan oynat/duraklat, ileri-geri, ses, altyazı, sonraki bölüm (PIN'li adres)
 - **Senkron klasörü** — Listem, izlediklerin, kaldığın yerler ve eklentiler OneDrive/Dropbox gibi bir klasörle eşitlenir
 - **stremio:// bağlantıları** — istersen eklenti sitelerindeki "Install" düğmesi doğrudan Vitrin'e kurar
-- **Güncellemeler** — Ayarlar › Hakkında'dan yeni sürümü indirip kurar (mpv ayarların korunur)
+- **Güncellemeler** — yeni sürüm arka planda iner, Vitrin'i kapattığında (ya da tek tıkla yeniden başlatınca) terminal açmadan kurulur; ayarların, eklentilerin ve mpv ayarların korunur
   - **Eklenti katalogları** ana sayfada satır olarak (IMDb kimlikleri TMDB'de eşleştirilir, afiş ve detay Vitrin'in kendi sayfası)
 - **Reklam engelleyici** — uygulama içinde açılan sitelerde reklam/takip adresleri engellenir
 - **Ayarlar** — içerik dili, bölge, görünüm, yedekle / geri yükle
@@ -50,6 +50,10 @@ Film ve dizi keşfetmek için Windows masaüstü uygulaması. Koyu, sinema tadı
 ## Kurulum
 
 Gereken: Windows 10/11 ve Microsoft Edge WebView2 Runtime (Windows 11'de hazır gelir).
+
+[Releases](https://github.com/recepuysal/vitrin/releases/latest) sayfasından **Vitrin-Kurulum-x.y.z.exe**'yi indirip çalıştır. Yönetici izni gerekmez; `%LOCALAPPDATA%\Programs\Vitrin` klasörüne kurulur, Başlat menüsüne ve masaüstüne kısayol ekler. Kaldırmak için: Ayarlar › Uygulamalar › Vitrin › Kaldır. İmzasız olduğu için Windows "bilinmeyen yayıncı" uyarısı verebilir: Ek bilgi › Yine de çalıştır.
+
+Kaynaktan derlemek için:
 
 ```powershell
 git clone https://github.com/recepuysal/vitrin.git
@@ -89,7 +93,7 @@ git tag v1.3.2
 git push origin main --tags
 ```
 
-GitHub Actions Windows'ta derler, libmpv ve torrent motoruyla birlikte `Vitrin-1.3.2-win64.zip` paketini Releases'e koyar. Uygulama Ayarlar › Hakkında › **Güncellemeleri denetle** ile son sürümün numarasını kurulu sürümle karşılaştırır; yeniyse **Şimdi güncelle** düğmesi paketi indirir, kendini kapatıp dosyaları değiştirir ve yeniden açılır (açılışta da 3 saatte bir kendisi denetler). Elle paket için: `build.ps1 -Package` (çıktı `dist\`).
+GitHub Actions Windows'ta derler; Releases'e iki dosya koyar: `Vitrin-1.3.2-win64.zip` (uygulama içi güncelleme bunu kullanır) ve `Vitrin-Kurulum-1.3.2.exe` (ilk kurulum). Kurulu Vitrin açılışta ve 6 saatte bir son sürümün numarasına bakar; yeniyse paketi arka planda indirip hazırlar, sağ altta **Yeniden başlat** bildirimi çıkar. Kullanıcı şimdi istemezse Vitrin kapanırken kurulur. Kurulumu `Vitrin.exe --apply-update` (exe'nin %TEMP%'teki kopyası) penceresiz yapar. Kayıt: `%LOCALAPPDATA%\VitrinPC\vitrin-guncelleme.log`. Elle paket için: `build.ps1 -Package` (çıktı `dist\`).
 
 ## Lisans
 

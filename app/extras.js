@@ -32,7 +32,7 @@ function extrasMsg(m) {
   if (m.startsWith('remote:')) { onRemote(j('remote:')); return true; }
   if (m.startsWith('syncdir:')) { SET.syncDir = m.slice(8); applySettings(); syncNow(true); renderSyncInfo(); return true; }
   if (m.startsWith('syncdata:')) { onSyncData(j('syncdata:')); return true; }
-  if (m.startsWith('updstatus:')) { const s = m.slice(10); toast(s === 'download' ? 'Güncelleme indiriliyor…' : s === 'restart' ? 'Güncelleme kuruluyor, Vitrin birazdan yeniden açılacak' : 'Güncelleme indirilemedi (internet bağlantını kontrol et)'); return true; }
+  if (m.startsWith('updstatus:')) { onUpdStatus(m.slice(10)); return true; }
   return false;
 }
 
@@ -380,46 +380,90 @@ function renderSyncInfo() {
 }
 
 /* ================= güncellemeler ================= */
+// GitHub Releases'teki son sürüm (v1.2.3 etiketi) kurulu sürümle (app/version.txt) karşılaştırılır. Yeniyse paket
+// arka planda indirilip hazırlanır (exe: 'upddl:'); Vitrin kapanınca ya da "Yeniden başlat"la penceresiz kurulur.
+// UPD.state: '' | 'dl' (indiriliyor, pct) | 'prep' (hazırlanıyor) | 'ready' (kurulmayı bekliyor) | 'fail'
 let UPD = null;
 const verCmp = (a, b) => { const x = String(a).split('.').map(n => parseInt(n) || 0), y = String(b).split('.').map(n => parseInt(n) || 0); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
-// Güncelleme: GitHub Releases'teki son sürüm (v1.2.3 etiketi) ile kurulu sürüm (app/version.txt) karşılaştırılır.
-// Sürümün hazır paketi (Vitrin-x.y.z-win64.zip) varsa o indirilip kurulur; yoksa o etiketin kaynağı indirilip burada derlenir.
 const UPD_REPO = 'recepuysal/vitrin';
 const GH = { Accept: 'application/vnd.github+json' };
+let _updManual = false;
 async function checkUpdate(manual) {
   if (!host) { if (manual) toast('Güncelleme yalnızca masaüstü uygulamasında'); return; }
+  if (UPD && ['dl', 'prep', 'ready'].includes(UPD.state)) { if (manual) toast(UPD.state === 'ready' ? `Vitrin ${UPD.ver} kurulmaya hazır` : `Vitrin ${UPD.ver} indiriliyor`); return renderUpd(); }
   const cur = CAPS.version || 'dev';
   try {
     if (manual) { UPD = Object.assign(UPD || {}, { busy: true }); renderUpd(); }
     const r = await hostHttp('GET', `https://api.github.com/repos/${UPD_REPO}/releases/latest`, GH), j = hjson(r);
-    if (!j || !j.tag_name) throw new Error(r && r.status === 404 ? 'henüz yayınlanmış sürüm yok' : 'yanıt yok');
+    if (!j || !j.tag_name) throw new Error(r && r.status === 404 ? 'henüz yayınlanmış sürüm yok' : 'GitHub yanıt vermedi');
     const ver = j.tag_name.replace(/^v/i, ''), asset = (j.assets || []).find(a => /^Vitrin-.*-win64\.zip$/i.test(a.name));
-    UPD = { ver, tag: j.tag_name, date: j.published_at, url: asset ? asset.browser_download_url : '', size: asset ? asset.size : 0,
-      newer: cur === 'dev' || verCmp(ver, cur) > 0, log: [] };
+    UPD = { ver, date: j.published_at, url: asset ? asset.browser_download_url : '', size: asset ? asset.size : 0,
+      newer: cur === 'dev' || verCmp(ver, cur) > 0, log: [], state: '' };
     if (UPD.newer) {
-      // neler değişti: önce sürüm notlarının madde satırları, yoksa iki etiket arasındaki commit başlıkları
+      // neler değişti: sürüm notlarının madde satırları, yoksa iki etiket arasındaki commit başlıkları
       UPD.log = String(j.body || '').split('\n').map(s => s.trim()).filter(s => /^[-*] /.test(s)).map(s => s.slice(2).replace(/ by @\S+ in \S+$/, '')).slice(0, 12);
       if (!UPD.log.length && cur !== 'dev') try {
         const c = hjson(await hostHttp('GET', `https://api.github.com/repos/${UPD_REPO}/compare/v${cur}...${j.tag_name}`, GH));
-        UPD.log = ((c && c.commits) || []).map(x => (x.commit.message || '').split('\n')[0]).reverse().slice(0, 12);
+        UPD.log = ((c && c.commits) || []).map(x => (x.commit.message || '').split('\n')[0]).filter(t => !/^README/i.test(t)).reverse().slice(0, 12);
       } catch {}
-      if (!UPD.url) {   // hazır paket yok: etiketin commit'i kaynaktan derlenir
+      if (!UPD.url) {   // hazır paket yok: etiketin kaynağı arka planda derlenir
         const t = hjson(await hostHttp('GET', `https://api.github.com/repos/${UPD_REPO}/commits/${j.tag_name}`, GH));
         if (t && t.sha) UPD.sha = t.sha; else UPD.newer = false;
       }
     }
-    if (UPD.newer && !manual) toast(`Vitrin ${ver} çıktı — Ayarlar › Hakkında › Şimdi güncelle`);
-    else if (manual && !UPD.newer) toast(`Vitrin güncel (${cur})`);
+    if (UPD.newer) {
+      if (CAPS.updready === ver) onUpdStatus('ready:' + ver);
+      else if (SET.autoUpd !== false || manual) { _updManual = manual; startUpdDownload(); if (manual) toast(`Vitrin ${ver} bulundu, arka planda indiriliyor`); }
+      else if (!manual) toast(`Vitrin ${ver} çıktı — Ayarlar › Hakkında`);
+    } else if (manual) toast(`Vitrin güncel (${cur})`);
   } catch (e) { UPD = Object.assign(UPD || {}, { busy: false }); if (manual) toast('Güncelleme denetlenemedi: ' + e.message); }
   renderUpd();
 }
+function startUpdDownload() {
+  if (!UPD || !UPD.newer || !(UPD.url || UPD.sha)) return;
+  UPD.state = 'dl'; UPD.pct = 0; UPD.busy = false;
+  host.postMessage('upddl:' + JSON.stringify(UPD.url ? { url: UPD.url, version: UPD.ver } : { sha: UPD.sha, version: UPD.ver }));
+  renderUpd();
+}
+function onUpdStatus(s) {
+  if (!UPD) UPD = { newer: true, log: [], state: '' };
+  if (s.startsWith('progress:')) { UPD.state = 'dl'; UPD.pct = +s.slice(9) || 0; }
+  else if (s === 'prepare') UPD.state = 'prep';
+  else if (s.startsWith('ready:')) { UPD.ver = s.slice(6); UPD.newer = true; UPD.state = 'ready'; updBanner(); }
+  else if (s === 'fail') { UPD.state = 'fail'; if (_updManual) toast('Güncelleme indirilemedi, internet bağlantını kontrol et'); }
+  renderUpd();
+}
 const fmtDay = d => { try { return new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; } };
+const mb = n => n ? Math.round(n / 1048576) + ' MB' : '';
 function renderUpd() {
-  const i = document.getElementById('upInfo'), b = document.getElementById('upGo'), L = document.getElementById('upLog'); if (!i) return;
-  const mine = `Kurulu sürüm: ${CAPS.version || 'dev'}`;
-  i.textContent = UPD && UPD.busy ? 'Denetleniyor…' : mine + (UPD && UPD.ver ? (UPD.newer ? ` · yeni sürüm: ${UPD.ver} (${fmtDay(UPD.date)}${UPD.size ? ', ' + Math.round(UPD.size / 1048576) + ' MB' : ''})` : ' · güncel') : '');
-  if (b) { b.style.display = UPD && UPD.newer && (UPD.url || UPD.sha) ? '' : 'none'; if (UPD && UPD.ver) b.textContent = `${UPD.ver} sürümüne güncelle`; }
-  if (L) L.innerHTML = UPD && UPD.newer ? UPD.log.map(t => `<li>${esc(t)}</li>`).join('') : '';
+  const i = document.getElementById('upInfo'), b = document.getElementById('upGo'), c = document.getElementById('upChk'), L = document.getElementById('upLog'), P = document.getElementById('upBar');
+  if (!i) return;
+  const cur = CAPS.version || 'dev', st = UPD ? UPD.state : '';
+  let txt = `Kurulu sürüm: ${cur}`, btn = '';
+  if (UPD && UPD.busy) txt += ' · denetleniyor…';
+  else if (st === 'dl') txt += ` · Vitrin ${UPD.ver} arka planda indiriliyor… %${UPD.pct || 0}${UPD.size ? ' / ' + mb(UPD.size) : ''}`;
+  else if (st === 'prep') txt += ` · Vitrin ${UPD.ver} hazırlanıyor…`;
+  else if (st === 'ready') { txt += ` · Vitrin ${UPD.ver} hazır. Vitrin'i kapattığında kendiliğinden kurulur, ya da şimdi yeniden başlat.`; btn = 'Yeniden başlat'; }
+  else if (UPD && UPD.newer) { txt += ` · yeni sürüm: ${UPD.ver}${UPD.date ? ' (' + fmtDay(UPD.date) + (UPD.size ? ', ' + mb(UPD.size) : '') + ')' : ''}${st === 'fail' ? ' · indirilemedi' : ''}`; btn = st === 'fail' ? 'Tekrar dene' : `${UPD.ver} sürümünü indir`; }
+  else if (UPD && UPD.ver) txt += ' · güncel';
+  i.textContent = txt;
+  if (b) { b.style.display = btn ? '' : 'none'; b.textContent = btn; }
+  if (c) c.style.display = ['dl', 'prep', 'ready'].includes(st) ? 'none' : '';
+  if (P) { P.style.display = st === 'dl' || st === 'prep' ? '' : 'none'; P.firstElementChild.style.width = (st === 'prep' ? 100 : UPD.pct || 0) + '%'; P.classList.toggle('prep', st === 'prep'); }
+  if (L) L.innerHTML = UPD && UPD.newer && UPD.log ? UPD.log.map(t => `<li>${esc(t)}</li>`).join('') : '';
+}
+function updRestart() { if (UPD && UPD.state === 'ready') { toast('Vitrin güncelleniyor…'); host.postMessage('updapply'); } }
+// güncelleme hazır olunca sağ altta küçük bildirim (sürüm başına bir kez; "Sonra" → kapanışta kurulur)
+function updBanner() {
+  if (!UPD || UPD.state !== 'ready' || document.getElementById('updBan') || updBanner.shown === UPD.ver) return;
+  updBanner.shown = UPD.ver;
+  document.body.insertAdjacentHTML('beforeend', `<div id="updBan"><img src="logo.svg" alt=""><div class="ut"><b>Vitrin ${esc(UPD.ver)} hazır</b>
+    <span>Yeni sürüm indirildi. Yeniden başlatınca birkaç saniyede kurulur; şimdi istemezsen Vitrin'i kapattığında kurulur.</span>
+    <div class="ub"><button class="btn pri sm" id="ubGo">Yeniden başlat</button><button class="btn sec sm" id="ubLater">Sonra</button></div></div></div>`);
+  const ban = document.getElementById('updBan'), close = () => { ban.classList.remove('on'); setTimeout(() => ban.remove(), 250); };
+  requestAnimationFrame(() => ban.classList.add('on'));
+  document.getElementById('ubGo').onclick = () => { close(); updRestart(); };
+  document.getElementById('ubLater').onclick = close;
 }
 
 /* ================= ayarlar: Hesaplar ve Cihazlar ================= */
@@ -441,7 +485,8 @@ function extrasSettingsHTML() {
     </section>`;
 }
 function aboutUpdateHTML() {
-  return `<div class="srow"><div class="lab"><b>Güncellemeler</b><span id="upInfo"></span><ul id="upLog" class="uplog"></ul></div><button class="btn sec sm" id="upChk">Güncellemeleri denetle</button><button class="btn pri sm" id="upGo" style="display:none">Şimdi güncelle</button></div>`;
+  return `<div class="srow"><div class="lab"><b>Güncellemeler</b><span id="upInfo"></span><div id="upBar" class="upbar" style="display:none"><i></i></div><ul id="upLog" class="uplog"></ul></div><button class="btn sec sm" id="upChk">Güncellemeleri denetle</button><button class="btn pri sm" id="upGo" style="display:none"></button></div>
+        <div class="srow"><div class="lab"><b>Güncellemeleri kendiliğinden indir</b><span>Yeni sürüm çıkınca arka planda iner, Vitrin'i kapattığında kurulur. Seni bölmez.</span></div><label class="switch"><input type="checkbox" id="upAuto" ${SET.autoUpd !== false ? 'checked' : ''} ${host ? '' : 'disabled'}><i></i></label></div>`;
 }
 function extrasSettingsBind(V) {
   onRemote(REMOTE); renderSyncInfo(); renderUpd();
@@ -476,11 +521,8 @@ function extrasSettingsBind(V) {
   if ($('#syOff')) $('#syOff').onclick = () => { SET.syncDir = ''; SET.syncAt = 0; applySettings(); settings(); };
   $('#protoSw').onchange = e => host && host.postMessage('proto:' + (e.target.checked ? 'on' : 'off'));
   $('#upChk').onclick = () => checkUpdate(true);
-  $('#upGo').onclick = async () => {
-    if (!UPD || !(UPD.url || UPD.sha)) return;
-    if (!await askDialog(`Vitrin ${UPD.ver} kurulsun mu?`, 'Yeni sürüm indirilip kurulur, sonra Vitrin kendiliğinden yeniden açılır. Eklentilerin, ayarların ve geçmişin korunur.', 'Güncelle')) return;
-    host.postMessage('update:' + JSON.stringify(UPD.url ? { url: UPD.url, version: UPD.ver } : { sha: UPD.sha, version: UPD.ver }));
-  };
+  $('#upGo').onclick = () => { if (UPD && UPD.state === 'ready') updRestart(); else { _updManual = true; startUpdDownload(); } };
+  $('#upAuto').onchange = e => { SET.autoUpd = e.target.checked; applySettings(); toast('Kaydedildi'); if (SET.autoUpd && UPD && UPD.newer && !UPD.state) startUpdDownload(); };
 }
 
 /* ---------- açılışta ---------- */
@@ -488,9 +530,21 @@ function extrasStart() {
   if (!host) return;
   if (SET.remoteOn) host.postMessage('remote:on');
   if (SET.syncDir) { syncNow(); clearInterval(_syncT); _syncT = setInterval(syncNow, 120000); }
-  let last = 0; try { last = +localStorage.getItem('updChk') || 0; } catch {}
-  if (Date.now() - last > 3 * 36e5) setTimeout(() => { try { localStorage.setItem('updChk', Date.now()); } catch {} checkUpdate(false); }, 8000);   // açılışta (en fazla 3 saatte bir)
-  document.head.insertAdjacentHTML('beforeend', '<style>.uplog{margin:8px 0 0;padding-left:18px;color:var(--tx2);font-size:13px;line-height:1.6}.uplog:empty{display:none}</style>');
+  // güncellemeler: açılıştan 8 sn sonra ve açık kaldıkça 6 saatte bir; indirilip bekleyen sürüm varsa hemen haber ver
+  setTimeout(() => { if (CAPS.updready) onUpdStatus('ready:' + CAPS.updready); checkUpdate(false); }, 8000);
+  setInterval(() => checkUpdate(false), 6 * 36e5);
+  document.head.insertAdjacentHTML('beforeend', `<style>
+.uplog{margin:8px 0 0;padding-left:18px;color:var(--tx2);font-size:13px;line-height:1.6}.uplog:empty{display:none}
+.upbar{height:4px;border-radius:4px;background:#ffffff14;margin-top:10px;overflow:hidden;max-width:420px}
+.upbar i{display:block;height:100%;width:0;background:var(--acc);border-radius:4px;transition:width .4s}
+.upbar.prep i{animation:upPulse 1.2s ease-in-out infinite}@keyframes upPulse{50%{opacity:.4}}
+#updBan{position:fixed;right:22px;bottom:22px;z-index:550;display:flex;gap:14px;width:min(400px,calc(100vw - 44px));padding:18px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px #000c;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .25s}
+#updBan.on{opacity:1;transform:none}
+#updBan img{width:42px;height:42px;flex:none}
+#updBan .ut{display:flex;flex-direction:column;gap:6px;min-width:0}
+#updBan b{font-size:15px}#updBan span{color:var(--tx2);font-size:13px;line-height:1.5}
+#updBan .ub{display:flex;gap:8px;margin-top:6px}
+</style>`);
 }
 
 document.head.insertAdjacentHTML('beforeend', `<style>

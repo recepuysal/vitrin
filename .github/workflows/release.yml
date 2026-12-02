@@ -1,6 +1,6 @@
 # v ile başlayan bir etiket gönderilince (git tag v1.3.0 && git push --tags)
 # Windows'ta derler, libmpv ve torrent motoruyla birlikte paketler, GitHub Releases'e yükler.
-# Vitrin'in "Güncellemeleri denetle" düğmesi bu paketi indirir.
+# Uygulama içi güncelleme zip paketini arka planda indirir; Vitrin-Kurulum-x.y.z.exe ilk kurulum içindir.
 name: Sürüm
 on:
   push:
@@ -20,5 +20,7 @@ jobs:
       - name: Yayınla
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.zip
+          files: |
+            dist/*.zip
+            dist/*.exe
           generate_release_notes: true

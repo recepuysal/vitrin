@@ -85,4 +85,11 @@ if ($Package) {
     if (Test-Path $zip) { Remove-Item $zip }
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
     Write-Host "Paket: $zip"
+    # tek dosyalık kurulum programı: paket exe'nin içine gömülür
+    $setup = Join-Path $out "Vitrin-Kurulum-$(if ($Version) { $Version } else { 'dev' }).exe"
+    & $csc /nologo /target:winexe /optimize /platform:x64 /win32icon:"$root\vitrin.ico" `
+        /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
+        "/resource:$zip,payload.zip" /out:"$setup" "$root\setup\Setup.cs"
+    if ($LASTEXITCODE -ne 0) { throw "Kurulum programı derlenemedi" }
+    Write-Host "Kurulum: $setup"
 }

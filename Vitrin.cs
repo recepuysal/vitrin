@@ -29,6 +29,12 @@ class VitrinForm : Form
     [STAThread]
     static void Main(string[] args)
     {
+        // güncelleme yardımcısı ve kaldırma: ayrı, penceresiz kopyalar (bkz. Updater)
+        if (args.Length >= 4 && args[0] == "--apply-update") { Application.EnableVisualStyles(); Updater.Apply(args); return; }
+        if (args.Length >= 2 && args[0] == "--uninstall-run") { Application.EnableVisualStyles(); Updater.UninstallRun(args); return; }
+        if (args.Length >= 1 && args[0] == "--uninstall") { Application.EnableVisualStyles(); Updater.Uninstall(); return; }
+        // tam o sırada güncelleme kuruluyorsa bitmesini bekle
+        try { using (var u = System.Threading.Mutex.OpenExisting("VitrinPC.updating")) { try { u.WaitOne(90000); } catch (System.Threading.AbandonedMutexException) { } try { u.ReleaseMutex(); } catch { } } } catch { }
         string arg = args.Length > 0 ? args[0] : null;
         // one Vitrin at a time: a second launch (e.g. a stremio:// link) hands its argument to the running one
         bool first;
@@ -119,7 +125,7 @@ class VitrinForm : Form
             cw.Navigate("https://" + HOST + "/index.html");
         };
         Resize += (s, e) => PostState();
-        FormClosed += (s, e) => { try { if (player != null && !player.Closed) player.Quit(); } catch { } StopEngine(); if (remote != null) try { remote.Stop(); } catch { } };
+        FormClosed += (s, e) => { try { if (player != null && !player.Closed) player.Quit(); } catch { } StopEngine(); if (remote != null) try { remote.Stop(); } catch { } LaunchUpdater(false); };   // hazır güncelleme kapanışta kurulur
     }
 
     void OnMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -160,7 +166,8 @@ class VitrinForm : Form
         else if (m == "syncpick") SyncPick();
         else if (m.StartsWith("syncread:")) SyncRead(m.Substring(9));
         else if (m.StartsWith("syncwrite:")) SyncWrite(m.Substring(10));
-        else if (m.StartsWith("update:")) ApplyUpdate(m.Substring(7));
+        else if (m.StartsWith("upddl:")) DownloadUpdate(m.Substring(6));     // güncellemeyi arka planda indir
+        else if (m == "updapply") { LaunchUpdater(true); if (updLaunched) Close(); }   // "Yeniden başlat"
         // --- YENİ: Google üzerinden akış arama komutu ---
     }
 
@@ -552,7 +559,7 @@ class VitrinForm : Form
         Task.Run(() =>
         {
             bool eng = File.Exists(EnginePath) || PortOpen(EnginePort);
-            string msg = "caps:" + new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "mpv", MpvPlayer.Available }, { "engine", eng }, { "version", Version }, { "commit", Commit }, { "proto", ProtoIsOurs() }, { "ram", RamGB() } });
+            string msg = "caps:" + new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "mpv", MpvPlayer.Available }, { "engine", eng }, { "version", Version }, { "commit", Commit }, { "proto", ProtoIsOurs() }, { "updready", UpdReady }, { "ram", RamGB() } });
             BeginInvoke(new Action(() => Post(msg)));
         });
     }
@@ -1338,62 +1345,102 @@ const sk=document.getElementById('sk');sk.oninput=()=>drag=1;sk.onchange=()=>{dr
     {
         get { try { var v = File.ReadAllText(Path.Combine(AppDir, "commit.txt")).Trim(); return v.StartsWith("$") ? "" : v; } catch { return ""; } }
     }
-    // Güncelleme: GitHub Releases paketini (hazır Vitrin.exe) ya da bir etiketin kaynak kodunu indirir, kurulu klasörün üstüne kopyalar;
-    // kaynaksa bu bilgisayarda yeniden derler (build.ps1). Kişisel dosyalar korunur: mpv\*.conf, app\addons-default.json, indirilen kütüphaneler,
-    // torrent motoru. Ayarlar, eklentiler ve geçmiş zaten %LOCALAPPDATA%\VitrinPC'de durur, dokunulmaz.
-    void ApplyUpdate(string json)
+    // Güncelleme, uygulama açıkken arka planda indirilip hazırlanır (%LOCALAPPDATA%\VitrinPC\update\stage).
+    // Kurulumu Vitrin kapanırken (ya da "Yeniden başlat" ile) penceresiz yardımcı yapar: Vitrin.exe --apply-update (bkz. Updater).
+    // Kişisel dosyalar korunur: mpv\*.conf, app\addons-default.json. Ayarlar, eklentiler ve geçmiş %LOCALAPPDATA%\VitrinPC'de, dokunulmaz.
+    bool updBusy, updLaunched;
+    void UI(string msg) { try { BeginInvoke(new Action(() => Post(msg))); } catch { } }
+    static string UpdReady   // indirilip kurulmayı bekleyen, kurulu olandan yeni sürüm ("" = yok)
     {
-        var d = J(json); if (d == null) return;
-        string sha = S(d, "sha"), url = S(d, "url");
-        bool src = System.Text.RegularExpressions.Regex.IsMatch(sha, "^[0-9a-f]{40}$");
-        if (src) url = "https://codeload.github.com/recepuysal/vitrin/zip/" + sha;
-        else if (!url.StartsWith("https://github.com/recepuysal/vitrin/releases/download/") || !url.EndsWith(".zip")) return;
-        Post("updstatus:download");
-        Task.Run(() =>
+        get
         {
             try
             {
-                string tmp = Path.Combine(Path.GetTempPath(), "vitrin-update"), zip = tmp + ".zip";
+                if (!File.Exists(Updater.ReadyFile) || !Directory.Exists(Updater.Stage)) return "";
+                string v = File.ReadAllText(Updater.ReadyFile).Trim();
+                return Version == "dev" || Updater.VerCmp(v, Version) > 0 ? v : "";
+            }
+            catch { return ""; }
+        }
+    }
+    void DownloadUpdate(string json)
+    {
+        var d = J(json); if (d == null || updBusy) return;
+        string sha = S(d, "sha"), url = S(d, "url");
+        string ver = System.Text.RegularExpressions.Regex.Replace(S(d, "version"), "[^0-9A-Za-z.\\-]", "");
+        if (ver == "") return;
+        if (UpdReady == ver) { Post("updstatus:ready:" + ver); return; }
+        bool src = System.Text.RegularExpressions.Regex.IsMatch(sha, "^[0-9a-f]{40}$");
+        if (src) url = "https://codeload.github.com/recepuysal/vitrin/zip/" + sha;
+        else if (!url.StartsWith("https://github.com/recepuysal/vitrin/releases/download/") || !url.EndsWith(".zip")) return;
+        updBusy = true;
+        Task.Run(() =>
+        {
+            string root = Updater.Root, zip = Path.Combine(root, "paket.zip"), tmp = Path.Combine(root, "acilan");
+            try
+            {
+                Directory.CreateDirectory(root);
+                if (File.Exists(Updater.ReadyFile)) File.Delete(Updater.ReadyFile);
+                if (Directory.Exists(Updater.Stage)) Directory.Delete(Updater.Stage, true);
                 if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
-                if (File.Exists(zip)) File.Delete(zip);
-                using (var wc = new WebClient()) { wc.Headers[HttpRequestHeader.UserAgent] = "Vitrin"; wc.DownloadFile(url, zip); }
+                Updater.Log("indiriliyor: " + ver + " " + url);
+                int last = -1;
+                using (var wc = new WebClient())
+                {
+                    wc.Headers[HttpRequestHeader.UserAgent] = "Vitrin/" + Version;
+                    wc.DownloadProgressChanged += (s, e) => { int p = e.ProgressPercentage; if (p != last && e.TotalBytesToReceive > 0) { last = p; UI("updstatus:progress:" + p); } };
+                    wc.DownloadFileTaskAsync(new Uri(url), zip).Wait();
+                }
+                UI("updstatus:prepare");
                 System.IO.Compression.ZipFile.ExtractToDirectory(zip, tmp);
+                File.Delete(zip);
                 string from = tmp, marker = src ? "Vitrin.cs" : "Vitrin.exe";
                 if (!File.Exists(Path.Combine(from, marker))) { var dirs = Directory.GetDirectories(tmp); if (dirs.Length == 1) from = dirs[0]; }
-                if (!File.Exists(Path.Combine(from, marker)) || (src && !File.Exists(Path.Combine(from, "build.ps1")))) throw new Exception("paket bozuk");
-                string dst = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'), ps = Path.Combine(Path.GetTempPath(), "vitrin-update.ps1");
-                string log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VitrinPC", "vitrin-guncelleme.log");
-                string ver = System.Text.RegularExpressions.Regex.Replace(S(d, "version"), "[^0-9A-Za-z.\\-]", "");
-                if (ver == "") ver = Version == "dev" ? "1.3.0" : Version;
-                var sb = new StringBuilder();
-                sb.Append("$Host.UI.RawUI.WindowTitle = 'Vitrin güncelleniyor'\r\n");
-                sb.Append("Write-Host ''; Write-Host '  Vitrin güncelleniyor, lütfen bu pencereyi kapatma...' -ForegroundColor Yellow; Write-Host ''\r\n");
-                sb.Append("Wait-Process -Id " + Process.GetCurrentProcess().Id + " -ErrorAction SilentlyContinue\r\n");
-                sb.Append("Start-Sleep -Milliseconds 800\r\n");
-                sb.Append("$src = '" + from.Replace("'", "''") + "'; $dst = '" + dst.Replace("'", "''") + "'\r\n");
-                sb.Append("Start-Transcript -Path '" + log.Replace("'", "''") + "' -Force | Out-Null\r\n");
-                sb.Append("try {\r\n");
-                sb.Append("Get-Process rivulet-engine -ErrorAction SilentlyContinue | Where-Object { $_.Path -like ($dst + '\\*') } | Stop-Process -Force -ErrorAction SilentlyContinue\r\n");
-                sb.Append("Write-Host '  Dosyalar kopyalanıyor...'\r\n");
-                sb.Append("Get-ChildItem $src -Recurse -File -Force | ForEach-Object { $rel = $_.FullName.Substring($src.Length + 1); $to = Join-Path $dst $rel\r\n");
-                sb.Append("  if (($rel -like 'mpv\\*.conf' -or $rel -eq 'app\\addons-default.json') -and (Test-Path $to)) { return }\r\n");
-                sb.Append("  if ($rel -like '.github\\*' -or $rel -like 'kurulum\\*') { return }\r\n");
-                sb.Append("  New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Copy-Item $_.FullName $to -Force }\r\n");
-                if (src)
-                {
-                    sb.Append("Set-Location $dst\r\n");
-                    sb.Append("Write-Host '  Derleniyor...'\r\n");
-                    sb.Append("& (Join-Path $dst 'build.ps1') -Version '" + ver + "'\r\n");
-                }
-                sb.Append("} catch { Write-Host $_ -ForegroundColor Red }\r\n");
-                sb.Append("Stop-Transcript | Out-Null\r\n");
-                sb.Append("if (Test-Path (Join-Path $dst 'Vitrin.exe')) { Start-Process (Join-Path $dst 'Vitrin.exe') } else { Write-Host '  Güncelleme başarısız. Ayrıntı: " + log.Replace("'", "''") + "' -ForegroundColor Red; Read-Host '  Kapatmak için Enter' }\r\n");
-                File.WriteAllText(ps, sb.ToString(), new UTF8Encoding(true));
-                Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + ps + "\"") { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Normal });
-                BeginInvoke(new Action(() => { Post("updstatus:restart"); Close(); }));
+                if (!File.Exists(Path.Combine(from, marker))) throw new Exception("paket bozuk");
+                if (src) BuildStage(from, ver);
+                Directory.Move(from, Updater.Stage);
+                if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+                File.WriteAllText(Updater.ReadyFile, ver);
+                Updater.Log("hazır: " + ver);
+                UI("updstatus:ready:" + ver);
             }
-            catch (Exception ex) { Log("update " + ex.Message); Diag("güncelleme: " + ex.Message); BeginInvoke(new Action(() => Post("updstatus:fail"))); }
+            catch (Exception ex)
+            {
+                Updater.Log("indirme başarısız: " + ex);
+                try { if (File.Exists(zip)) File.Delete(zip); if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { }
+                UI("updstatus:fail");
+            }
+            finally { updBusy = false; }
         });
+    }
+    // hazır paket yoksa (Actions derleyemediyse): etiketin kaynağı arka planda, penceresiz derlenir.
+    // Kurulu klasördeki WebView2 SDK, libmpv ve torrent motoru kopyalanır, yeniden indirilmez.
+    static void BuildStage(string dir, string ver)
+    {
+        string dst = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+        foreach (var n in new[] { "lib", "engine" }) { var s = Path.Combine(dst, n); if (Directory.Exists(s)) Updater.CopyDir(s, Path.Combine(dir, n)); }
+        var mpv = Path.Combine(dst, "libmpv-2.dll"); if (File.Exists(mpv)) File.Copy(mpv, Path.Combine(dir, "libmpv-2.dll"), true);
+        var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"& '.\\build.ps1' -Version '" + ver + "' *>&1\"")
+        { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = dir, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 };
+        using (var p = Process.Start(psi)) { string o = p.StandardOutput.ReadToEnd(); p.WaitForExit(); Updater.Log("derleme:\r\n" + o); }
+        if (!File.Exists(Path.Combine(dir, "Vitrin.exe"))) throw new Exception("derleme başarısız");
+    }
+    // hazır güncellemeyi kurar: exe'nin kopyasını %TEMP%'ten penceresiz çalıştırır, o da Vitrin kapanınca dosyaları değiştirir
+    void LaunchUpdater(bool restart)
+    {
+        if (updLaunched || UpdReady == "") return;
+        try
+        {
+            string h = Path.Combine(Path.GetTempPath(), "vitrin-updater"), me = Application.ExecutablePath, dir = Path.GetDirectoryName(me);
+            Directory.CreateDirectory(h);
+            File.Copy(me, Path.Combine(h, "Vitrin.exe"), true);
+            foreach (var f in Directory.GetFiles(dir, "Microsoft.Web.WebView2.*.dll")) File.Copy(f, Path.Combine(h, Path.GetFileName(f)), true);
+            Process.Start(new ProcessStartInfo(Path.Combine(h, "Vitrin.exe"), "--apply-update \"" + Updater.Stage + "\" \"" + dir + "\" " + Process.GetCurrentProcess().Id + (restart ? " restart" : ""))
+            { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = h });
+            updLaunched = true;
+            Updater.Log("yardımcı başlatıldı (" + (restart ? "yeniden başlat" : "kapanışta") + ")");
+        }
+        catch (Exception ex) { Updater.Log("yardımcı başlatılamadı: " + ex.Message); }
     }
 
     // ---------------- in-app browser / player window ----------------
@@ -1973,5 +2020,178 @@ class PlayerForm : Form
     {
         if (OnKey != null && OnKey(keyData)) return true;
         return base.ProcessCmdKey(ref msg, keyData);
+    }
+}
+
+// ---------------- güncelleme yardımcısı ve kaldırma (penceresiz; Vitrin.exe'nin %TEMP%'teki kopyası çalıştırır) ----------------
+static class Updater
+{
+    internal static string Data { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VitrinPC"); } }
+    internal static string Root { get { return Path.Combine(Data, "update"); } }
+    internal static string Stage { get { return Path.Combine(Root, "stage"); } }
+    internal static string ReadyFile { get { return Path.Combine(Root, "ready.txt"); } }
+    internal static void Log(string m)
+    {
+        try
+        {
+            Directory.CreateDirectory(Data);
+            string f = Path.Combine(Data, "vitrin-guncelleme.log");
+            if (File.Exists(f) && new FileInfo(f).Length > 500000) File.Delete(f);
+            File.AppendAllText(f, DateTime.Now.ToString("dd.MM HH:mm:ss ") + m + Environment.NewLine);
+        }
+        catch { }
+    }
+    internal static int VerCmp(string a, string b)
+    {
+        var x = a.Split('.'); var y = b.Split('.');
+        for (int i = 0; i < 3; i++)
+        {
+            int p = 0, q = 0;
+            if (i < x.Length) int.TryParse(x[i], out p);
+            if (i < y.Length) int.TryParse(y[i], out q);
+            if (p != q) return p - q;
+        }
+        return 0;
+    }
+    internal static void CopyDir(string from, string to)
+    {
+        foreach (var f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string t = Path.Combine(to, f.Substring(from.Length + 1));
+            Directory.CreateDirectory(Path.GetDirectoryName(t));
+            File.Copy(f, t, true);
+        }
+    }
+    // güncellemede/kurulumda üzerine yazılmayan ya da hiç kopyalanmayan dosyalar
+    internal static bool Skip(string rel, string dst)
+    {
+        rel = rel.Replace('/', '\\');
+        if (rel.StartsWith(".github\\") || rel.StartsWith("kurulum\\") || rel.StartsWith("setup\\")) return true;
+        bool keep = (rel.StartsWith("mpv\\", StringComparison.OrdinalIgnoreCase) && rel.EndsWith(".conf", StringComparison.OrdinalIgnoreCase))
+            || rel.Equals("app\\addons-default.json", StringComparison.OrdinalIgnoreCase);
+        return keep && File.Exists(Path.Combine(dst, rel));
+    }
+    static void KillIn(string dst, params string[] names)
+    {
+        foreach (var n in names)
+            foreach (var p in Process.GetProcessesByName(n))
+            {
+                try { if (p.Id != Process.GetCurrentProcess().Id && p.MainModule.FileName.StartsWith(dst + "\\", StringComparison.OrdinalIgnoreCase)) { p.Kill(); p.WaitForExit(5000); } }
+                catch { }
+            }
+    }
+    static void CopyRetry(string from, string to)
+    {
+        for (int i = 0; ; i++)
+        {
+            try { Directory.CreateDirectory(Path.GetDirectoryName(to)); File.Copy(from, to, true); return; }
+            catch { if (i >= 40) throw; System.Threading.Thread.Sleep(250); }
+        }
+    }
+
+    // Vitrin.exe --apply-update "<stage>" "<kurulu klasör>" <pid> [restart]
+    internal static void Apply(string[] a)
+    {
+        string stage = a[1], dst = a[2].TrimEnd('\\'); int pid; int.TryParse(a[3], out pid);
+        bool restart = a.Length > 4 && a[4] == "restart";
+        bool created;
+        var busy = new System.Threading.Mutex(true, "VitrinPC.updating", out created);   // bu sırada açılan Vitrin bitmesini bekler
+        Form f = null; Label sub = null;
+        if (restart)
+        {
+            f = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.CenterScreen, Size = new Size(380, 116), BackColor = Color.FromArgb(20, 20, 28), TopMost = true, Text = "Vitrin güncelleniyor", ShowInTaskbar = true };
+            try { f.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            var t = new Label { Text = "Vitrin güncelleniyor", ForeColor = Color.FromArgb(244, 244, 247), Font = new Font("Segoe UI Semibold", 13f), AutoSize = true, Location = new Point(24, 20) };
+            sub = new Label { Text = "Birkaç saniye sürer, Vitrin kendiliğinden açılacak.", ForeColor = Color.FromArgb(166, 166, 181), Font = new Font("Segoe UI", 9.5f), AutoSize = true, Location = new Point(25, 50) };
+            var bar = new ProgressBar { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 25, Location = new Point(26, 82), Size = new Size(328, 6) };
+            f.Controls.Add(t); f.Controls.Add(sub); f.Controls.Add(bar);
+            f.Paint += (s, e) => { using (var p = new Pen(Color.FromArgb(46, 46, 60))) e.Graphics.DrawRectangle(p, 0, 0, f.Width - 1, f.Height - 1); };
+        }
+        Action work = () =>
+        {
+            bool ok = false;
+            try
+            {
+                try { var p = Process.GetProcessById(pid); p.WaitForExit(30000); } catch { }
+                System.Threading.Thread.Sleep(300);
+                KillIn(dst, "rivulet-engine");
+                int n = 0;
+                foreach (var file in Directory.GetFiles(stage, "*", SearchOption.AllDirectories))
+                {
+                    string rel = file.Substring(stage.Length + 1);
+                    if (Skip(rel, dst)) continue;
+                    CopyRetry(file, Path.Combine(dst, rel)); n++;
+                }
+                string ver = ""; try { ver = File.ReadAllText(ReadyFile).Trim(); } catch { }
+                try { File.Delete(ReadyFile); } catch { }
+                try { Directory.Delete(stage, true); } catch { }
+                Log("kuruldu: " + ver + " (" + n + " dosya)");
+                ok = true;
+            }
+            catch (Exception ex) { Log("kurulum başarısız: " + ex); }
+            try { busy.ReleaseMutex(); } catch { }
+            if (restart)
+            {
+                try { Process.Start(new ProcessStartInfo(Path.Combine(dst, "Vitrin.exe")) { WorkingDirectory = dst, UseShellExecute = true }); } catch (Exception ex) { Log("yeniden açılamadı: " + ex.Message); }
+                if (!ok) Log("eski sürüm açıldı");
+            }
+        };
+        if (f == null) { work(); return; }
+        f.Shown += (s, e) => new System.Threading.Thread(() => { work(); try { f.BeginInvoke(new Action(f.Close)); } catch { } }) { IsBackground = true }.Start();
+        Application.Run(f);
+    }
+
+    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Vitrin";
+    // Vitrin.exe --uninstall: Ayarlar > Uygulamalar'daki "Kaldır" bunu çağırır
+    internal static void Uninstall()
+    {
+        string dst = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+        string progs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs") + "\\";
+        if (!dst.StartsWith(progs, StringComparison.OrdinalIgnoreCase)) { MessageBox.Show("Bu Vitrin kopyası kurulumla yüklenmemiş, kaldırılacak bir şey yok.", "Vitrin"); return; }
+        if (MessageBox.Show("Vitrin bu bilgisayardan kaldırılsın mı?", "Vitrin'i kaldır", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        var wipe = MessageBox.Show("Listem, izlediklerin, eklentiler ve ayarlar da silinsin mi?\n\n\"Hayır\" dersen Vitrin'i yeniden kurduğunda kaldığın yerden devam edersin.", "Vitrin'i kaldır", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        string h = Path.Combine(Path.GetTempPath(), "vitrin-updater");
+        Directory.CreateDirectory(h);
+        File.Copy(Application.ExecutablePath, Path.Combine(h, "Vitrin.exe"), true);
+        foreach (var f in Directory.GetFiles(dst, "Microsoft.Web.WebView2.*.dll")) File.Copy(f, Path.Combine(h, Path.GetFileName(f)), true);
+        Process.Start(new ProcessStartInfo(Path.Combine(h, "Vitrin.exe"), "--uninstall-run \"" + dst + "\" " + (wipe ? "wipe" : "keep")) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = h });
+    }
+    internal static void UninstallRun(string[] a)
+    {
+        string dst = a[1].TrimEnd('\\'); bool wipe = a.Length > 2 && a[2] == "wipe";
+        System.Threading.Thread.Sleep(500);
+        KillIn(dst, "Vitrin", "rivulet-engine");
+        System.Threading.Thread.Sleep(500);
+        for (int i = 0; i < 10 && Directory.Exists(dst); i++) { try { Directory.Delete(dst, true); } catch { System.Threading.Thread.Sleep(500); } }
+        // eski kurulum betiğinin bıraktıkları (…\Programs\Vitrin\Vitrin-Kaldir.cmd vb.), klasör boşsa kendisi
+        string parent = Path.GetDirectoryName(dst);
+        if (Path.GetFileName(parent).Equals("Vitrin", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var n in new[] { "Vitrin-Guncelle.cmd", "Vitrin-Kaldir.cmd", "vitrin-kurulum.log" }) try { File.Delete(Path.Combine(parent, n)); } catch { }
+            try { if (Directory.GetFileSystemEntries(parent).Length == 0) Directory.Delete(parent); } catch { }
+        }
+        foreach (var d in new[] { Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.Programs) })
+            try { File.Delete(Path.Combine(d, "Vitrin.lnk")); } catch { }
+        var cu = Microsoft.Win32.Registry.CurrentUser;
+        try { cu.DeleteSubKeyTree(UninstallKey, false); } catch { }
+        try   // stremio:// bağlantıları Vitrin'deyse önceki sahibine (Stremio) geri ver
+        {
+            string cmd = null;
+            using (var k = cu.OpenSubKey(@"Software\Classes\stremio\shell\open\command")) if (k != null) cmd = k.GetValue("") as string;
+            if (cmd != null && cmd.IndexOf(dst, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                string prev = null;
+                using (var v = cu.OpenSubKey(@"Software\VitrinPC")) if (v != null) prev = v.GetValue("PrevStremio") as string;
+                if (string.IsNullOrEmpty(prev)) cu.DeleteSubKeyTree(@"Software\Classes\stremio", false);
+                else using (var k = cu.CreateSubKey(@"Software\Classes\stremio\shell\open\command")) k.SetValue("", prev);
+            }
+        }
+        catch { }
+        if (wipe)
+        {
+            try { cu.DeleteSubKeyTree(@"Software\VitrinPC", false); } catch { }
+            for (int i = 0; i < 10 && Directory.Exists(Data); i++) { try { Directory.Delete(Data, true); } catch { System.Threading.Thread.Sleep(500); } }
+        }
+        MessageBox.Show("Vitrin kaldırıldı.", "Vitrin", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 }
