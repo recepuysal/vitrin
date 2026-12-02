@@ -21,6 +21,15 @@ mkdir -p "$PROFILE"
 # önceki kapanış "çöktü" sayılmasın (geri yükle balonu çıkmasın)
 sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"Crashed"/"exit_type":"Normal"/' "$PROFILE/Default/Preferences" 2>/dev/null
 
+# bekçi: Chromium GPU çizimini kaybederse (TV kapanıp açılınca olabiliyor) işlemci %100'e çıkar, ısınır;
+# dakikada bir bakar, öyleyse tarayıcıyı kapatır (aşağıdaki döngü yeniden açar)
+NODE=$(command -v node)
+( while sleep 60; do
+    if [ -n "$NODE" ] && ! "$NODE" --experimental-websocket "$DIR/linux/gpucheck.js" 2>/dev/null; then
+      pkill -f -- "--user-data-dir=$PROFILE" -o 2>/dev/null
+    fi
+  done ) &
+
 while true; do
   /snap/bin/chromium --kiosk --app=http://127.0.0.1:8790/ --force-device-scale-factor="$SCALE" --user-data-dir="$PROFILE" \
     --no-first-run --noerrdialogs --disable-infobars --disable-session-crashed-bubble --disable-translate \
