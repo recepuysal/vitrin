@@ -565,7 +565,9 @@ if (UID && !USERS.some(u => u.id === UID)) UID = '';
   store.get = (k, d) => g(UKEYS.includes(k) && UID ? 'u.' + UID + '.' + k : k, d);
   store.set = (k, v) => st(UKEYS.includes(k) && UID ? 'u.' + UID + '.' + k : k, v); }
 const ME = () => USERS.find(u => u.id === UID);
-let KEY = store.get('key', '');
+// gömülü TMDB okuma jetonu (salt okunur); Ayarlar'dan kendi anahtarını girersen o kullanılır
+const TMDB_KEY = 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIxNmQwNjhkYTVkMTQ1MjRiN2ZjNmI1ZDU3OWZlZDhlNyIsIm5iZiI6MTc5NDczNjg5Mi43NDEsInN1YiI6IjZhZjk4MmZjZDgzNzUyMjE1YjZjZTZjNyIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.Kvj2JitpXC46l4P_ejSaA7WPD-B5NpKre8jfDRx8cE0';
+let KEY = store.get('key', '') || TMDB_KEY;
 const SET = Object.assign({ autoTr: true, lang: 'tr-TR', region: 'TR', heroAuto: true, card: 'm', hideSeen: true, autoTrailer: false,
   stSort: 'quality', stMax: 0, stTrFirst: true, stHideCam: true, stHideTorrent: false, subLang: 'tur', plMode: 'auto', extPlayer: '', audioLang: 'tur', autoNext: true }, store.get('settings', {}));
 let PROFILE = Object.assign({ name: '', color: 0 }, store.get('profile', {}));
@@ -1288,7 +1290,7 @@ function settings() {
       </section>
       <section class="sblock" id="s-data"><h2>Veri ve API</h2>
         <div class="srow"><div class="lab"><b>TMDB API anahtarı</b><span style="font-family:Consolas,monospace">${esc(masked)}</span></div>
-          <button class="btn sec sm" id="dKey">${KEY ? 'Değiştir' : 'Ekle'}</button>${KEY ? '<button class="btn danger sm" id="dKeyOff">Kaldır</button>' : ''}</div>
+          <button class="btn sec sm" id="dKey">${KEY ? 'Değiştir' : 'Ekle'}</button>${store.get('key', '') ? '<button class="btn danger sm" id="dKeyOff">Kaldır</button>' : ''}</div>
         <div class="srow"><div class="lab"><b>Yedekle</b><span>Listem, izlediklerin, profil ve ayarları dosyaya kaydet ya da geri yükle.</span></div>
           <button class="btn sec sm" id="dExp">Dışa aktar</button><button class="btn sec sm" id="dImp">İçe aktar</button><input type="file" id="dFile" accept=".json" hidden></div>
         <div class="srow"><div class="lab"><b>Önbelleği temizle</b><span>Bilgiler bir sonraki açılışta TMDB'den yeniden çekilir.</span></div>
@@ -1335,7 +1337,7 @@ function settings() {
   addonsSettingsBind(V);
   extrasSettingsBind(V);
   $('#dKey').onclick = () => showKey();
-  if ($('#dKeyOff')) $('#dKeyOff').onclick = () => { KEY = ''; store.set('key', ''); cache.clear(); GENRES = {}; toast('TMDB anahtarı kaldırıldı, Cinemeta kullanılıyor'); settings(); };
+  if ($('#dKeyOff')) $('#dKeyOff').onclick = () => { KEY = TMDB_KEY; store.set('key', ''); cache.clear(); GENRES = {}; toast('Kendi anahtarın kaldırıldı, Vitrin'in anahtarı kullanılıyor'); settings(); };
   $('#dExp').onclick = () => {
     const data = { app: 'vitrin', v: 1, date: new Date().toISOString(), mylist: myList, seen, profile: PROFILE, settings: SET, oner: onerState, addons: addonsGet(), epw: store.get('epw', {}), hist: store.get('hist', []), watched };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
@@ -1706,7 +1708,7 @@ addEventListener('scroll', () => $('#top').classList.toggle('solid', scrollY > 4
 
 function showKey(msg) { $('#keyCancel').style.display = ''; $('#keyscr').classList.add('on'); $('#keyErr').textContent = msg || ''; $('#keyIn').value = KEY; $('#keyIn').focus(); }
 $('#setBtn').onclick = () => go('settings');
-$('#keyCancel').onclick = () => { KEY = store.get('key', ''); $('#keyscr').classList.remove('on'); };
+$('#keyCancel').onclick = () => { KEY = store.get('key', '') || TMDB_KEY; $('#keyscr').classList.remove('on'); };
 $('#keyIn').onkeydown = e => { if (e.key === 'Enter') $('#keyOk').click(); };
 $('#keyOk').onclick = async () => {
   KEY = $('#keyIn').value.trim(); cache.clear();
