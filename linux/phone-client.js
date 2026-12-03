@@ -49,7 +49,13 @@
   });
   // telefon düzeni
   var st = document.createElement('style');
-  st.textContent = 'html{-webkit-text-size-adjust:100%}body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}' +
+  st.textContent = 'html{-webkit-text-size-adjust:100%}body{padding-bottom:env(safe-area-inset-bottom)}' +
+    // üst çubuk iki satır: logo + arama + profil / altında kaydırılabilir menü
+    '#top{flex-wrap:wrap;height:auto;gap:8px 10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:#0b0b10eb}' +
+    '#top .logo span{display:none}#sbox{order:1;flex:1;min-width:0}#sbox input,#sbox input:focus{width:100%}#setBtn{order:2}' +
+    '#nav{order:3;flex:0 0 100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#nav::-webkit-scrollbar{display:none}' +
+    'nav button{white-space:nowrap;flex:none}#wc{display:none!important}' +
+    '.page{padding-top:calc(env(safe-area-inset-top) + 120px)}#hero{height:72vh;min-height:460px}' +
     '#player video{width:100%;height:100%;object-fit:contain;background:#000}' +
     '.pl-ext{display:none!important}';
   (document.head || document.documentElement).appendChild(st);
