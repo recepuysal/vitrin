@@ -72,5 +72,7 @@ EOF
     sudo apparmor_parser -r /etc/apparmor.d/vitrin-electron || true
   fi
   sudo groupadd -f autologin && sudo gpasswd -a "$USER" autologin >/dev/null
+  # kumandanın Prime Video tuşu → kulaklık tuşu
+  sudo cp -f "$DIR/linux/70-vitrin-kumanda.hwdb" /etc/udev/hwdb.d/ && sudo systemd-hwdb update && sudo udevadm trigger -s input || true
 fi
 echo "Tamam. Vitrin: http://127.0.0.1:8790"

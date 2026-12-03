@@ -1,0 +1,4 @@
+# Xiaomi kumanda: Prime Video tuşu (0xc006c) X'in tanımadığı bir kod gönderir; Launch1 tuşuna çevrilir.
+# Vitrin bunu kulaklık bağla / ayır tuşu olarak kullanır (linux/focusguard.py).
+evdev:name:Xiaomi RC Consumer Control:*
+ KEYBOARD_KEY_c006c=prog1
