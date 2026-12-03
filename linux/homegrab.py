@@ -19,8 +19,9 @@ if not d:
     sys.exit("ekran yok")
 root = X.XDefaultRootWindow(d)
 kc = X.XKeysymToKeycode(d, X.XStringToKeysym(b"Home"))
-AnyModifier = 1 << 15
-X.XGrabKey(d, kc, AnyModifier, root, 0, 1, 1)   # GrabModeAsync
+# yalnızca değiştirici tuşsuz Home (Caps/NumLock açıkken de); AnyModifier xfwm4'un Ctrl+Alt+Home kısayoluyla çakışıyor
+for mods in (0, 2, 16, 18):
+    X.XGrabKey(d, kc, mods, root, 0, 1, 1)   # GrabModeAsync
 X.XSync(d, 0)
 
 KeyPress = 2
