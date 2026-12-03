@@ -142,7 +142,7 @@ async function openAddonMeta(it) {
         ${movieCtx && canStream(movieCtx) ? `<button class="btn srcb" id="mSrc">▶&nbsp; Kaynaklar</button>` : ''}
         <button class="btn sec" id="mList">${inList(full) ? '✓ Listemde' : '+ Listem'}</button>
         <button class="btn sec ${isSeen(full) ? 'on' : ''}" id="mSeen">${isSeen(full) ? '✓ İzledim' : 'İzledim'}</button>
-        ${meta.imdb_id ? `<button class="btn imdb" id="mImdb">IMDb'de aç</button>` : ''}${googleBtn(full.title)}
+        ${googleBtn(full.title)}
       </div>
       <div class="mgrid"><div>
           <div class="genres">${(meta.genres || meta.genre || []).map(g => `<span>${esc(typeof trGenre === 'function' ? trGenre(g) : g)}</span>`).join('')}</div>
@@ -153,7 +153,6 @@ async function openAddonMeta(it) {
   $('#mx').onclick = closeDetail;
   continueDetail(full);
   if ($('#mSrc')) $('#mSrc').onclick = () => openSources(movieCtx);
-  if ($('#mImdb')) $('#mImdb').onclick = () => openIn('https://www.imdb.com/title/' + meta.imdb_id + '/');
   $('#mList').onclick = e => { toggleList(full); e.target.textContent = inList(full) ? '✓ Listemde' : '+ Listem'; };
   $('#mSeen').onclick = e => { toggleSeen(full); e.target.textContent = isSeen(full) ? '✓ İzledim' : 'İzledim'; e.target.classList.toggle('on', isSeen(full)); };
   addBack();

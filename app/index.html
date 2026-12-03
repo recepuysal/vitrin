@@ -1063,7 +1063,7 @@ async function openDetail(it) {
         <button class="btn sec" id="mList">${inList(full) ? '✓ Listemde' : '+ Listem'}</button>
         <button class="btn sec ${isSeen(full) ? 'on' : ''}" id="mSeen">${isSeen(full) ? '✓ İzledim' : 'İzledim'}</button>
         <span id="mFreeSlot" style="display:contents"></span>
-        ${imdbId ? `<button class="btn imdb" id="mImdb">IMDb'de aç</button>` : ''}
+        
         ${googleBtn(full.title)}
       </div>
       <div class="mgrid">
@@ -1097,7 +1097,6 @@ async function openDetail(it) {
   freeDetail(full, d);
   addonDetail(full, d);
   continueDetail(full);   // kaldığın yerden (addons.js)
-  if (imdbId) $('#mImdb').onclick = () => openIn('https://www.imdb.com/title/' + imdbId + '/');
   B.querySelectorAll('.prov img').forEach(im => { if (wp?.link) { im.classList.add('click'); im.onclick = () => openIn(wp.link); } });
   $('#mList').onclick = e => { toggleList(full); e.target.textContent = inList(full) ? '✓ Listemde' : '+ Listem'; };
   $('#mSeen').onclick = e => { toggleSeen(full); e.target.textContent = isSeen(full) ? '✓ İzledim' : 'İzledim'; e.target.classList.toggle('on', isSeen(full)); };
