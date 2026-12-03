@@ -142,7 +142,7 @@ async function openAddonMeta(it) {
         ${movieCtx && canStream(movieCtx) ? `<button class="btn srcb" id="mSrc">▶&nbsp; Kaynaklar</button>` : ''}
         <button class="btn sec" id="mList">${inList(full) ? '✓ Listemde' : '+ Listem'}</button>
         <button class="btn sec ${isSeen(full) ? 'on' : ''}" id="mSeen">${isSeen(full) ? '✓ İzledim' : 'İzledim'}</button>
-        ${googleBtn(full.title)}
+        
       </div>
       <div class="mgrid"><div>
           <div class="genres">${(meta.genres || meta.genre || []).map(g => `<span>${esc(typeof trGenre === 'function' ? trGenre(g) : g)}</span>`).join('')}</div>

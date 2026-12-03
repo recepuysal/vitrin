@@ -805,7 +805,7 @@ function hero(items) {
         ${(it.gtxt || it.genres.slice(0, 3).map(g => GENRES[g]).filter(Boolean)).slice(0, 3).map(g => `<span class="dot"></span><span>${esc(g)}</span>`).join('')}</div>
       <p>${esc(it.overview || '')}</p>
       <div class="btns"><button class="btn pri" id="hDet">▶&nbsp; Detay ve fragman</button>
-        <button class="btn sec" id="hList">${inList(it) ? '✓ Listemde' : '+ Listem'}</button>${googleBtn(it.title)}</div>`;
+        <button class="btn sec" id="hList">${inList(it) ? '✓ Listemde' : '+ Listem'}</button></div>`;
     $('#hDet').onclick = () => openDetail(it);
     $('#hList').onclick = e => { toggleList(it); e.target.textContent = inList(it) ? '✓ Listemde' : '+ Listem'; };
     dots.querySelectorAll('b').forEach((b, x) => b.classList.toggle('on', x === j));
@@ -1001,7 +1001,7 @@ async function showPick() {
       <div class="btns"><button class="btn pri" id="pDet">▶&nbsp; Detay ve fragman</button>
         <button class="btn acc" id="pNext">↻ Başka öner</button>
         <button class="btn sec" id="pList">${inList(it) ? '✓ Listemde' : '+ Listem'}</button>
-        <button class="btn sec" id="pSeen">İzledim, geç</button>${googleBtn(it.title)}</div></div></div>
+        <button class="btn sec" id="pSeen">İzledim, geç</button></div></div></div>
     ${alts.length ? `<section class="row" style="margin-top:34px"><h2 style="padding:0">Bunlar da olabilir</h2><div class="scroller" style="padding:8px 0 16px" id="alts">${alts.map((a, i) => cardHTML(a, i)).join('')}</div></section>` : ''}`;
   $('#pDet').onclick = () => openDetail(it);
   $('#pNext').onclick = () => { poolIdx++; showPick(); };
@@ -1021,7 +1021,7 @@ function liteDetail(it) {
     <div class="mbody"><div class="meta"><span>${it.type === 'tv' ? 'Dizi' : 'Film'}</span>${it.date ? `<span class="dot"></span><span>${esc(year(it.date))}</span>` : ''}</div>
       <div class="btns" style="margin-top:18px">
         <button class="btn sec" id="mList">${inList(it) ? '✓ Listemde' : '+ Listem'}</button>
-        <button class="btn sec ${isSeen(it) ? 'on' : ''}" id="mSeen">${isSeen(it) ? '✓ İzledim' : 'İzledim'}</button>${googleBtn(it.title || '')}
+        <button class="btn sec ${isSeen(it) ? 'on' : ''}" id="mSeen">${isSeen(it) ? '✓ İzledim' : 'İzledim'}</button>
       </div><p class="ov" style="opacity:.7">Ayrıntılar ve kaynaklar için TMDB anahtarı gerekiyor (Ayarlar › Veri ve API).</p></div>`;
   $('#mx').onclick = closeDetail;
   $('#mList').onclick = e => { toggleList(it); e.target.textContent = inList(it) ? '✓ Listemde' : '+ Listem'; };
@@ -1068,7 +1068,7 @@ async function openDetail(it) {
         <button class="btn sec ${isSeen(full) ? 'on' : ''}" id="mSeen">${isSeen(full) ? '✓ İzledim' : 'İzledim'}</button>
         <span id="mFreeSlot" style="display:contents"></span>
         
-        ${googleBtn(full.title)}
+        
       </div>
       <div class="mgrid">
         <div>
@@ -1239,7 +1239,6 @@ function onPlayStatus(m) {
   else toast('Ücretsiz video bulunamadı');
 }
 const openIn = url => host ? host.postMessage('browse:' + url) : window.open(url, '_blank');
-const googleBtn = t => `<a class="btn sec" href="https://www.google.com/search?q=${encodeURIComponent(t + ' izle')}" target="_blank" title="Google'da “${esc(t)} izle” ara"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Google'da ara</a>`;
 
 /* ---------- profile / settings ---------- */
 const displayName = () => ME()?.name || 'Misafir';
