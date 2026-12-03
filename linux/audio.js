@@ -135,7 +135,7 @@ module.exports = function audio({ post, osd, log, dataDir }) {
       if (lastVol !== null && key !== lastVol) {
         post('audiovol:' + JSON.stringify(v));
         const n = Math.round(Math.min(100, v.pct) / 10);
-        try { osd((v.muted ? '🔇 Sessiz' : '🔊 Ses  ' + '█'.repeat(n) + '░'.repeat(10 - n) + '  %' + v.pct), 1500); } catch {}
+        try { osd((v.muted ? '🔇 Sessiz' : '🔊 Ses  ' + '█'.repeat(n) + '░'.repeat(10 - n) + '  %' + v.pct), 3000); } catch {}
       }
       lastVol = key;
     } finally { volBusy = false; }

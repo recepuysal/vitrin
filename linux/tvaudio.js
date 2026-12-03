@@ -29,7 +29,7 @@
     vb.querySelector('.i').textContent = v.muted || !v.pct ? '🔇' : v.pct < 40 ? '🔈' : v.pct < 75 ? '🔉' : '🔊';
     vb.querySelector('i').style.width = Math.min(100, v.muted ? 0 : v.pct) + '%';
     vb.querySelector('b').textContent = v.muted ? 'Sessiz' : '%' + v.pct;
-    vb.style.opacity = '1'; clearTimeout(vt); vt = setTimeout(function () { vb.style.opacity = '0'; }, 1600);
+    vb.style.opacity = '1'; clearTimeout(vt); vt = setTimeout(function () { vb.style.opacity = '0'; }, 3000);
   }
   function icon(k) { return k === 'tv' ? '📺' : k === 'bt' ? '🎧' : k === 'jack' ? '🎧' : '🔈'; }
   function html() {
