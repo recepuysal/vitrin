@@ -53,6 +53,12 @@ def give(win):
     # pencere yöneticisinden iste, ayrıca klavye odağını doğrudan ver (oynatıcı kapanınca odak boşta kalıyor, istek yok sayılıyor)
     send(win, ACTIVE, 2, 0); X.XSetInputFocus(d, win, 1, 0); X.XFlush(d)
 
+STATE, ABOVE = A(b"_NET_WM_STATE"), A(b"_NET_WM_STATE_ABOVE")
+def above(win, on):
+    # Vitrin penceresi kenar boşluğu için hep üstte; oynatıcı açıkken üstten indir, kapanınca geri al
+    send(win, STATE, 1 if on else 0, ABOVE, 0, 2)
+player_was = False
+
 OK = ("electron", "vitrin", "mpv", "xfce4-panel", "xfdesktop", "xfce4-notifyd", "wrapper")
 since = {}
 while True:
@@ -62,7 +68,16 @@ while True:
     vitrin = [w for w, k in cls if "electron" in k or "vitrin" in k]
     if not vitrin: continue
     # oynatıcı açıkken hiç karışma (Vitrin öne alınırsa video arkada kalır)
-    if any("mpv" in k for w, k in cls) or os.system("pgrep -x mpv >/dev/null") == 0: since.clear(); continue
+    mpvw = [w for w, k in cls if "mpv" in k]
+    if mpvw:
+        if not player_was:
+            for v in vitrin: above(v, False)
+            time.sleep(0.2); send(mpvw[-1], ACTIVE, 2, 0); player_was = True
+        since.clear(); continue
+    if player_was:
+        for v in vitrin: above(v, True)
+        give(vitrin[0]); player_was = False
+    if os.system("pgrep -x mpv >/dev/null") == 0: since.clear(); continue
     c = wclass(act) if act else ""
     if act and c and not any(k in c for k in OK):
         # yabancı pencere öndeyse 3 sn sonra kapat (biri bilerek açtıysa kısa bir süre görünür)
