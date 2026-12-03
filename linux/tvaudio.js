@@ -14,8 +14,23 @@
     var d = String(e.data);
     if (d.indexOf('audio:') === 0) { try { S = JSON.parse(d.slice(6)); } catch (x) { return; } render(); }
     else if (d.indexOf('audiomsg:') === 0) { try { toast(d.slice(9)); } catch (x) {} }
+    else if (d.indexOf('audiovol:') === 0) { try { vol(JSON.parse(d.slice(9))); } catch (x) {} }
   });
 
+  // ses düzeyi çubuğu (ekranın altında ortada, TV kenarından uzak)
+  var vb = null, vt = 0;
+  function vol(v) {
+    if (!vb) {
+      vb = document.createElement('div'); vb.id = 'tvvol';
+      vb.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:16px;padding:16px 26px;border-radius:18px;background:#0b0b10e6;box-shadow:0 10px 40px #000a;font:700 22px/1 system-ui,sans-serif;color:#fff;transition:opacity .25s;pointer-events:none';
+      vb.innerHTML = '<span class="i" style="font-size:28px"></span><div style="width:320px;height:10px;border-radius:6px;background:#ffffff2e;overflow:hidden"><i style="display:block;height:100%;background:var(--acc,#e8b84a);transition:width .15s"></i></div><b style="min-width:58px;text-align:right"></b>';
+      document.body.appendChild(vb);
+    }
+    vb.querySelector('.i').textContent = v.muted || !v.pct ? '🔇' : v.pct < 40 ? '🔈' : v.pct < 75 ? '🔉' : '🔊';
+    vb.querySelector('i').style.width = Math.min(100, v.muted ? 0 : v.pct) + '%';
+    vb.querySelector('b').textContent = v.muted ? 'Sessiz' : '%' + v.pct;
+    vb.style.opacity = '1'; clearTimeout(vt); vt = setTimeout(function () { vb.style.opacity = '0'; }, 1600);
+  }
   function icon(k) { return k === 'tv' ? '📺' : k === 'bt' ? '🎧' : k === 'jack' ? '🎧' : '🔈'; }
   function html() {
     if (!S) return '<div class="srow"><div class="lab"><span>Yükleniyor…</span></div></div>';

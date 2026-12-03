@@ -8,6 +8,7 @@ xset s off -dpms s noblank 2>/dev/null
 xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-enabled -n -t bool -s false 2>/dev/null
 xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/blank-on-ac -n -t int -s 0 2>/dev/null
 xfconf-query -c xfce4-screensaver -p /saver/enabled -n -t bool -s false 2>/dev/null
+xfconf-query -c xfce4-panel -p /plugins/plugin-8/show-notifications -n -t bool -s false 2>/dev/null   # ses bildirimi TV kenarında kesiliyor; Vitrin kendi çubuğunu gösterir
 
 # arka taraf mpv'yi bu ekranda açsın
 systemctl --user import-environment DISPLAY XAUTHORITY

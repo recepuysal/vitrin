@@ -266,7 +266,7 @@ let player = null;
 // gece modu: sessiz konuşmaları yükseltir, ani yüksek sesleri bastırır (dinamik ses normalleştirme)
 const NIGHT_AF = '@night:lavfi=[dynaudnorm=f=250:g=15:p=0.95:m=8]';
 // ses çıkışı / Bluetooth kulaklık (linux/audio.js)
-const AUDIO = require('./audio')({ post, log, dataDir: DATA, osd: t => { if (player && !player.closed) player.osd(t, 3500); } });
+const AUDIO = require('./audio')({ post, log, dataDir: DATA, osd: (t, ms) => { if (player && !player.closed) player.osd(t, ms || 3500); } });
 AUDIO.onNight = on => { if (player && !player.closed) player.cmd('af', on ? 'add' : 'remove', on ? NIGHT_AF : '@night'); };
 class Player {
   constructor() {

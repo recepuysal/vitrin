@@ -124,6 +124,24 @@ module.exports = function audio({ post, osd, log, dataDir }) {
   }
   setInterval(watch, 3000); watch();
 
+  // ses düzeyi göstergesi: kumandayla ses açılıp kısılınca ortada çubuk (Xfce'nin köşe bildirimi TV kenarında kesiliyordu)
+  let lastVol = null, volBusy = false;
+  async function volPoll() {
+    if (volBusy) return; volBusy = true;
+    try {
+      const m = (await run('wpctl', ['get-volume', '@DEFAULT_AUDIO_SINK@'], 2000)).match(/Volume:s*([d.]+)(.*MUTED)?/);
+      if (!m) return;
+      const v = { pct: Math.round(+m[1] * 100), muted: !!m[2] }, key = v.pct + (v.muted ? 'm' : '');
+      if (lastVol !== null && key !== lastVol) {
+        post('audiovol:' + JSON.stringify(v));
+        const n = Math.round(Math.min(100, v.pct) / 10);
+        try { osd((v.muted ? '🔇 Sessiz' : '🔊 Ses  ' + '█'.repeat(n) + '░'.repeat(10 - n) + '  %' + v.pct), 1500); } catch {}
+      }
+      lastVol = key;
+    } finally { volBusy = false; }
+  }
+  setInterval(volPoll, 400);
+
   function msg(t) { post('audiomsg:' + t); try { osd(t); } catch {} }
   async function state() {
     const { list, def } = await sinks(); const bt = await btDevices();
