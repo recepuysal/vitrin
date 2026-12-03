@@ -49,7 +49,7 @@
       if (e === cur || e.contains(cur) || cur.contains(e)) return;
       var b = center(e);
       // ekranın altına yapışık (sabit) öğeler aşağı basınca 'en alta atlama'ya yol açıyordu: sayfa gezinmesinde yok say
-      if (layer() === document && b.r.top > innerHeight * 0.55 && fixedish(e)) return;
+      if (layer() === document && b.r.top > 120 && fixedish(e) && !fixedish(cur)) return;   // üst menü hariç yüzen düğmeler
       if (dir === 'Right' && b.r.left >= a.r.right - 8) C.push(e);
       else if (dir === 'Left' && b.r.right <= a.r.left + 8) C.push(e);
       else if (dir === 'Down' && b.r.top >= a.r.bottom - 8) C.push(e);
