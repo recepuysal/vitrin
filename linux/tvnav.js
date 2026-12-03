@@ -1,7 +1,7 @@
 // Vitrin TV kutusu: kumanda ile gezinme. Ok tuşları en yakın afişi/düğmeyi seçer, OK (Enter) açar,
 // Geri (Esc) sayfanın kendi kapatma davranışını kullanır. Fare kullanılınca çerçeve gizlenir.
 (function () {
-  var SEL = '.card[data-i], button, a[href], input, select, textarea, [data-v], [tabindex]:not([tabindex="-1"]), .chip, .ep, .season, [onclick]';
+  var SEL = '.card[data-i], .sitem, button, a[href], input, select, textarea, [data-v], [tabindex]:not([tabindex="-1"]), .chip, .ep, .season, [onclick]';
   var cur = null, back = [], last = null, lastLayer = null;
   var st = document.createElement('style');
   st.textContent = '/* seçili öğe: uygulamanın kendi diliyle — beyaz ince halka, hafif büyüme, yumuşak geçiş */.tvf{outline:none!important;position:relative;z-index:5}.card .ph{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s,filter .22s}.card.tvf .ph{transform:scale(1.07);box-shadow:0 0 0 3px rgba(255,255,255,.92),0 14px 36px rgba(0,0,0,.65)!important}.card.tvf .t{color:#fff}body.tvkeys .scroller:has(.tvf) .card:not(.tvf) .ph{filter:brightness(.62)}body.tvkeys :is(button,a,[data-v],.chip,.ep,.season,[onclick],[tabindex]){transition:transform .18s,box-shadow .18s,background .18s,color .18s}.tvf:not(.card){box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 20px rgba(0,0,0,.5)!important;transform:scale(1.05)}.btn.tvf:not(.pri){background:var(--tx,#f4f4f7)!important;color:#111!important}input.tvf,select.tvf,textarea.tvf{transform:none;box-shadow:0 0 0 2px rgba(255,255,255,.9)!important}' +
@@ -20,14 +20,22 @@
   // en üstteki katman: soru kutusu > ayrıntı penceresi > sayfa
   function layer() {
     var a = document.getElementById('ask'); if (a) return a;
-    var m = document.getElementById('modal'); if (m && m.classList.contains('on')) return m;
-    var k = document.getElementById('keyscr'); if (k && k.classList.contains('on')) return k;
-    return document;
+    // en üstteki açık tam ekran katman (kaynaklar listesi, ayrıntı penceresi, ayarlar vb.): z-index en yüksek olan
+    var best = null, bz = -1;
+    document.querySelectorAll('body > *, #view > *').forEach(function (e) {
+      if (e.id === 'view' || e.id === 'top') return;
+      var cs = getComputedStyle(e);
+      if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return;
+      var r = e.getBoundingClientRect(); if (r.width < innerWidth * 0.5 || r.height < innerHeight * 0.5) return;
+      if (!e.querySelector(SEL)) return;
+      var z = parseInt(cs.zIndex, 10) || 0; if (z >= bz) { bz = z; best = e; }
+    });
+    return best || document;
   }
   function cands() {
     var L = layer(), out = [];
     L.querySelectorAll(SEL).forEach(function (e) {
-      if (e.closest('.card[data-i]') && !e.matches('.card[data-i]')) return;   // kartın içindeki parçalar değil, kartın kendisi
+      if (e.closest('.card[data-i], .sitem') && !e.matches('.card[data-i], .sitem')) return;   // kartın içindeki parçalar değil, kartın kendisi
       if (e.matches('.arrow')) return;                                         // satır okları gereksiz: kartlar arasında zaten kayıyoruz
       if (visible(e)) out.push(e);
     });
@@ -43,7 +51,7 @@
       if (bx && bdd < 250) { cur = bx; }
     }
     if (!cur || !cur.isConnected || L.indexOf(cur) < 0) {
-      var pri = L.filter(function (e) { return e.matches('.btn.pri, .pri'); })[0] || L.filter(function (e) { return e.matches('.btn, .src, .ep') && !e.matches('.mclose'); })[0]; if (pri && layer() !== document) return pri;
+      var pri = L.filter(function (e) { return e.matches('.sitem'); })[0] || L.filter(function (e) { return e.matches('.btn.pri, .pri'); })[0] || L.filter(function (e) { return e.matches('.btn, .src, .ep') && !e.matches('.mclose'); })[0]; if (pri && layer() !== document) return pri;
       // ekranın sol üstüne en yakın kart (yoksa herhangi bir öğe)
       var best = null, bd = 1e9;
       L.forEach(function (e) { var c = center(e), r = c.r; if (r.bottom < 0 || r.top > innerHeight) return;
