@@ -195,7 +195,7 @@ function playerEl() {
   P.querySelector('.pl-back').onclick = closePlayer;
   P.querySelector('.pl-exit').onclick = closePlayer;
   P.querySelector('.pl-resume').onclick = resumePlayer;
-  P.querySelector('.pl-fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : P.requestFullscreen().catch(() => {});
+  P.querySelector('.pl-fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : plFull(P, true);
   P.addEventListener('mousemove', plWake); P.addEventListener('click', plWake);
   // Esc pressed inside the browser's fullscreen: the browser leaves fullscreen first → treat it as the first Esc
   document.addEventListener('fullscreenchange', () => {
@@ -236,7 +236,7 @@ function resumePlayer() {
   P.classList.remove('paused');
   const v = P.querySelector('video'); if (v) v.play().catch(() => {});
   ytCmd('playVideo');
-  P.requestFullscreen().catch(() => {});
+  plFull(P);
   plWake();
 }
 const playerOpen = () => document.getElementById('player')?.classList.contains('on');
@@ -261,7 +261,7 @@ async function openPlayer(src, title, sub, key, track) {
   P.querySelector('.pl-t span').textContent = (sub ? sub + ' · ' : '') + src.label;
   P._key = key;
   P.classList.add('on'); P.classList.remove('idle', 'paused');
-  P.requestFullscreen().catch(() => {});
+  plFull(P);
   q.style.display = s.style.display = 'none';
   const xb = P.querySelector('.pl-ext'); if (xb) xb.style.display = 'none';
   P.querySelectorAll('.pl-mini').forEach(b => b.remove());
@@ -500,4 +500,12 @@ async function loadOffers(it, d, slot, showButtons) {
   });
   // "Netflix'te izle" / "Prime Video'da izle" düğmeleri kaldırıldı (kullanıcı isteği); platformlar yalnızca "Nerede izlenir"de logo olarak
   return;
+}
+
+// tam ekran: iPhone Safari'de öğe tam ekranı yok, yalnızca videonun kendi tam ekranı var (dokunuşla)
+function plFull(P, tap) {
+  if (P.requestFullscreen) return P.requestFullscreen().catch(() => {});
+  if (P.webkitRequestFullscreen) { try { P.webkitRequestFullscreen(); } catch {} return; }
+  const v = tap && P.querySelector('video');
+  if (v && v.webkitEnterFullscreen) try { v.webkitEnterFullscreen(); } catch {}
 }
