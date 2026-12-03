@@ -235,29 +235,14 @@ async function startPlay(d) {
   else if (d.fallback) { post('playstatus:fallback'); openUrl(d.fallback); }
   else post('playstatus:none');
 }
-// dış site: ayrı bir Chromium penceresi (TV'de Esc/Geri ile kapanmaz; Alt+F4)
+// dış site: Vitrin uygulamasının (linux/app) kendi tam ekran penceresinde açılır; Ana sayfa tuşu kapatır
 function openUrl(url) {
   let u; try { u = new URL(url); } catch { return; }
   if (!/^https?:$/.test(u.protocol)) return;
-  const br = which('chromium') || which('chromium-browser') || which('google-chrome');
-  if (!br) { const p = spawn('xdg-open', [u.href], { detached: true, stdio: 'ignore' }); p.on('error', e => log('aç', e.message)); p.unref(); return; }
-  // TV'de pencerenin ✕'ine ulaşılamaz: ayrı profilde aç, kumandanın Ana sayfa tuşu kapatıp Vitrin'e döndürsün
-  closeWeb();
-  const prof = path.join(os.homedir(), 'snap', 'chromium', 'common', 'vitrin-web');
-  const p = webWin = spawn(br, ['--app=' + u.href, '--start-maximized', '--user-data-dir=' + prof, '--no-first-run', '--password-store=basic'], { detached: true, stdio: 'ignore' });
-  p.on('error', e => { log('aç', e.message); webWin = null; });
-  p.on('exit', () => { if (webWin === p) webWin = null; if (grab) { try { grab.kill(); } catch {} grab = null; } });
-  if (process.env.DISPLAY) {
-    const g = grab = spawn('python3', [path.join(__dirname, 'homegrab.py')], { stdio: ['ignore', 'pipe', 'ignore'] });
-    g.stdout.on('data', d => { if (/home/.test(String(d))) { log('kumanda: Ana sayfa → pencere kapatıldı'); closeWeb(); } });
-    g.on('exit', () => { if (grab === g) grab = null; });
-    g.on('error', () => { grab = null; });
-  }
-}
-let webWin = null, grab = null;
-function closeWeb() {
-  if (webWin) { try { process.kill(-webWin.pid, 'SIGTERM'); } catch { try { webWin.kill(); } catch {} } webWin = null; }
-  if (grab) { try { grab.kill(); } catch {} grab = null; }
+  const fallback = () => { const p = spawn("xdg-open", [u.href], { detached: true, stdio: "ignore" }); p.on("error", e => log("aç", e.message)); p.unref(); };
+  const req = http.get("http://127.0.0.1:8791/open?u=" + encodeURIComponent(u.href), r => { r.resume(); if (r.statusCode !== 204) fallback(); });
+  req.on("error", fallback);
+  req.setTimeout(3000, () => req.destroy());
 }
 
 // ---------------- mpv oynatıcı (ayrı pencere, JSON IPC) ----------------

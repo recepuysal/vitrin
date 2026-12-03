@@ -1,12 +1,12 @@
 // Vitrin TV kutusu: kumanda ile gezinme. Ok tuşları en yakın afişi/düğmeyi seçer, OK (Enter) açar,
 // Geri (Esc) sayfanın kendi kapatma davranışını kullanır. Fare kullanılınca çerçeve gizlenir.
 (function () {
-  var SEL = '.card[data-i], .sitem, button, a[href], input, select, textarea, [data-v], [tabindex]:not([tabindex="-1"]), .chip, .ep, .season, [onclick]';
+  var SEL = '.card[data-i], .sitem, .switch, button, a[href], input, select, textarea, [data-v], [tabindex]:not([tabindex="-1"]), .chip, .ep, .season, [onclick]';
   var cur = null, back = [], last = null, lastLayer = null;
   var st = document.createElement('style');
   st.textContent = '/* seçili öğe: uygulamanın kendi diliyle — beyaz ince halka, hafif büyüme, yumuşak geçiş */.tvf{outline:none!important;position:relative;z-index:5}.card .ph{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s,filter .22s}.card.tvf .ph{transform:scale(1.07);box-shadow:0 0 0 3px rgba(255,255,255,.92),0 14px 36px rgba(0,0,0,.65)!important}.card.tvf .t{color:#fff}body.tvkeys .scroller:has(.tvf) .card:not(.tvf) .ph{filter:brightness(.62)}body.tvkeys :is(button,a,[data-v],.chip,.ep,.season,[onclick],[tabindex]){transition:transform .18s,box-shadow .18s,background .18s,color .18s}.tvf:not(.card){box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 20px rgba(0,0,0,.5)!important;transform:scale(1.05)}.btn.tvf:not(.pri){background:var(--tx,#f4f4f7)!important;color:#111!important}input.tvf,select.tvf,textarea.tvf{transform:none;box-shadow:0 0 0 2px rgba(255,255,255,.9)!important}' +
     '.bd,.bd *{animation:none!important}' +   // TV kutusu: büyük afişin sürekli yakınlaşması işlemciyi ısıtır, kapalı
-    'body.tvkeys{cursor:none}body.tvkeys .card:hover .ph{transform:none}';
+    'select.tvf{box-shadow:0 0 0 2px #fff!important}.switch.tvf i{box-shadow:0 0 0 2px #fff}body.tvkeys{cursor:none}body.tvkeys .card:hover .ph{transform:none}';
   document.head.appendChild(st);
 
   function visible(e) {
@@ -36,7 +36,7 @@
     var L = layer(), out = [];
     L.querySelectorAll(SEL).forEach(function (e) {
       if (e.closest('.card[data-i], .sitem') && !e.matches('.card[data-i], .sitem')) return;   // kartın içindeki parçalar değil, kartın kendisi
-      if (e.matches('.arrow')) return;                                         // satır okları gereksiz: kartlar arasında zaten kayıyoruz
+      if (e.matches('.arrow') || e.closest('.switch') && !e.matches('.switch')) return;   // açma/kapama: görünmez kutucuk değil, düğmenin kendisi                                         // satır okları gereksiz: kartlar arasında zaten kayıyoruz
       if (visible(e)) out.push(e);
     });
     return out;
@@ -63,7 +63,7 @@
       if (e === cur || e.contains(cur) || cur.contains(e)) return;
       var b = center(e);
       // ekranın altına yapışık (sabit) öğeler aşağı basınca 'en alta atlama'ya yol açıyordu: sayfa gezinmesinde yok say
-      if (layer() === document && b.r.top > 120 && fixedish(e) && !fixedish(cur)) return;   // üst menü hariç yüzen düğmeler
+      if (layer() === document && b.r.top > 120 && fixedish(e) === "fixed" && !fixedish(cur)) return;   // üst menü hariç yüzen düğmeler
       if (dir === 'Right' && b.r.left >= a.r.right - 8) C.push(e);
       else if (dir === 'Left' && b.r.right <= a.r.left + 8) C.push(e);
       else if (dir === 'Down' && b.r.top >= a.r.bottom - 8) C.push(e);
@@ -71,6 +71,7 @@
     });
     // üst menü (sabit) ancak sayfanın en başındayken ya da başka yer kalmadıysa seçilsin; ortada yukarı basınca menüye fırlamasın
     if (layer() === document) { var nt = C.filter(function (e) { return !e.closest('#top'); }); if (nt.length && scrollY > 60) C = nt; }
+    var all = C.slice();
     if (!C.length) return null;
     var vert = dir === 'Up' || dir === 'Down';
     if (vert) {
@@ -84,6 +85,8 @@
     } else {
       // sağ/sol: yalnızca aynı satır (dikeyde örtüşenler); yoksa yerinde kal
       C = C.filter(function (e) { var r = e.getBoundingClientRect(); return r.bottom > a.r.top + a.r.height * 0.3 && r.top < a.r.bottom - a.r.height * 0.3; });
+      // aynı satırda yoksa yalnızca yan sütuna geç (ayarlardaki sol menü ↔ içerik); kart satırlarında atlama olmasın
+      if (!C.length) C = all.filter(function (e) { return !!fixedish(e) !== !!fixedish(cur); });
       if (!C.length) return null;
     }
     var best2 = null, bs = 1e9;
@@ -94,7 +97,7 @@
     });
     return best2;
   }
-  function fixedish(e) { for (var x = e; x && x !== document.body; x = x.parentElement) { var p = getComputedStyle(x).position; if (p === 'fixed' || p === 'sticky') return true; } return false; }
+  function fixedish(e) { for (var x = e; x && x !== document.body; x = x.parentElement) { var p = getComputedStyle(x).position; if (p === 'fixed' || p === 'sticky') return p; } return ''; }
   function setCur(e) {
     if (cur) cur.classList.remove('tvf');
     cur = e; if (!e) return;
@@ -121,6 +124,12 @@
     var max = el.scrollHeight - el.clientHeight;
     return dir > 0 ? before < max - 2 : before > 2;
   }
+  function stepSelect(e, d) {
+    var n = e.options.length; if (!n) return;
+    e.selectedIndex = (e.selectedIndex + d + n) % n;
+    e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true }));
+    if (typeof toast === 'function') try { toast(e.options[e.selectedIndex].text); } catch (x) {}
+  }
   function playing() { try { return typeof playerOpen === 'function' && playerOpen(); } catch (x) { return false; } }
 
   addEventListener('keydown', function (ev) {
@@ -131,7 +140,8 @@
     var typing = act && (act.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(act.type) || act.tagName === 'TEXTAREA');
     if (k === 'Up' || k === 'Down' || k === 'Left' || k === 'Right') {
       if (typing && (k === 'Left' || k === 'Right')) return;
-      if (act && act.tagName === 'SELECT') return;
+      // açılır liste: sağ/sol seçeneği değiştirir, yukarı/aşağı başka öğeye geçer (liste oklara kapılmasın)
+      if (cur && cur.tagName === 'SELECT' && (k === 'Left' || k === 'Right')) { ev.preventDefault(); ev.stopPropagation(); stepSelect(cur, k === 'Right' ? 1 : -1); return; }
       ev.preventDefault(); ev.stopPropagation();
       document.body.classList.add('tvkeys');
       if (typing) act.blur();
@@ -144,8 +154,9 @@
       if (n) setCur(n);
       return;
     }
-    if (k === 'Enter' && cur && cur.isConnected && !typing && !(act && act.tagName === 'SELECT')) {
+    if (k === 'Enter' && cur && cur.isConnected && !typing) {
       ev.preventDefault(); ev.stopPropagation();
+      if (cur.tagName === 'SELECT') { stepSelect(cur, 1); return; }
       if (cur.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea')) { cur.focus(); return; }
       back.push(cur);
       cur.click();

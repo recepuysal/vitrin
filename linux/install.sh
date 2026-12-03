@@ -36,6 +36,10 @@ systemctl --user enable vitrin.service >/dev/null 2>&1
 systemctl --user restart vitrin.service
 loginctl enable-linger "$USER" 2>/dev/null || true
 
+# Vitrin uygulaması (Electron): depo dışında, güncellemelerde silinmez
+EL="$HOME/vitrin-electron/node_modules/electron/dist/electron"
+if [ ! -x "$EL" ]; then echo "Vitrin uygulaması (Electron) indiriliyor…"; mkdir -p ~/vitrin-electron; (cd ~/vitrin-electron && npm i electron --no-audit --no-fund >/dev/null); fi
+
 # oturum açılınca tam ekran Vitrin
 mkdir -p ~/.config/autostart
 cat > ~/.config/autostart/vitrin-tv.desktop <<EOF
@@ -55,6 +59,18 @@ autologin-user=$USER
 autologin-user-timeout=0
 autologin-session=xfce
 EOF
+  # Ubuntu 24.04+: uygulamanın güvenlik kafesine (sandbox) izin
+  if [ -d /etc/apparmor.d ]; then
+    sudo tee /etc/apparmor.d/vitrin-electron >/dev/null <<EOF
+abi <abi/4.0>,
+include <tunables/global>
+profile vitrin-electron $EL flags=(unconfined) {
+  userns,
+  include if exists <local/vitrin-electron>
+}
+EOF
+    sudo apparmor_parser -r /etc/apparmor.d/vitrin-electron || true
+  fi
   sudo groupadd -f autologin && sudo gpasswd -a "$USER" autologin >/dev/null
 fi
 echo "Tamam. Vitrin: http://127.0.0.1:8790"

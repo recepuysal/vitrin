@@ -1,0 +1,10 @@
+{
+  "name": "vitrin-tv",
+  "productName": "Vitrin",
+  "version": "1.0.0",
+  "description": "Vitrin TV kutusu uygulaması (Linux)",
+  "main": "main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": { "start": "electron ." }
+}
