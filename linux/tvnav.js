@@ -74,6 +74,8 @@
       var b = center(e);
       // ekranın altına yapışık (sabit) öğeler aşağı basınca 'en alta atlama'ya yol açıyordu: sayfa gezinmesinde yok say
       if (layer() === document && b.r.top > 120 && fixedish(e) === "fixed" && !fixedish(cur)) return;   // üst menü hariç yüzen düğmeler
+      // üst menü hiçbir zaman "aşağıda" değildir (seçili öğe kaydırılıp ekranın üstüne çıkınca menüye atlıyordu: İstatistikler)
+      if (dir === 'Down' && e.closest('#top') && !cur.closest('#top')) return;
       if (dir === 'Right' && b.r.left >= a.r.right - 8) C.push(e);
       else if (dir === 'Left' && b.r.right <= a.r.left + 8) C.push(e);
       else if (dir === 'Down' && b.r.top >= a.r.bottom - 8) C.push(e);
