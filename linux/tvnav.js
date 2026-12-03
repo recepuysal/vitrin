@@ -44,19 +44,41 @@
         var d = Math.max(0, r.top) * 2 + Math.max(0, r.left) + (e.matches('.card') ? 0 : 400); if (d < bd) { bd = d; best = e; } });
       return best || L[0];
     }
-    var a = center(cur), best2 = null, bs = 1e9;
+    var a = center(cur), C = [];
     L.forEach(function (e) {
-      if (e === cur) return;
-      var b = center(e), dx = b.x - a.x, dy = b.y - a.y, main, side;
-      if (dir === 'Right') { if (b.r.left < a.r.right - 8) return; main = dx; side = Math.abs(dy); }
-      else if (dir === 'Left') { if (b.r.right > a.r.left + 8) return; main = -dx; side = Math.abs(dy); }
-      else if (dir === 'Down') { if (b.r.top < a.r.bottom - 8) return; main = dy; side = Math.abs(dx); }
-      else { if (b.r.bottom > a.r.top + 8) return; main = -dy; side = Math.abs(dx); }
-      var s = main + side * (dir === 'Up' || dir === 'Down' ? 0.6 : 3);
-      if (s < bs) { bs = s; best2 = e; }
+      if (e === cur || e.contains(cur) || cur.contains(e)) return;
+      var b = center(e);
+      // ekranın altına yapışık (sabit) öğeler aşağı basınca 'en alta atlama'ya yol açıyordu: sayfa gezinmesinde yok say
+      if (layer() === document && b.r.top > innerHeight * 0.55 && fixedish(e)) return;
+      if (dir === 'Right' && b.r.left >= a.r.right - 8) C.push(e);
+      else if (dir === 'Left' && b.r.right <= a.r.left + 8) C.push(e);
+      else if (dir === 'Down' && b.r.top >= a.r.bottom - 8) C.push(e);
+      else if (dir === 'Up' && b.r.bottom <= a.r.top + 8) C.push(e);
+    });
+    if (!C.length) return null;
+    var vert = dir === 'Up' || dir === 'Down';
+    if (vert) {
+      // en yakın sıra: yalnızca bir sonraki satırdakiler arasından seç (birkaç sıra atlamasın)
+      var gap = function (e) { var r = e.getBoundingClientRect(); return dir === 'Down' ? r.top - a.r.bottom : a.r.top - r.bottom; };
+      var g0 = Math.min.apply(null, C.map(gap));
+      C = C.filter(function (e) { return gap(e) <= g0 + 40; });
+      // o satırda ekranda görünenleri tercih et
+      var vis = C.filter(function (e) { var r = e.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; });
+      if (vis.length) C = vis;
+    } else {
+      // sağ/sol: yalnızca aynı satır (dikeyde örtüşenler); yoksa yerinde kal
+      C = C.filter(function (e) { var r = e.getBoundingClientRect(); return r.bottom > a.r.top + a.r.height * 0.3 && r.top < a.r.bottom - a.r.height * 0.3; });
+      if (!C.length) return null;
+    }
+    var best2 = null, bs = 1e9;
+    C.forEach(function (e) {
+      var b = center(e), main = vert ? Math.abs(b.y - a.y) : Math.abs(b.x - a.x), side = vert ? Math.abs(b.x - a.x) : Math.abs(b.y - a.y);
+      var sc = vert ? side + main * 0.2 : main + side * 3;
+      if (sc < bs) { bs = sc; best2 = e; }
     });
     return best2;
   }
+  function fixedish(e) { for (var x = e; x && x !== document.body; x = x.parentElement) { var p = getComputedStyle(x).position; if (p === 'fixed' || p === 'sticky') return true; } return false; }
   function setCur(e) {
     if (cur) cur.classList.remove('tvf');
     cur = e; if (!e) return;
@@ -80,7 +102,7 @@
       ev.preventDefault(); ev.stopPropagation();
       document.body.classList.add('tvkeys');
       if (typing) act.blur();
-      var n = pick(k); if (n) setCur(n);
+      var n = pick(k); if (n) setCur(n); else if (k === 'Down' || k === 'Up') scrollBy({ top: (k === 'Down' ? 1 : -1) * innerHeight * 0.5, behavior: 'smooth' });
       return;
     }
     if (k === 'Enter' && cur && cur.isConnected && !typing && !(act && act.tagName === 'SELECT')) {
