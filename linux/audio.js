@@ -133,7 +133,23 @@ module.exports = function audio({ post, osd, log, dataDir }) {
     post('audio:' + JSON.stringify(s)); return s;
   }
 
+  // kumandadaki kulaklık tuşu (Prime Video): kayıtlı kulaklığı bağlar; bağlıysa ayırır, ses TV'ye döner
+  async function toggle() {
+    const bt = await btDevices(), on = bt.find(x => x.connected);
+    if (on) { msg('🎧 ' + on.name + " ayrılıyor, ses TV'ye dönüyor"); await btCmd('disconnect', on.mac); return; }
+    if (!bt.length) { msg('Kayıtlı kulaklık yok. Ayarlar › Ses › Bluetooth kulaklık ekle'); return; }
+    const hp = bt[0]; msg('🎧 ' + hp.name + ' bağlanıyor… Kulaklık kutusundan çıkmış olmalı');
+    await btCmd('connect', hp.mac);
+    for (let i = 0; i < 10; i++) {   // ses çıkışı birkaç saniyede oluşur
+      const { list, def } = await sinks(), s = list.find(x => x.mac === hp.mac);
+      if (s) { if (def !== s.name) await setSink(s.name, true); msg('🎧 ' + hp.name + ' bağlandı, ses kulaklıkta'); return state(); }
+      await new Promise(r => setTimeout(r, 800));
+    }
+    msg('Kulaklık bağlanamadı. Kutusundan çıkarıp tuşa yeniden bas.');
+  }
+
   return {
+    toggle,
     night: () => conf.night,
     async handle(m) {
       const [, op, ...rest] = m.split(':'); const arg = rest.join(':');

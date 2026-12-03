@@ -562,6 +562,10 @@ const OWN = new Set([`http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`]);
 const srv = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/_linux/kulaklik') {   // kumandadaki kulaklık tuşu (focusguard.py); yalnızca bu makineden, POST
+      if (req.method !== 'POST' || req.headers['sec-fetch-site'] || req.headers.origin) { res.writeHead(403); return res.end(); }
+      AUDIO.toggle().catch(e => log('ses', 'kulaklık tuşu: ' + e.message)); res.writeHead(204); return res.end();
+    }
     if (u.pathname === '/_linux/relay') {
       const site = req.headers['sec-fetch-site']; if (site && site !== 'same-origin') { res.writeHead(403); return res.end(); }
       return relay(req, res, u.searchParams.get('u') || '');

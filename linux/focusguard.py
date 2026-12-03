@@ -59,10 +59,29 @@ def above(win, on):
     send(win, STATE, 1 if on else 0, ABOVE, 0, 2)
 player_was = False
 
+# kumandadaki Prime Video tuşu (udev ile XF86Launch1'e çevrildi) → kulaklığı bağla / ayır
+import urllib.request
+X.XStringToKeysym.restype = ctypes.c_ulong; X.XStringToKeysym.argtypes = [ctypes.c_char_p]
+X.XKeysymToKeycode.restype = ctypes.c_ubyte; X.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+X.XGrabKey.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_uint, ctypes.c_ulong, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+X.XPending.argtypes = [ctypes.c_void_p]; X.XNextEvent.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+HPKEY = X.XKeysymToKeycode(d, X.XStringToKeysym(b"XF86Launch1"))
+if HPKEY: X.XGrabKey(d, HPKEY, 1 << 15, root, 0, 1, 1); X.XFlush(d)
+evbuf = ctypes.create_string_buffer(256)
+def keys():
+    while X.XPending(d):
+        X.XNextEvent(d, evbuf)
+        if ctypes.c_int.from_buffer(evbuf).value == 2:   # KeyPress
+            try: urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8790/_linux/kulaklik", method="POST"), timeout=3)
+            except Exception as e: print("kulaklık tuşu:", e, flush=True)
+
 OK = ("electron", "vitrin", "mpv", "xfce4-panel", "xfdesktop", "xfce4-notifyd", "wrapper")
 since = {}
+tick = 0
 while True:
-    time.sleep(1)
+    time.sleep(0.2); keys()
+    tick += 1
+    if tick % 5: continue
     act = windows(ACTIVE); act = act[0] if act else 0
     cls = [(w, wclass(w)) for w in windows(CLIENTS)]
     vitrin = [w for w, k in cls if "electron" in k or "vitrin" in k]
