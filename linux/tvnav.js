@@ -96,7 +96,7 @@
       // sağ/sol: yalnızca aynı satır (dikeyde örtüşenler); yoksa yerinde kal
       C = C.filter(function (e) { var r = e.getBoundingClientRect(); return r.bottom > a.r.top + a.r.height * 0.3 && r.top < a.r.bottom - a.r.height * 0.3; });
       // aynı satırda yoksa yalnızca yan sütuna geç (ayarlardaki sol menü ↔ içerik); kart satırlarında atlama olmasın
-      if (!C.length) C = all.filter(function (e) { return !!fixedish(e) !== !!fixedish(cur); });
+      if (!C.length) C = all.filter(function (e) { var f = fixedish(e), g = fixedish(cur); return f !== g && (f === 'sticky' || g === 'sticky'); });
       if (!C.length) return null;
     }
     var best2 = null, bs = 1e9;
