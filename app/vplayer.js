@@ -97,7 +97,7 @@ function wstats() {
 }
 // bütün cihazların istatistiği (Vitrin hesabıyla eşitlenen; her cihaz kendi payını yükler, burada toplanır)
 function wstatsAll() {
-  const own = wstats(), others = Object.values(store.get(wstatsOther, {})).filter(o => o && o.days);
+  const own = wstats(), others = Object.values(store.get('wstatsOther', {})).filter(o => o && o.days);
   if (!others.length) return own;
   const A = { days: {}, items: {}, genres: {}, hours: Array(24).fill(0) };
   const addM = (t, s) => { for (const k in s || {}) t[k] = (t[k] || 0) + s[k]; };
