@@ -70,6 +70,8 @@
   function playing() { try { return typeof playerOpen === 'function' && playerOpen(); } catch (x) { return false; } }
 
   addEventListener('keydown', function (ev) {
+    // kumandanın Geri tuşu (BrowserBack) sayfayı geçmişte geri götürmesin: Esc gibi davransın
+    if (ev.key === 'BrowserBack' && ev.isTrusted) { ev.preventDefault(); ev.stopPropagation(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
     if (playing()) return;                                   // oynatıcı kendi tuşlarını kullanır
     var k = ev.key.replace('Arrow', ''), act = document.activeElement;
     var typing = act && (act.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(act.type) || act.tagName === 'TEXTAREA');
@@ -88,6 +90,15 @@
       back.push(cur);
       cur.click();
       setTimeout(function () { if (!cur || !cur.isConnected || cands().indexOf(cur) < 0) { cur && cur.classList.remove('tvf'); cur = null; } }, 400);
+      return;
+    }
+    if ((k === 'Home' || k === 'BrowserHome') && !typing) {
+      // kumandanın Ana sayfa tuşu: açık pencereleri kapat, ana sayfaya dön
+      ev.preventDefault(); ev.stopPropagation();
+      for (var i = 0; i < 4 && layer() !== document; i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      try { if (typeof go === 'function') go('home'); } catch (x) {}
+      scrollTo({ top: 0, behavior: 'smooth' });
+      if (cur) cur.classList.remove('tvf'); cur = null; back = [];
       return;
     }
     if (k === 'Escape' || k === 'Backspace' && !typing) {
