@@ -470,7 +470,7 @@ function updBanner() {
 /* ================= ayarlar: Hesaplar ve Cihazlar ================= */
 function extrasSettingsHTML() {
   const t = traktGet();
-  return `<section class="sblock" id="s-acc"><h2>Hesaplar</h2>
+  return `<section class="sblock" id="s-acc"><h2>Hesaplar</h2>${cloudSettingsHTML()}
       <div class="srow"><div class="lab"><b>Stremio hesabından eklentileri al</b><span>Stremio'da kurulu eklentilerinin hepsi tek seferde gelir. Şifren yalnızca bu giriş için kullanılır, kaydedilmez.</span></div><button class="btn sec sm" id="stOpen">Giriş yap</button></div>
       <div class="pwbox" id="stBox"><input id="stMail" type="email" placeholder="Stremio e-postası" autocomplete="off"><input id="stPw" type="password" placeholder="Şifre"><button class="btn pri sm" id="stGo">Eklentileri al</button></div>
       <div class="srow"><div class="lab"><b>Trakt</b><span id="tkInfo">${t.token ? 'Bağlı. İzlediğin film ve bölümler Trakt\'a işleniyor (%80 üstü "izlendi" sayılır).' : 'İzleme geçmişini Trakt\'la eşitle. trakt.tv/oauth/applications adresinde bir uygulama oluştur (Redirect URI: urn:ietf:wg:oauth:2.0:oob), Client ID ve Secret\'ı buraya yapıştır.'}</span></div>
@@ -490,7 +490,7 @@ function aboutUpdateHTML() {
         <div class="srow"><div class="lab"><b>Güncellemeleri kendiliğinden indir</b><span>Yeni sürüm çıkınca arka planda iner, Vitrin'i kapattığında kurulur. Seni bölmez.</span></div><label class="switch"><input type="checkbox" id="upAuto" ${SET.autoUpd !== false ? 'checked' : ''} ${host ? '' : 'disabled'}><i></i></label></div>`;
 }
 function extrasSettingsBind(V) {
-  onRemote(REMOTE); renderSyncInfo(); renderUpd();
+  onRemote(REMOTE); renderSyncInfo(); renderUpd(); cloudSettingsBind();
   $('#stOpen').onclick = () => $('#stBox').classList.toggle('on');
   $('#stGo').onclick = async e => {
     const b = e.target, mail = $('#stMail').value.trim(), pw = $('#stPw').value;
