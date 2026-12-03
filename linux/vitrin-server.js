@@ -245,6 +245,15 @@ function openUrl(url) {
   req.setTimeout(3000, () => req.destroy());
 }
 
+// TV kenarları kesiyorsa (overscan, ~/.config/vitrin-tv-kenar yüzde): video, altyazı ve yazılar o payın içinde kalsın
+function edgeArgs() {
+  let p = 0; try { p = parseFloat(fs.readFileSync(path.join(os.homedir(), '.config', 'vitrin-tv-kenar'), 'utf8')) || 0; } catch {}
+  if (p <= 0) return [];
+  const r = Math.min(0.1, p / 100);
+  return ['--video-margin-ratio-left=' + r, '--video-margin-ratio-right=' + r, '--video-margin-ratio-top=' + r, '--video-margin-ratio-bottom=' + r,
+    '--osd-margin-x=' + Math.round(1280 * r + 25), '--osd-margin-y=' + Math.round(720 * r + 22)];
+}
+
 // ---------------- mpv oynatıcı (ayrı pencere, JSON IPC) ----------------
 // Windows'taki gömülü libmpv'nin karşılığı. Aynı mpv/ klasörü (input.conf, vitrin.lua, vitrin_osc.lua) kullanılır.
 let player = null;
@@ -256,7 +265,7 @@ class Player {
     try { fs.unlinkSync(this.sock); } catch {}
     const args = ['--idle=yes', '--force-window=immediate', '--fullscreen', '--keep-open=yes', '--osc=no', '--terminal=no',
       '--config-dir=' + path.join(ROOT, 'mpv'), '--input-ipc-server=' + this.sock, '--user-agent=' + UA, '--title=Vitrin — oynatıcı',
-      '--hwdec=vaapi,auto-safe', '--vo=gpu', '--cursor-autohide=2500', '--sub-font=Noto Sans', '--osd-font=Noto Sans', '--background-color=#000000'];
+      '--hwdec=vaapi,auto-safe', '--vo=gpu', ...edgeArgs(), '--cursor-autohide=2500', '--sub-font=Noto Sans', '--osd-font=Noto Sans', '--background-color=#000000'];
     this.proc = spawn('mpv', args, { stdio: 'ignore' });
     this.proc.on('error', e => { log('mpv başlatılamadı', e.message); post('mpverr:init'); this.finish(); });
     this.proc.on('exit', code => { log('mpv kapandı', code); this.finish(); });

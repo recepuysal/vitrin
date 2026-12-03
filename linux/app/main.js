@@ -2,7 +2,7 @@
 // Arayüz app/ klasöründen, arka taraf linux/vitrin-server.js'ten (127.0.0.1:8790) gelir.
 // Dış sayfalar (fragman, web kaynakları) uygulamanın kendi tam ekran penceresinde açılır; kumandanın
 // Ana sayfa tuşu kapatır, Geri tuşu geri gider (başa gelince kapatır).
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, screen } = require('electron');
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 
 const HOME = 'http://127.0.0.1:8790/';
@@ -10,6 +10,15 @@ const CONF = path.join(os.homedir(), '.config');
 const DATA = path.join(os.homedir(), '.local', 'share', 'vitrin');
 const readText = f => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return ''; } };
 const SCALE = String(parseFloat(readText(path.join(CONF, 'vitrin-tv-scale'))) || 1.5);
+// TV kenarları kesiyorsa (overscan): ~/.config/vitrin-tv-kenar içindeki yüzde kadar pay bırak (0 = tam ekran)
+const EDGE = Math.min(10, Math.max(0, parseFloat(readText(path.join(CONF, 'vitrin-tv-kenar'))) || 0));
+function fitWindow(w) {
+  if (!EDGE) { w.setFullScreen(true); return; }
+  const b = screen.getPrimaryDisplay().bounds, mx = Math.round(b.width * EDGE / 100), my = Math.round(b.height * EDGE / 100);
+  w.setFullScreen(false);
+  w.setBounds({ x: b.x + mx, y: b.y + my, width: b.width - 2 * mx, height: b.height - 2 * my });
+  w.setAlwaysOnTop(true, 'screen-saver');   // kenar payındaki masaüstü paneli üstüne çıkmasın
+}
 const log = m => { try { fs.appendFileSync(path.join(DATA, 'vitrin.log'), new Date().toLocaleString('sv-SE') + ' uygulama: ' + m + '\n'); } catch {} };
 
 app.setName('Vitrin');
@@ -30,7 +39,7 @@ let main = null, web = null;
 
 function createMain() {
   main = new BrowserWindow({
-    fullscreen: true, kiosk: true, frame: false, show: false, backgroundColor: '#0b0b10', title: 'Vitrin',
+    fullscreen: !EDGE, frame: false, show: false, backgroundColor: '#0b0b10', title: 'Vitrin',
     webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false },
   });
   main.setMenu(null);
@@ -46,7 +55,8 @@ function createMain() {
     // tarayıcı kısayolları kapalı (yeniden yükle hariç: F5)
     if (i.type === 'keyDown' && i.control && /^[wnt]$/i.test(i.key)) e.preventDefault();
   });
-  main.once('ready-to-show', () => { main.show(); main.focus(); });
+  main.once('ready-to-show', () => { fitWindow(main); main.show(); main.focus(); });
+  screen.on('display-metrics-changed', () => { if (main && !main.isDestroyed()) fitWindow(main); if (web && !web.isDestroyed()) fitWindow(web); });
   wc.once('did-finish-load', importOldData);
   main.on('closed', () => { main = null; });
   main.loadURL(HOME);
@@ -56,10 +66,10 @@ function openWeb(url) {
   if (!/^https?:\/\//i.test(url)) return;
   if (web && !web.isDestroyed()) { web.loadURL(url); web.focus(); return; }
   web = new BrowserWindow({
-    fullscreen: true, frame: false, backgroundColor: '#000', title: 'Vitrin',
+    fullscreen: !EDGE, frame: false, backgroundColor: '#000', title: 'Vitrin',
     webPreferences: { contextIsolation: true, sandbox: true, partition: 'persist:web', spellcheck: false },
   });
-  web.setMenu(null);
+  web.setMenu(null); fitWindow(web);
   const wc = web.webContents;
   wc.setWindowOpenHandler(({ url: u }) => { wc.loadURL(u); return { action: 'deny' }; });
   wc.on('before-input-event', (e, i) => {
@@ -113,6 +123,6 @@ app.whenReady().then(() => {
   ctl.listen(8791, '127.0.0.1');
   createMain();
   gpuWatch();
-  log('açıldı (ölçek ' + SCALE + ', Electron ' + process.versions.electron + ')');
+  log('açıldı (ölçek ' + SCALE + ', kenar %' + EDGE + ', Electron ' + process.versions.electron + ')');
 });
 app.on('window-all-closed', () => app.quit());
