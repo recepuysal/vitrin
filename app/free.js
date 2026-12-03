@@ -505,8 +505,6 @@ async function loadOffers(it, d, slot, showButtons) {
     const o = byName.get(nrm(im.title)) || [...byName.entries()].find(([n]) => n.startsWith(nrm(im.title).split(' ')[0]))?.[1];
     if (o) { im.classList.add('click'); im.title = o.name + ' — ' + OFFER_VERB[o.type]; im.onclick = () => window.open(o.url, '_blank'); }
   });
-  if (!showButtons) return;
-  const top = []; for (const o of offers) { if (top.length >= 2) break; if (!top.some(t => t.name === o.name)) top.push(o); }
-  slot.insertAdjacentHTML('afterbegin', top.map((o, i) => `<button class="btn ${i === 0 ? 'acc' : 'sec'} offer" data-u="${esc(o.url)}">▶&nbsp; ${esc(o.name)}'${/[aıou]$/i.test(o.name) ? 'da' : 'de'} ${OFFER_VERB[o.type]}${o.price ? ` <small style="opacity:.7">${esc(o.price)}</small>` : ''}</button>`).join(''));
-  slot.querySelectorAll('.offer').forEach(b => b.onclick = () => window.open(b.dataset.u, '_blank'));
+  // "Netflix'te izle" / "Prime Video'da izle" düğmeleri kaldırıldı (kullanıcı isteği); platformlar yalnızca "Nerede izlenir"de logo olarak
+  return;
 }
