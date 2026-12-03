@@ -450,7 +450,7 @@ function renderUpd() {
   i.textContent = txt;
   if (b) { b.style.display = btn ? '' : 'none'; b.textContent = btn; }
   if (c) c.style.display = ['dl', 'prep', 'ready'].includes(st) ? 'none' : '';
-  if (P) { P.style.display = st === 'dl' || st === 'prep' ? '' : 'none'; P.firstElementChild.style.width = (st === 'prep' ? 100 : UPD.pct || 0) + '%'; P.classList.toggle('prep', st === 'prep'); }
+  if (P) { P.style.display = st === 'dl' || st === 'prep' ? '' : 'none'; P.firstElementChild.style.width = (st === 'prep' ? 100 : (UPD && UPD.pct) || 0) + '%'; P.classList.toggle('prep', st === 'prep'); }
   if (L) L.innerHTML = UPD && UPD.newer && UPD.log ? UPD.log.map(t => `<li>${esc(t)}</li>`).join('') : '';
 }
 function updRestart() { if (UPD && UPD.state === 'ready') { toast('Vitrin güncelleniyor…'); host.postMessage('updapply'); } }
