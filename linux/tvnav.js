@@ -82,6 +82,9 @@
     if (!C.length) return null;
     var vert = dir === 'Up' || dir === 'Down';
     if (vert) {
+      // aynı sütunda kal: içerikten ekrana yapışık menüye (ayarlardaki sol menü, üst çubuk) atlama; orada bir şey kalmadıysa geç
+      var same = C.filter(function (e) { return !!fixedish(e) === !!fixedish(cur); });
+      if (same.length) C = same;
       // en yakın sıra: yalnızca bir sonraki satırdakiler arasından seç (birkaç sıra atlamasın)
       var gap = function (e) { var r = e.getBoundingClientRect(); return dir === 'Down' ? r.top - a.r.bottom : a.r.top - r.bottom; };
       var g0 = Math.min.apply(null, C.map(gap));
