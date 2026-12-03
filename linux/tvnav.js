@@ -2,7 +2,7 @@
 // Geri (Esc) sayfanın kendi kapatma davranışını kullanır. Fare kullanılınca çerçeve gizlenir.
 (function () {
   var SEL = '.card[data-i], button, a[href], input, select, textarea, [data-v], [tabindex]:not([tabindex="-1"]), .chip, .ep, .season, [onclick]';
-  var cur = null, back = [];
+  var cur = null, back = [], last = null, lastLayer = null;
   var st = document.createElement('style');
   st.textContent = '/* seçili öğe: uygulamanın kendi diliyle — beyaz ince halka, hafif büyüme, yumuşak geçiş */.tvf{outline:none!important;position:relative;z-index:5}.card .ph{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s,filter .22s}.card.tvf .ph{transform:scale(1.07);box-shadow:0 0 0 3px rgba(255,255,255,.92),0 14px 36px rgba(0,0,0,.65)!important}.card.tvf .t{color:#fff}body.tvkeys .scroller:has(.tvf) .card:not(.tvf) .ph{filter:brightness(.62)}body.tvkeys :is(button,a,[data-v],.chip,.ep,.season,[onclick],[tabindex]){transition:transform .18s,box-shadow .18s,background .18s,color .18s}.tvf:not(.card){box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 20px rgba(0,0,0,.5)!important;transform:scale(1.05)}.btn.tvf:not(.pri){background:var(--tx,#f4f4f7)!important;color:#111!important}input.tvf,select.tvf,textarea.tvf{transform:none;box-shadow:0 0 0 2px rgba(255,255,255,.9)!important}' +
     '.bd,.bd *{animation:none!important}' +   // TV kutusu: büyük afişin sürekli yakınlaşması işlemciyi ısıtır, kapalı
@@ -36,6 +36,12 @@
   function center(e) { var r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r }; }
   function pick(dir) {
     var L = cands(); if (!L.length) return null;
+    if ((!cur || !cur.isConnected || L.indexOf(cur) < 0) && last && layer() === lastLayer) {
+      // sayfa o bölümü yeniden çizdiyse (örn. öne çıkan afiş değişti) aynı yerdeki öğeyle devam et
+      var bx = null, bdd = 1e9;
+      L.forEach(function (e) { var c = center(e), d = Math.hypot(c.x - last.x, c.y - last.y) + (e.className === last.cls ? 0 : 60); if (d < bdd) { bdd = d; bx = e; } });
+      if (bx && bdd < 250) { cur = bx; }
+    }
     if (!cur || !cur.isConnected || L.indexOf(cur) < 0) {
       var pri = L.filter(function (e) { return e.matches('.btn.pri, .pri'); })[0] || L.filter(function (e) { return e.matches('.btn, .src, .ep') && !e.matches('.mclose'); })[0]; if (pri && layer() !== document) return pri;
       // ekranın sol üstüne en yakın kart (yoksa herhangi bir öğe)
@@ -83,6 +89,8 @@
     if (cur) cur.classList.remove('tvf');
     cur = e; if (!e) return;
     e.classList.add('tvf');
+    var lr = e.getBoundingClientRect(); last = { x: lr.left + lr.width / 2, y: lr.top + lr.height / 2, cls: e.className.replace(' tvf', '') }; lastLayer = layer();
+    if (fixedish(e) && lr.top < 120) scrollTo({ top: 0, behavior: 'smooth' });
     if (e.matches('input,select,textarea,button,a')) e.focus({ preventScroll: true }); else if (document.activeElement && document.activeElement !== document.body && !e.contains(document.activeElement)) document.activeElement.blur();
     e.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     var r = e.getBoundingClientRect();
@@ -132,5 +140,12 @@
       if (k === 'Backspace' && !typing) { ev.preventDefault(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }
     }
   }, true);
+  // seçili öğe yeniden çizildiyse (öne çıkan afiş döndü vb.) çerçeve kaybolmasın
+  setInterval(function () {
+    if (!document.body.classList.contains('tvkeys') || !cur || cur.isConnected || !last || layer() !== lastLayer) return;
+    var L = cands(), bx = null, bdd = 1e9;
+    L.forEach(function (e) { var c = center(e), d = Math.hypot(c.x - last.x, c.y - last.y) + (e.className === last.cls ? 0 : 60); if (d < bdd) { bdd = d; bx = e; } });
+    if (bx && bdd < 250) { cur = bx; bx.classList.add('tvf'); }
+  }, 400);
   addEventListener('mousemove', function () { document.body.classList.remove('tvkeys'); }, { passive: true });
 })();
