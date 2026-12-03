@@ -203,18 +203,19 @@ local function render_()
         local x = 40
         local function ibtn(name, path_fn, fn)
             local s = 26
-            local h = over(x - 8, cy - 22, s + 16, 44)
-            if h then ev[#ev + 1] = shape(rr(x - 8, cy - 22, s + 16, 44, 12), WHITE, 0xD8) end
-            ev[#ev + 1] = shape(path_fn(x + s / 2, cy, s), WHITE, 0)
+            local h, f = over(x - 8, cy - 22, s + 16, 44), kf == name
+            if h or f then ev[#ev + 1] = shape(rr(x - 8, cy - 22, s + 16, 44, 12), f and ACC or WHITE, f and 0 or 0xD8) end
+            ev[#ev + 1] = shape(path_fn(x + s / 2, cy, s), f and DARK or WHITE, 0)
             hit(name, x - 8, cy - 22, s + 16, 44, fn)
             x = x + s + 28
         end
         local function pill(name, label, fn, accent, right)
             local w = tw(label, 19) + 32
             local px = right and (x - w) or x
-            local h = over(px, cy - 19, w, 38)
-            ev[#ev + 1] = shape(rr(px, cy - 19, w, 38, 19), accent and ACC or WHITE, accent and (h and 0 or 0x10) or (h and 0xC8 or 0xE4))
-            ev[#ev + 1] = text(px + w / 2, cy, 5, 19, accent and DARK or WHITE, label, true)
+            local h, f = over(px, cy - 19, w, 38), kf == name
+            local a = accent or f
+            ev[#ev + 1] = shape(rr(px, cy - 19, w, 38, 19), a and ACC or WHITE, a and ((h or f) and 0 or 0x10) or (h and 0xC8 or 0xE4))
+            ev[#ev + 1] = text(px + w / 2, cy, 5, 19, a and DARK or WHITE, label, true)
             hit(name, px, cy - 19, w, 38, fn)
             if right then x = px - 10 else x = px + w + 10 end
         end
@@ -231,9 +232,9 @@ local function render_()
         local full = st.full
         local s = 26
         local fx = x - s
-        local fh = over(fx - 8, cy - 22, s + 16, 44)
-        if fh then ev[#ev + 1] = shape(rr(fx - 8, cy - 22, s + 16, 44, 12), WHITE, 0xD8) end
-        ev[#ev + 1] = shape(icon_full(fx + s / 2, cy, s * 1.05, full), WHITE, 0)
+        local fh, ff = over(fx - 8, cy - 22, s + 16, 44), kf == 'full'
+        if fh or ff then ev[#ev + 1] = shape(rr(fx - 8, cy - 22, s + 16, 44, 12), ff and ACC or WHITE, ff and 0 or 0xD8) end
+        ev[#ev + 1] = shape(icon_full(fx + s / 2, cy, s * 1.05, full), ff and DARK or WHITE, 0)
         hit('full', fx - 8, cy - 22, s + 16, 44, function() mp.commandv('script-message', 'vitrin-fullscreen') end)
         x = fx - 22
         if st.info.series and st.info.next then pill('next', 'Sonraki ›', function() mp.commandv('script-message', 'vitrin-next') end, true, true) end
@@ -242,10 +243,6 @@ local function render_()
         if st.info.cast then pill('cast', 'TV’ye gönder', function() mp.commandv('script-message', 'vitrin-cast') end, false, true) end
         pill('aud', 'Ses', function() track_menu('audio') end, false, true)
         pill('sub', 'Altyazı', function() track_menu('sub') end, false, true)
-        -- kumanda seçimi: düğmenin çevresinde çerçeve
-        if kf then for _, h in ipairs(st.hits) do if h.name == kf then
-            ev[#ev + 1] = shape(rr(h.x - 4, h.y - 4, h.w + 8, h.h + 8, 16) .. ' ' .. rr(h.x - 1, h.y - 1, h.w + 2, h.h + 2, 13), ACC, 0)
-        end end end
     end
 
     -- yükleniyor
