@@ -845,6 +845,11 @@ function listPage() {
     const items = myList.filter(x => f === 'all' || x.type === f);
     $('#lgrid').innerHTML = items.length ? gridHTML(items) : `<div class="empty">Listen boş. Beğendiğin bir şeyin detayında “+ Listem”e bas.</div>`;
     bindCards($('#lgrid'), items);
+    $('#lgrid').querySelectorAll('.card').forEach(c => {   // Listem'den doğrudan çıkar
+      const b = document.createElement('button'); b.className = 'cwx yx'; b.title = 'Listemden çıkar'; b.textContent = '×';
+      b.onclick = ev => { ev.stopPropagation(); toggleList(items[+c.dataset.i]); show(f); };
+      (c.querySelector('.ph') || c).appendChild(b);
+    });
     // İzlediklerim: elle "İzledim" denenler ve sonuna kadar izlenenler · Yarım kalanlar: başlanıp bitirilmeyenler
     const fw = x => f === 'all' || x.type === f, W = watched.filter(x => wDone(x) && fw(x)), Y = watched.filter(x => !wDone(x) && fw(x));
     $('#wgrid').innerHTML = W.length ? gridHTML(W, 'w') : `<div class="empty">${watched.some(wDone) ? 'Bu filtrede kayıt yok.' : 'Henüz kayıt yok. Sonuna kadar izlediğin ya da “İzledim” dediğin filmler ve diziler burada kalıcı olarak durur.'}</div>`;
@@ -1001,9 +1006,25 @@ async function showPick() {
 }
 
 /* ---------- detail ---------- */
+function liteDetail(it) {
+  const M = $('#modal'), B = $('#mbox'), img = it.backdrop ? IMG + 'w780' + it.backdrop : it.backdropUrl || (it.poster ? IMG + 'w342' + it.poster : it.posterUrl || '');
+  mstack.push({ k: 'i', it });
+  M.classList.add('on'); document.body.style.overflow = 'hidden'; M.scrollTop = 0;
+  B.innerHTML = `<div class="mhead" style="background-image:url('${esc(img)}')"><button class="mclose" id="mx">×</button>
+    <div class="mtitle"><h2>${esc(it.title || '')}</h2></div></div>
+    <div class="mbody"><div class="meta"><span>${it.type === 'tv' ? 'Dizi' : 'Film'}</span>${it.date ? `<span class="dot"></span><span>${esc(year(it.date))}</span>` : ''}</div>
+      <div class="btns" style="margin-top:18px">
+        <button class="btn sec" id="mList">${inList(it) ? '✓ Listemde' : '+ Listem'}</button>
+        <button class="btn sec ${isSeen(it) ? 'on' : ''}" id="mSeen">${isSeen(it) ? '✓ İzledim' : 'İzledim'}</button>${googleBtn(it.title || '')}
+      </div><p class="ov" style="opacity:.7">Ayrıntılar ve kaynaklar için TMDB anahtarı gerekiyor (Ayarlar › Veri ve API).</p></div>`;
+  $('#mx').onclick = closeDetail;
+  $('#mList').onclick = e => { toggleList(it); e.target.textContent = inList(it) ? '✓ Listemde' : '+ Listem'; };
+  $('#mSeen').onclick = e => { toggleSeen(it); e.target.textContent = isSeen(it) ? '✓ İzledim' : 'İzledim'; e.target.classList.toggle('on', isSeen(it)); };
+  addBack();
+}
 async function openDetail(it) {
   if (it.meta) return openAddonMeta(it);   // eklentinin kendi sayfası (extras.js)
-  if (lite()) return toast('Bu yapımın sayfası için TMDB anahtarı gerekiyor (Ayarlar › Veri ve API)');
+  if (lite()) return liteDetail(it);   // TMDB anahtarı yok: kısa sayfa (Listem / İzledim yine yönetilebilsin)
   const M = $('#modal'), B = $('#mbox');
   mstack.push({ k: 'i', it });
   if (it.type === 'tv') clearFresh(it.id);
