@@ -69,6 +69,8 @@
       else if (dir === 'Down' && b.r.top >= a.r.bottom - 8) C.push(e);
       else if (dir === 'Up' && b.r.bottom <= a.r.top + 8) C.push(e);
     });
+    // üst menü (sabit) ancak sayfanın en başındayken ya da başka yer kalmadıysa seçilsin; ortada yukarı basınca menüye fırlamasın
+    if (layer() === document) { var nt = C.filter(function (e) { return !e.closest('#top'); }); if (nt.length && scrollY > 60) C = nt; }
     if (!C.length) return null;
     var vert = dir === 'Up' || dir === 'Down';
     if (vert) {
@@ -98,7 +100,7 @@
     cur = e; if (!e) return;
     e.classList.add('tvf');
     var lr = e.getBoundingClientRect(); last = { x: lr.left + lr.width / 2, y: lr.top + lr.height / 2, cls: e.className.replace(' tvf', '') }; lastLayer = layer();
-    if (fixedish(e) && lr.top < 120) scrollTo({ top: 0, behavior: 'smooth' });
+    if (e.closest('#top') && layer() === document) scrollTo({ top: 0, behavior: 'smooth' });   // yalnızca üst menü seçilince başa dön
     if (e.matches('input,select,textarea,button,a')) e.focus({ preventScroll: true }); else if (document.activeElement && document.activeElement !== document.body && !e.contains(document.activeElement)) document.activeElement.blur();
     e.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     var r = e.getBoundingClientRect();
