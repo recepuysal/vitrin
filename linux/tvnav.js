@@ -100,19 +100,27 @@
       if (!C.length) return null;
     }
     var best2 = null, bs = 1e9;
+    var pickMem = function (b) {
+      // satır hafızası: yukarı/aşağı ile bir satıra dönünce o satırda en son seçilen afiş (ekrandaysa) seçilir
+      if (!vert || !b) return b; var sc = b.closest('.scroller'), m = sc && rowMem.get(sc);
+      if (!m || m === b || !m.isConnected || C.indexOf(m) < 0) return b;
+      var r = m.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth ? m : b;
+    };
     C.forEach(function (e) {
       var b = center(e), main = vert ? Math.abs(b.y - a.y) : Math.abs(b.x - a.x), side = vert ? Math.abs(b.x - a.x) : Math.abs(b.y - a.y);
       var sc = vert ? side + main * 0.2 : main + side * 3;
       if (sc < bs) { bs = sc; best2 = e; }
     });
-    return best2;
+    return pickMem(best2);
   }
   function fixedish(e) { fresh(); if (FX.has(e)) return FX.get(e); var v = fixedish0(e); FX.set(e, v); return v; }
   function fixedish0(e) { for (var x = e; x && x !== document.body; x = x.parentElement) { var p = getComputedStyle(x).position; if (p === 'fixed' || p === 'sticky') return p; } return ''; }
+  var rowMem = new WeakMap();
   function setCur(e) {
     if (cur) cur.classList.remove('tvf');
     cur = e; if (!e) return;
     e.classList.add('tvf');
+    var rsc = e.closest('.scroller'); if (rsc) rowMem.set(rsc, e);
     var lr = e.getBoundingClientRect(); last = { x: lr.left + lr.width / 2, y: lr.top + lr.height / 2, cls: e.className.replace(' tvf', '') }; lastLayer = layer();
     if (e.closest('#top') && layer() === document) scrollTo({ top: 0, behavior: 'smooth' });   // yalnızca üst menü seçilince başa dön
     if (e.matches('input,select,textarea,button,a')) e.focus({ preventScroll: true }); else if (document.activeElement && document.activeElement !== document.body && !e.contains(document.activeElement)) document.activeElement.blur();
