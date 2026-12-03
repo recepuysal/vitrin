@@ -245,6 +245,11 @@ function openUrl(url) {
   req.setTimeout(3000, () => req.destroy());
 }
 
+// TV kutusunun tümleşik ekran kartı (Vega) için hafif çizim: 4K HDR film 1080p TVye küçültülürken
+// varsayılan ölçekleyiciler ve HDR tepe ölçümü kare attırıyor ve ısıtıyordu (20 sn de 46 kare, 85°C → 0 kare, 59°C)
+const GPU_LIGHT = ['--scale=bilinear', '--dscale=bilinear', '--cscale=bilinear', '--deband=no', '--hdr-compute-peak=no',
+  '--correct-downscaling=no', '--linear-downscaling=no', '--sigmoid-upscaling=no'];
+
 // TV kenarları kesiyorsa (overscan, ~/.config/vitrin-tv-kenar yüzde): video, altyazı ve yazılar o payın içinde kalsın
 function edgeArgs() {
   let p = 0; try { p = parseFloat(fs.readFileSync(path.join(os.homedir(), '.config', 'vitrin-tv-kenar'), 'utf8')) || 0; } catch {}
@@ -265,7 +270,7 @@ class Player {
     try { fs.unlinkSync(this.sock); } catch {}
     const args = ['--idle=yes', '--force-window=immediate', '--fullscreen', '--keep-open=yes', '--osc=no', '--terminal=no',
       '--config-dir=' + path.join(ROOT, 'mpv'), '--input-ipc-server=' + this.sock, '--user-agent=' + UA, '--title=Vitrin — oynatıcı',
-      '--hwdec=vaapi,auto-safe', '--vo=gpu', ...edgeArgs(), '--cursor-autohide=2500', '--sub-font=Noto Sans', '--osd-font=Noto Sans', '--background-color=#000000'];
+      '--hwdec=vaapi,auto-safe', '--vo=gpu', ...GPU_LIGHT, ...edgeArgs(), '--cursor-autohide=2500', '--sub-font=Noto Sans', '--osd-font=Noto Sans', '--background-color=#000000'];
     this.proc = spawn('mpv', args, { stdio: 'ignore' });
     this.proc.on('error', e => { log('mpv başlatılamadı', e.message); post('mpverr:init'); this.finish(); });
     this.proc.on('exit', code => { log('mpv kapandı', code); this.finish(); });
