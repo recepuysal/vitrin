@@ -22,6 +22,10 @@ if [ ! -x "$EL" ]; then mkdir -p "$HOME/vitrin-electron" && (cd "$HOME/vitrin-el
 pkill -f "[h]idecursor.py" 2>/dev/null
 python3 "$DIR/linux/hidecursor.py" >/dev/null 2>&1 &
 
+# odak bekçisi: Vitrin dışında bir pencere (dosya yöneticisi vb.) öne çıkarsa kapatıp Vitrin'e döner (kumanda takılmasın)
+pkill -f "[f]ocusguard.py" 2>/dev/null
+python3 "$DIR/linux/focusguard.py" >/dev/null 2>&1 &
+
 # GPU bekçisi ve tarayıcı bayrakları uygulamanın içinde (linux/app/main.js); kapanır ya da çökerse yeniden açılır
 while true; do
   "$EL" "$DIR/linux/app" >/dev/null 2>&1

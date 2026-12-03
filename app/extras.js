@@ -351,9 +351,13 @@ function syncNow(manual) {
 function syncPayload() {
   const cw = store.get('cw', []), pos = {};
   for (const e of cw) { try { const p = localStorage.getItem('pos.' + e.key); if (p) pos[e.key] = JSON.parse(p); } catch {} }
-  return { app: 'vitrin-sync', v: 1, mylist: myList, seen, epw: store.get('epw', {}), hist: store.get('hist', []), cw, addons: addonsGet(), pos, watched };
+  // izleme istatistiği cihaz başına: her cihaz kendi payını yazar, ötekileri olduğu gibi taşır (toplam iki kez sayılmaz)
+  const ws = Object.assign({}, store.get('wstatsOther', {})); try { ws[deviceId()] = wstats(); } catch {}
+  return { app: 'vitrin-sync', v: 1, mylist: myList, seen, epw: store.get('epw', {}), hist: store.get('hist', []), cw, addons: addonsGet(), pos, watched, wstats: ws };
 }
+function deviceId() { let d = localStorage.getItem('deviceId'); if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('deviceId', d); } return d; }
 function mergeSync(r) {
+  if (r.wstats && typeof r.wstats === 'object') { const o = Object.assign({}, store.get('wstatsOther', {})); for (const d in r.wstats) if (d !== deviceId() && r.wstats[d] && r.wstats[d].days) o[d] = r.wstats[d]; store.set('wstatsOther', o); }
   for (const it of r.mylist || []) if (it && !inList(it)) myList.push(it);
   seen = [...new Set([...seen, ...(r.seen || [])])];
   const epw = store.get('epw', {}); for (const s in r.epw || {}) epw[s] = [...new Set([...(epw[s] || []), ...r.epw[s]])];

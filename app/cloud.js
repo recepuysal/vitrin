@@ -9,6 +9,8 @@ const CLOUD = { url: 'https://dewtevknpbyzucihvoxw.supabase.co', key: 'sb_publis
 const cloudOn = () => !/^__/.test(CLOUD.url);
 const cloudGet = () => store.get('cloud', null);
 const cloudSet = v => store.set('cloud', v);
+// anahtar sırasından bağımsız karşılaştırma (veritabanı jsonb anahtarları yeniden sıralar)
+const canon = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, x) => (a[x] = v[x], a), {}) : v);
 let _cloudLast = '', _cloudT = 0, _cloudBusy = false, _cloudSoonT = 0, _cloudUID = '';
 
 async function cloudAuth(path, body) {
@@ -56,7 +58,8 @@ async function cloudSync(manual) {
       if (JSON.stringify(syncPayload()) !== before) cloudRefreshView();
     }
     const out = JSON.stringify(syncPayload());
-    if (out !== _cloudLast || !remote) {
+    // bulutta duran, bu cihazın birleştirdiği hâlden farklıysa (yeni yerel değişiklik ya da başka cihazın eski kopyası) gönder
+    if (!remote || canon(JSON.parse(out)) !== canon(remote)) {
       const w = await fetch(CLOUD.url + '/rest/v1/vitrin_sync', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, h), body: JSON.stringify({ user_id: cloudGet().uid, data: JSON.parse(out) }) });
       if (!w.ok) throw new Error('yazılamadı, HTTP ' + w.status);
       _cloudLast = out;

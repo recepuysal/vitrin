@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+# Vitrin TV kutusu: odak bekçisi. Ekranda Vitrin, oynatıcı (mpv) ya da Vitrin'in dış sayfa penceresi dışında
+# bir pencere (dosya yöneticisi, ayar penceresi, tarayıcı vb.) öne çıkarsa onu kapatıp Vitrin'e döner;
+# yoksa kumanda tuşları o pencereye gider, uygulama "donmuş" görünür. Masaüstü ve panel dokunulmaz.
+import ctypes, time, sys
+
+X = ctypes.cdll.LoadLibrary("libX11.so.6")
+X.XOpenDisplay.restype = ctypes.c_void_p
+X.XDefaultRootWindow.restype = ctypes.c_ulong; X.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+X.XInternAtom.restype = ctypes.c_ulong; X.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+X.XGetWindowProperty.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_long, ctypes.c_long, ctypes.c_int, ctypes.c_ulong,
+                                 ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_void_p)]
+X.XFree.argtypes = [ctypes.c_void_p]
+X.XFlush.argtypes = [ctypes.c_void_p]
+X.XSetErrorHandler.argtypes = [ctypes.c_void_p]
+ERR = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)(lambda d, e: 0)   # kapanan pencere hatası çökertmesin
+X.XSetErrorHandler(ctypes.cast(ERR, ctypes.c_void_p))
+
+d = X.XOpenDisplay(None)
+if not d: sys.exit("ekran yok")
+root = X.XDefaultRootWindow(d)
+A = lambda n: X.XInternAtom(d, n, 0)
+ACTIVE, CLIENTS, CLASS, CLOSE = A(b"_NET_ACTIVE_WINDOW"), A(b"_NET_CLIENT_LIST"), A(b"WM_CLASS"), A(b"_NET_CLOSE_WINDOW")
+ANY = 0
+
+def prop(win, atom, n=1024):
+    t, f, cnt, rest, data = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_ulong(), ctypes.c_ulong(), ctypes.c_void_p()
+    if X.XGetWindowProperty(d, win, atom, 0, n, 0, ANY, ctypes.byref(t), ctypes.byref(f), ctypes.byref(cnt), ctypes.byref(rest), ctypes.byref(data)) != 0 or not data.value:
+        return None, 0, 0
+    return data, f.value, cnt.value
+
+def windows(atom):
+    data, f, cnt = prop(root, atom)
+    if not data: return []
+    arr = ctypes.cast(data, ctypes.POINTER(ctypes.c_ulong)); out = [arr[i] for i in range(cnt)]; X.XFree(data); return out
+
+def wclass(win):
+    data, f, cnt = prop(win, CLASS)
+    if not data: return ""
+    s = ctypes.string_at(data, cnt).replace(b"\0", b" ").decode("utf8", "replace").strip().lower(); X.XFree(data); return s
+
+class Ev(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int), ("display", ctypes.c_void_p),
+                ("window", ctypes.c_ulong), ("message_type", ctypes.c_ulong), ("format", ctypes.c_int), ("data", ctypes.c_long * 5)]
+X.XSendEvent.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_long, ctypes.c_void_p]
+def send(win, atom, *vals):
+    e = Ev(); e.type = 33; e.window = win; e.message_type = atom; e.format = 32
+    for i, v in enumerate(vals): e.data[i] = v
+    X.XSendEvent(d, root, 0, (1 << 20) | (1 << 19), ctypes.byref(e)); X.XFlush(d)
+
+OK = ("electron", "vitrin", "mpv", "xfce4-panel", "xfdesktop", "xfce4-notifyd", "wrapper")
+since = {}
+while True:
+    time.sleep(1)
+    act = windows(ACTIVE); act = act[0] if act else 0
+    vitrin = [w for w in windows(CLIENTS) if "electron" in wclass(w) or "vitrin" in wclass(w)]
+    if not vitrin: continue
+    c = wclass(act) if act else ""
+    if act and not any(k in c for k in OK):
+        # yabancı pencere öndeyse 3 sn sonra kapat (biri bilerek açtıysa kısa bir süre görünür)
+        t0 = since.setdefault(act, time.time())
+        if time.time() - t0 > 3:
+            print("kapatıldı:", c, flush=True)
+            send(act, CLOSE, 0, 2); time.sleep(0.4); send(vitrin[0], ACTIVE, 2, 0); since.pop(act, None)
+    elif not act or "xfdesktop" in c or "xfce4-panel" in c:
+        # odak masaüstüne/panele kaydıysa Vitrin'e geri ver
+        t0 = since.setdefault("bos", time.time())
+        if time.time() - t0 > 2: send(vitrin[0], ACTIVE, 2, 0); since.pop("bos", None)
+    else:
+        since.pop("bos", None)

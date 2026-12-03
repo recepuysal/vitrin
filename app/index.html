@@ -556,7 +556,7 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 // ---- members (local) ----
-const UKEYS = ['addonsGone', 'addonsDefIds', 'mylist', 'seen', 'watched', 'oner', 'settings', 'profile', 'addons', 'cw', 'hist', 'epw', 'trakt', 'wstats', 'k2m', 'cloud'];
+const UKEYS = ['addonsGone', 'addonsDefIds', 'mylist', 'seen', 'watched', 'oner', 'settings', 'profile', 'addons', 'cw', 'hist', 'epw', 'trakt', 'wstats', 'k2m', 'cloud', 'wstatsOther'];
 const sess = { get() { try { return localStorage.getItem('session') || sessionStorage.getItem('session') || ''; } catch { return ''; } } };
 let USERS = store.get('users', []);
 let UID = sess.get();

@@ -85,15 +85,30 @@ const dayKey = (ts = Date.now()) => { const d = new Date(ts); return d.getFullYe
 const genreNames = it => (it && (it.gtxt && it.gtxt.length ? it.gtxt : (it.genres || []).map(g => typeof g === 'string' ? g : GENRES[g]).filter(Boolean))) || [];
 function wstats() {
   let W = store.get('wstats', null);
-  if (!W) {   // ilk açılış: izleme geçmişinden tahmini başlangıç
+  if (!W) {   // ilk açılış: izleme geçmişinden tahmini başlangıç (başka cihazların istatistiği zaten geldiyse yok: iki kez sayılmasın)
     W = { days: {}, items: {}, genres: {}, hours: Array(24).fill(0), bf: true };
-    for (const h of store.get('hist', [])) {
+    if (!Object.keys(store.get('wstatsOther', {})).length) for (const h of store.get('hist', [])) {
       const sec = h.done ? (h.d || 0) : (h.t || 0);
       if (h.it && sec > 60) statAdd(W, h.it, h.type, h.title, sec, h.at || Date.now(), h.ep != null);
     }
     store.set('wstats', W);
   }
   return W;
+}
+// bütün cihazların istatistiği (Vitrin hesabıyla eşitlenen; her cihaz kendi payını yükler, burada toplanır)
+function wstatsAll() {
+  const own = wstats(), others = Object.values(store.get(wstatsOther, {})).filter(o => o && o.days);
+  if (!others.length) return own;
+  const A = { days: {}, items: {}, genres: {}, hours: Array(24).fill(0) };
+  const addM = (t, s) => { for (const k in s || {}) t[k] = (t[k] || 0) + s[k]; };
+  for (const W of [own, ...others]) {
+    addM(A.days, W.days);
+    (W.hours || []).forEach((s, i) => { A.hours[i] += s || 0; });
+    for (const id in W.items || {}) { const o = W.items[id], e = A.items[id] || (A.items[id] = Object.assign({}, o, { sec: 0, m: {}, last: 0 }));
+      e.sec += o.sec || 0; addM(e.m, o.m); if ((o.last || 0) > e.last) { e.last = o.last; e.title = o.title || e.title; e.poster = o.poster || e.poster; e.posterUrl = o.posterUrl || e.posterUrl; } }
+    for (const g in W.genres || {}) { const o = W.genres[g], e = A.genres[g] || (A.genres[g] = { sec: 0, m: {} }); e.sec += o.sec || 0; addM(e.m, o.m); }
+  }
+  return A;
 }
 function statAdd(W, it, type, title, sec, at, isEp) {
   const dk = dayKey(at), hr = new Date(at).getHours();
@@ -131,7 +146,7 @@ const fmtDur = s => { s = Math.round(s / 60); const h = Math.floor(s / 60), m = 
 const fmtH = s => (s / 3600).toLocaleString('tr-TR', { maximumFractionDigits: s < 36000 ? 1 : 0 });
 function renderStats() {
   const box = document.getElementById('statBox'); if (!box) return;
-  const W = wstats(), now = new Date(), mk = dayKey().slice(0, 7);
+  const W = wstatsAll(), now = new Date(), mk = dayKey().slice(0, 7);
   const lastMk = dayKey(new Date(now.getFullYear(), now.getMonth() - 1, 15)).slice(0, 7);
   const sumWhere = f => Object.entries(W.days).filter(([k]) => f(k)).reduce((a, [, v]) => a + v, 0);
   const month = sumWhere(k => k.startsWith(mk)), lastMonth = sumWhere(k => k.startsWith(lastMk));
