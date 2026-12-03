@@ -3,6 +3,19 @@
 // - TV'de bir şey açtıran mesajlar sunucuda zaten engelli; bağlantılar telefonun kendi tarayıcısında açılır.
 (function () {
   window.VITRIN_PHONE = true;
+  // ilk açılış: profiller TV'den gelir (aynı üyeler, Listem, geçmiş); sonrası telefonun kendi verisi + Vitrin hesabı eşitlemesi
+  try {
+    var us = JSON.parse(localStorage.getItem('users') || '[]');
+    if (!us.length) {
+      var x = new XMLHttpRequest(); x.open('GET', '/_phone/profile', false); x.send();
+      if (x.status === 200) { var d = JSON.parse(x.responseText); for (var k in d) localStorage.setItem(k, d[k]); }
+    }
+  } catch (e) {}
+  // http'de crypto.subtle yok: profil şifresi C40'ta hesaplanır (aynı PBKDF2)
+  var srvHash = function (pw, salt) {
+    return fetch('/_phone/pbkdf2', { method: 'POST', body: JSON.stringify({ pw: pw, salt: salt }) }).then(function (r) { return r.text(); });
+  };
+  if (!(window.crypto && crypto.subtle)) window.pwHash = srvHash;
   var wv = window.chrome && chrome.webview;
   if (wv) {
     var pm = wv.postMessage;
@@ -19,6 +32,7 @@
   addEventListener('DOMContentLoaded', function () {
     // her zaman sayfanın oynatıcısı (TV'deki mpv değil)
     window.playMode = function () { return 'internal'; };
+    if (!(window.crypto && crypto.subtle)) window.pwHash = srvHash;   // sayfanın kendi tanımının üstüne
     var attach = window.addonAttach;
     if (attach) window.addonAttach = function (src) {
       if (src && src.url) { src = Object.assign({}, src, { url: phoneUrl(src.url, src.x && src.x.headers) }); }

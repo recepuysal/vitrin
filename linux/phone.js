@@ -139,6 +139,20 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
       }
       if (u.pathname === '/icon.png') return serve(req, res, true);   // ana ekran simgesi girişsiz
       if (!auth(req, res, u)) return;
+      if (u.pathname === '/_phone/profile') {
+        // TV'deki profiller (bulut oturumu hariç: o jeton cihaza özel), telefon ilk açılışta bunları alır
+        const out = await run(process.execPath, ['--experimental-websocket', path.join(__dirname, 'cdp-eval.js'),
+          '(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/(^|\\.)cloud$/.test(k))o[k]=localStorage.getItem(k);}return JSON.stringify(o);})()'], 15000);
+        res.writeHead(out ? 200 : 503, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        return res.end(out ? JSON.parse(out) : '{}');
+      }
+      if (u.pathname === '/_phone/pbkdf2' && req.method === 'POST') {
+        // http'de (güvenli olmayan bağlam) tarayıcıda crypto.subtle yok: profil şifresi burada hesaplanır
+        let b = ''; for await (const c of req) { b += c; if (b.length > 4096) break; }
+        let j = {}; try { j = JSON.parse(b); } catch {}
+        if (typeof j.pw !== 'string' || typeof j.salt !== 'string') { res.writeHead(400); return res.end(); }
+        return crypto.pbkdf2(j.pw, j.salt, 150000, 32, 'sha256', (e, k) => { res.writeHead(e ? 500 : 200, { 'content-type': 'text/plain' }); res.end(e ? '' : k.toString('hex')); });
+      }
       if (u.pathname === '/_phone/play') {
         // oynatılacak adres → oturum → oynatma listesi
         const url = u.searchParams.get('u') || ''; let h = {}; try { h = JSON.parse(u.searchParams.get('h') || '{}'); } catch {}
