@@ -4,8 +4,7 @@
   var SEL = '.card[data-i], button, a[href], input, select, textarea, [data-v], [tabindex]:not([tabindex="-1"]), .chip, .ep, .season, [onclick]';
   var cur = null, back = [];
   var st = document.createElement('style');
-  st.textContent = '.tvf{outline:4px solid #e8b84a!important;outline-offset:4px;border-radius:10px;position:relative;z-index:5}' +
-    '.card.tvf{outline:none!important}.card.tvf .ph{transform:scale(1.08);box-shadow:0 0 0 4px #e8b84a,0 18px 40px #000c!important}' +
+  st.textContent = '/* seçili öğe: uygulamanın kendi diliyle — beyaz ince halka, hafif büyüme, yumuşak geçiş */.tvf{outline:none!important;position:relative;z-index:5}.card .ph{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s,filter .22s}.card.tvf .ph{transform:scale(1.07);box-shadow:0 0 0 3px rgba(255,255,255,.92),0 14px 36px rgba(0,0,0,.65)!important}.card.tvf .t{color:#fff}body.tvkeys .scroller:has(.tvf) .card:not(.tvf) .ph{filter:brightness(.62)}body.tvkeys :is(button,a,[data-v],.chip,.ep,.season,[onclick],[tabindex]){transition:transform .18s,box-shadow .18s,background .18s,color .18s}.tvf:not(.card){box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 20px rgba(0,0,0,.5)!important;transform:scale(1.05)}.btn.tvf:not(.pri){background:var(--tx,#f4f4f7)!important;color:#111!important}input.tvf,select.tvf,textarea.tvf{transform:none;box-shadow:0 0 0 2px rgba(255,255,255,.9)!important}' +
     '.bd,.bd *{animation:none!important}' +   // TV kutusu: büyük afişin sürekli yakınlaşması işlemciyi ısıtır, kapalı
     'body.tvkeys{cursor:none}body.tvkeys .card:hover .ph{transform:none}';
   document.head.appendChild(st);
