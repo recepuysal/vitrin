@@ -146,7 +146,11 @@
     var k = ev.key.replace('Arrow', ''), act = document.activeElement;
     var typing = act && (act.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(act.type) || act.tagName === 'TEXTAREA');
     if (k === 'Up' || k === 'Down' || k === 'Left' || k === 'Right') {
-      if (typing && (k === 'Left' || k === 'Right')) return;
+      // yazı kutusunda sağ/sol imleci oynatır; imleç uçtaysa (ya da kutu boşsa) yandaki öğeye geçer
+      if (typing && (k === 'Left' || k === 'Right')) {
+        var atEdge; try { atEdge = act.selectionStart === act.selectionEnd && (k === 'Right' ? act.selectionEnd >= act.value.length : act.selectionStart === 0); } catch (x) { atEdge = true; }
+        if (!atEdge) return;
+      }
       // açılır liste: sağ/sol seçeneği değiştirir, yukarı/aşağı başka öğeye geçer (liste oklara kapılmasın)
       if (cur && cur.tagName === 'SELECT' && (k === 'Left' || k === 'Right')) { ev.preventDefault(); ev.stopPropagation(); stepSelect(cur, k === 'Right' ? 1 : -1); return; }
       ev.preventDefault(); ev.stopPropagation();
