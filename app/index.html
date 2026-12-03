@@ -304,6 +304,19 @@ body.authing #top>*:not(#wc){visibility:hidden}
 .utile .avatar{box-shadow:0 0 0 2px transparent;transition:.15s}
 .utile:hover{color:var(--tx)} .utile:hover .avatar,.utile.on .avatar{box-shadow:0 0 0 3px var(--acc)}
 .utile.on{color:var(--tx)}
+/* profiller solda, giriş kartı sağda (bu bilgisayarda en az bir profil varken) */
+#auth.multi .abox{width:min(820px,94vw);display:grid;grid-template-columns:230px 1fr;gap:24px 28px;align-items:start}
+#auth.multi .logo,#auth.multi .anote{grid-column:1/-1}
+#auth.multi .users{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:4px;margin:0;background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:12px;max-height:60vh;overflow-y:auto}
+#auth.multi .users h3{font-size:12px;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;padding:4px 10px 8px;font-weight:700}
+#auth.multi .utile{flex-direction:row;gap:12px;padding:8px 10px;border-radius:14px;font-size:15px;text-align:left}
+#auth.multi .utile:hover,#auth.multi .utile.on{background:#ffffff10}
+.utile .avatar.plus{background:#ffffff14;color:var(--tx2);font-size:26px;font-weight:500}
+@media (max-width:720px){#auth.multi .abox{grid-template-columns:1fr}#auth.multi .users{flex-direction:row;flex-wrap:wrap;max-height:none}}
+.awho{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.awho b{flex:1;font-size:17px;font-weight:700}
+.awho button{font-size:13px;color:var(--tx3);text-decoration:underline}
+.awho button:hover{color:var(--tx)}
 .acard{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:26px}
 .atabs{display:flex;background:#ffffff0d;border-radius:999px;padding:4px;margin-bottom:20px}
 .atabs button{flex:1;padding:9px;border-radius:999px;font-weight:700;color:var(--tx2)}
@@ -502,8 +515,9 @@ body.authing #top>*:not(#wc){visibility:hidden}
     <div class="acard">
       <div class="atabs"><button data-t="in" class="on">Giriş yap</button><button data-t="up">Üye ol</button></div>
       <form id="aForm" autocomplete="on">
+        <div class="awho" id="aWho" style="display:none"></div>
         <div class="fld" id="fName" style="display:none"><label>Adın</label><input id="aName" maxlength="30" autocomplete="name"></div>
-        <div class="fld"><label>E-posta</label><input id="aMail" type="email" autocomplete="username" spellcheck="false"></div>
+        <div class="fld" id="fMail"><label>E-posta</label><input id="aMail" type="email" autocomplete="username" spellcheck="false"></div>
         <div class="fld"><label>Şifre</label><input id="aPass" type="password" autocomplete="current-password"></div>
         <div class="fld" id="fPass2" style="display:none"><label>Şifre (tekrar)</label><input id="aPass2" type="password" autocomplete="new-password"></div>
         <label class="tog" style="margin:4px 0 6px"><input type="checkbox" id="aRem" checked> Beni hatırla</label>
@@ -599,7 +613,8 @@ function toggleSeen(it) {
 const slim = it => Object.assign({ id: it.id, type: it.type, title: it.title, poster: it.poster, backdrop: it.backdrop, vote: it.vote, date: it.date },
   it.genres && it.genres.length ? { genres: it.genres.slice(0, 4) } : {}, it.gtxt && it.gtxt.length ? { gtxt: it.gtxt.slice(0, 3) } : {},   // istatistikler (tür)
   it.meta ? { meta: it.meta, posterUrl: it.posterUrl, backdropUrl: it.backdropUrl } : {});   // eklenti yapımları (anime vb.)
-/* izlediklerim: oynatılan ya da "İzledim" denen her film / dizi kalıcı kaydı (Listem › İzlediklerim).
+/* izleme kaydı: oynatılan ya da "İzledim" denen her film / dizi kalıcı kaydı.
+   Listem › İzlediklerim: elle işaretlenen ve sonuna kadar izlenenler · Listem › Yarım kalanlar: başlanıp bitirilmeyenler.
    Sınırı yok, geçmiş temizlense de durur; yalnızca kullanıcı "İzledim"i kaldırırsa gider. */
 let watched = store.get('watched', null);
 if (!Array.isArray(watched)) {   // ilk açılış: eski kayıtlardan (geçmiş, devam et, Listem'deki izlenenler) doldur
@@ -620,6 +635,7 @@ function watchedPut(it, done, played) {
   store.set('watched', watched);
 }
 // İzledim işareti kaldırılınca: oynatılmışsa kayıt kalır (izleniyor/yarım), yalnızca işaretlenmişse silinir
+const wDone = x => !!(x.done || isSeen(x));   // izlendi: elle işaretlendi ya da sonuna kadar izlendi
 function watchedDel(it) { const o = watched.find(x => k(x) === k(it)); if (o && o.played) o.done = false; else watched = watched.filter(x => k(x) !== k(it)); store.set('watched', watched); }
 // yedekten / senkrondan gelenle birleştir: aynı yapımın en yeni kaydı kalır, izlendi işareti korunur
 function watchedMerge(list) {
@@ -798,16 +814,19 @@ function listPage() {
     const items = myList.filter(x => f === 'all' || x.type === f);
     $('#lgrid').innerHTML = items.length ? gridHTML(items) : `<div class="empty">Listen boş. Beğendiğin bir şeyin detayında “+ Listem”e bas.</div>`;
     bindCards($('#lgrid'), items);
-    const w = watched.filter(x => f === 'all' || x.type === f);
-    $('#wgrid').innerHTML = w.length ? gridHTML(w, 'w') : `<div class="empty">${watched.length ? 'Bu filtrede kayıt yok.' : 'Henüz kayıt yok. Oynattığın ya da “İzledim” dediğin her film ve dizi burada kalıcı olarak durur.'}</div>`;
-    bindCards($('#wgrid'), w);
+    // İzlediklerim: elle "İzledim" denenler ve sonuna kadar izlenenler · Yarım kalanlar: başlanıp bitirilmeyenler
+    const fw = x => f === 'all' || x.type === f, W = watched.filter(x => wDone(x) && fw(x)), Y = watched.filter(x => !wDone(x) && fw(x));
+    $('#wgrid').innerHTML = W.length ? gridHTML(W, 'w') : `<div class="empty">${watched.some(wDone) ? 'Bu filtrede kayıt yok.' : 'Henüz kayıt yok. Sonuna kadar izlediğin ya da “İzledim” dediğin filmler ve diziler burada kalıcı olarak durur.'}</div>`;
+    bindCards($('#wgrid'), W);
+    $('#ygrid').innerHTML = Y.length ? gridHTML(Y, 'w') : `<div class="empty">${watched.some(x => !wDone(x)) ? 'Bu filtrede kayıt yok.' : 'Yarım kalan yok. Başlayıp bitirmediğin filmler ve izlemekte olduğun diziler burada durur.'}</div>`;
+    bindCards($('#ygrid'), Y);
   };
   const nh = store.get('hist', []).filter(h => h.key).length;
   V.innerHTML = `<div class="page"><h1>Listem</h1>
-    <span class="seg" id="ltab" style="margin:10px 0 18px"><button data-t="list" class="${listTab === 'list' ? 'on' : ''}">Listem · ${myList.length}</button><button data-t="seen" class="${listTab === 'seen' ? 'on' : ''}">İzlediklerim · ${watched.length}</button><button data-t="hist" class="${listTab === 'hist' ? 'on' : ''}">İzleme geçmişi · ${nh}</button><button data-t="stats" class="${listTab === 'stats' ? 'on' : ''}">İstatistikler</button></span>
+    <span class="seg" id="ltab" style="margin:10px 0 18px"><button data-t="list" class="${listTab === 'list' ? 'on' : ''}">Listem · ${myList.length}</button><button data-t="seen" class="${listTab === 'seen' ? 'on' : ''}">İzlediklerim · ${watched.filter(wDone).length}</button><button data-t="half" class="${listTab === 'half' ? 'on' : ''}">Yarım kalanlar · ${watched.filter(x => !wDone(x)).length}</button><button data-t="hist" class="${listTab === 'hist' ? 'on' : ''}">İzleme geçmişi · ${nh}</button><button data-t="stats" class="${listTab === 'stats' ? 'on' : ''}">İstatistikler</button></span>
     <div class="chips" id="lch"><button class="chip on" data-f="all">Hepsi</button><button class="chip" data-f="movie">Filmler</button><button class="chip" data-f="tv">Diziler</button></div>
-    <div id="lgrid"></div><div id="wgrid"></div><div id="histBox"></div><div id="statBox"></div></div>`;
-  const tab = t => { listTab = t; $('#lgrid').style.display = t === 'list' ? '' : 'none'; $('#wgrid').style.display = t === 'seen' ? '' : 'none'; $('#histBox').style.display = t === 'hist' ? '' : 'none';
+    <div id="lgrid"></div><div id="wgrid"></div><div id="ygrid"></div><div id="histBox"></div><div id="statBox"></div></div>`;
+  const tab = t => { listTab = t; $('#lgrid').style.display = t === 'list' ? '' : 'none'; $('#wgrid').style.display = t === 'seen' ? '' : 'none'; $('#ygrid').style.display = t === 'half' ? '' : 'none'; $('#histBox').style.display = t === 'hist' ? '' : 'none';
     $('#statBox').style.display = t === 'stats' ? '' : 'none'; $('#lch').style.display = t === 'stats' ? 'none' : ''; if (t === 'stats') renderStats();
     $('#ltab').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); };
   $('#ltab').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
@@ -1191,8 +1210,8 @@ function settings() {
           <div class="colors" id="pCol">${AV_COLORS.map((c, i) => `<button data-c="${i}" class="${i === PROFILE.color ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div></div>
         <div class="srow"><div class="lab"><b>Şifre</b><span>Hesabının şifresini değiştir</span></div><button class="btn sec sm" id="pPw">Değiştir</button></div>
         <div class="pwbox" id="pwBox"><input type="password" id="pw0" placeholder="Mevcut şifre"><input type="password" id="pw1" placeholder="Yeni şifre (en az 6)"><button class="btn pri sm" id="pwOk">Kaydet</button></div>
-        <div class="srow"><div class="lab"><b>Oturum</b><span>${USERS.length} üye kayıtlı. Çıkış yapınca giriş ekranı açılır.</span></div>
-          <button class="btn sec sm" id="pOut">Çıkış yap</button><button class="btn danger sm" id="pDel">Hesabı sil</button></div>
+        <div class="srow"><div class="lab"><b>Oturum</b><span>${USERS.length} profil kayıtlı. Her profilin Listem'i, izledikleri ve ayarları ayrıdır; profil değiştirince giriş ekranı açılır, kendi şifrenle girersin.</span></div>
+          <button class="btn sec sm" id="pOut">Profil değiştir</button><button class="btn danger sm" id="pDel">Hesabı sil</button></div>
       </section>
       <section class="sblock" id="s-gen"><h2>Genel</h2>
         <div class="srow"><div class="lab"><b>İçerik dili</b><span>Film/dizi adları, özetler ve türler bu dilde gelir (çevirisi yoksa orijinali).</span></div>
@@ -1473,14 +1492,36 @@ function showAuth() {
     $('#aGo').textContent = t === 'up' ? 'Üye ol ve başla' : 'Giriş yap';
     $('#aPass').autocomplete = t === 'up' ? 'new-password' : 'current-password';
     $('#aErr').textContent = '';
+    if (t === 'up') pick(null);
   };
-  $('#aUsers').innerHTML = USERS.map(u => `<button type="button" class="utile" data-m="${esc(u.email)}">${avatarFor(u, 64)}${esc(u.name)}</button>`).join('');
+  // profil seçilince kimlik (e-posta) kendiliğinden dolar ve gizlenir; yalnızca şifre sorulur
+  const pick = b => {
+    $('#aUsers').querySelectorAll('.utile').forEach(x => x.classList.toggle('on', x === b));
+    const u = b && USERS.find(x => x.email === b.dataset.m);
+    $('#fMail').style.display = u ? 'none' : '';
+    $('#aWho').style.display = u ? '' : 'none';
+    if (!u) { if ($('#aWho').dataset.m) $('#aMail').value = ''; $('#aWho').dataset.m = ''; return; }
+    $('#aWho').dataset.m = u.email;
+    $('#aWho').innerHTML = `${avatarFor(u, 44)}<b>${esc(u.name)}</b><button type="button" id="aOther">Başka hesap</button>`;
+    $('#aOther').onclick = () => { pick(null); $('#aMail').focus(); };
+    $('#aMail').value = u.email; $('#aPass').value = ''; $('#aErr').textContent = '';
+    $('#aPass').focus();
+  };
+  A.classList.toggle('multi', USERS.length > 0);
+  $('#aUsers').innerHTML = (USERS.length ? '<h3>Profiller</h3>' : '')
+    + USERS.map(u => `<button type="button" class="utile" data-m="${esc(u.email)}">${avatarFor(u, A.classList.contains('multi') ? 44 : 64)}${esc(u.name)}</button>`).join('')
+    + (USERS.length ? `<button type="button" class="utile" data-new="1"><div class="avatar plus" style="width:44px;height:44px">+</div>Yeni profil</button>` : '');
   addEyes($('#auth'));
-  $('#aUsers').onclick = e => { const b = e.target.closest('.utile'); if (!b) return; tab('in'); $('#aMail').value = b.dataset.m;
-    $('#aUsers').querySelectorAll('.utile').forEach(x => x.classList.toggle('on', x === b)); $('#aPass').value = ''; $('#aPass').focus(); };
+  $('#aUsers').onclick = e => {
+    const b = e.target.closest('.utile'); if (!b) return;
+    if (b.dataset.new) { tab('up'); $('#aName').focus(); return; }
+    tab('in'); pick(b);
+  };
   A.querySelector('.atabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
+  $('#aRem').checked = USERS.length < 2;   // ortak bilgisayar: her açılışta profil seçilsin, şifre sorulsun
   tab(USERS.length ? 'in' : 'up');
-  ($('#aUsers').firstElementChild && USERS.length === 1) ? $('#aUsers').firstElementChild.click() : (USERS.length ? $('#aMail') : $('#aName')).focus();
+  const one = $('#aUsers').querySelector('.utile[data-m]');
+  (one && USERS.length === 1) ? one.click() : (USERS.length ? $('#aMail') : $('#aName')).focus();
   $('#aForm').onsubmit = async e => {
     e.preventDefault();
     const err = t => $('#aErr').textContent = t;
