@@ -48,6 +48,11 @@ def send(win, atom, *vals):
     for i, v in enumerate(vals): e.data[i] = v
     X.XSendEvent(d, root, 0, (1 << 20) | (1 << 19), ctypes.byref(e)); X.XFlush(d)
 
+X.XSetInputFocus.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong]
+def give(win):
+    # pencere yöneticisinden iste, ayrıca klavye odağını doğrudan ver (oynatıcı kapanınca odak boşta kalıyor, istek yok sayılıyor)
+    send(win, ACTIVE, 2, 0); X.XSetInputFocus(d, win, 1, 0); X.XFlush(d)
+
 OK = ("electron", "vitrin", "mpv", "xfce4-panel", "xfdesktop", "xfce4-notifyd", "wrapper")
 since = {}
 while True:
@@ -64,10 +69,10 @@ while True:
         t0 = since.setdefault(act, time.time())
         if time.time() - t0 > 3:
             print("kapatıldı:", c, flush=True)
-            send(act, CLOSE, 0, 2); time.sleep(0.4); send(vitrin[0], ACTIVE, 2, 0); since.pop(act, None)
+            send(act, CLOSE, 0, 2); time.sleep(0.4); give(vitrin[0]); since.pop(act, None)
     elif not act or "xfdesktop" in c or "xfce4-panel" in c:
         # odak masaüstüne/panele kaydıysa Vitrin'e geri ver
         t0 = since.setdefault("bos", time.time())
-        if time.time() - t0 > 2: send(vitrin[0], ACTIVE, 2, 0); since.pop("bos", None)
+        if time.time() - t0 > 1: give(vitrin[0]); since.pop("bos", None)
     else:
         since.pop("bos", None)
