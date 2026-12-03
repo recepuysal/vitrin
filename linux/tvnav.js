@@ -104,6 +104,21 @@
     var r = e.getBoundingClientRect();
     if (r.top < 90 || r.bottom > innerHeight - 20) e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
   }
+  // seçili öğenin (yoksa üst katmanın) kaydırılabilir kutusunu bul ve bir adım kaydır; kaydırdıysa true
+  function scroller(e) {
+    for (var x = e; x && x !== document.body && x !== document.documentElement; x = x.parentElement) {
+      var cs = getComputedStyle(x);
+      if (/(auto|scroll)/.test(cs.overflowY) && x.scrollHeight > x.clientHeight + 4) return x;
+    }
+    return null;
+  }
+  function scrollStep(dir) {
+    var L = layer(), box = (cur && cur.isConnected && scroller(cur)) || (L !== document && (scroller(L.querySelector('*') || L) || [].slice.call(L.querySelectorAll('*')).filter(function (x) { var cs = getComputedStyle(x); return /(auto|scroll)/.test(cs.overflowY) && x.scrollHeight > x.clientHeight + 4; })[0]));
+    var el = box || document.scrollingElement, before = el.scrollTop, step = (box ? box.clientHeight : innerHeight) * 0.45 * dir;
+    if (box) box.scrollBy({ top: step, behavior: 'smooth' }); else scrollBy({ top: step, behavior: 'smooth' });
+    var max = el.scrollHeight - el.clientHeight;
+    return dir > 0 ? before < max - 2 : before > 2;
+  }
   function playing() { try { return typeof playerOpen === 'function' && playerOpen(); } catch (x) { return false; } }
 
   addEventListener('keydown', function (ev) {
@@ -118,7 +133,13 @@
       ev.preventDefault(); ev.stopPropagation();
       document.body.classList.add('tvkeys');
       if (typing) act.blur();
-      var n = pick(k); if (n) setCur(n); else if (k === 'Down' || k === 'Up') scrollBy({ top: (k === 'Down' ? 1 : -1) * innerHeight * 0.5, behavior: 'smooth' });
+      var n = pick(k);
+      if (k === 'Down' || k === 'Up') {
+        // altta seçilecek bir şey yoksa ya da çok uzaktaysa önce metni kaydır (film bilgisi okunabilsin)
+        var far = n && cur && layer() !== document && (k === 'Down' ? n.getBoundingClientRect().top > innerHeight : n.getBoundingClientRect().bottom < 0);
+        if (!n || far) { if (scrollStep(k === 'Down' ? 1 : -1)) return; }
+      }
+      if (n) setCur(n);
       return;
     }
     if (k === 'Enter' && cur && cur.isConnected && !typing && !(act && act.tagName === 'SELECT')) {
