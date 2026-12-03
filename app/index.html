@@ -92,9 +92,11 @@ nav button.on{color:#111;background:var(--tx)}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 .btn{text-decoration:none;display:inline-flex;align-items:center;gap:9px;padding:12px 22px;border-radius:999px;font-weight:700;font-size:15px;transition:.2s}
 .btn.pri{background:var(--tx);color:#111}
-.btn.pri:hover{background:#fff;transform:translateY(-1px)}
+.btn.pri:hover{background:var(--acc);color:#1a1205;transform:translateY(-1px)}
 .btn.sec{background:#ffffff1f;backdrop-filter:blur(10px)}
-.btn.sec:hover{background:#ffffff33}
+.btn.sec:hover{background:#ffffff3d;box-shadow:inset 0 0 0 1.5px #ffffff66}
+.btn.on:hover{filter:brightness(1.1)}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 3px #0b0b10,0 0 0 6px var(--acc)}   /* klavye / kumanda seçimi: her renkte görünen altın halka */
 .btn.acc{background:linear-gradient(135deg,var(--acc),#f08a4b);color:#1a1205}
 .btn.on{background:var(--ok);color:#06210f}
 #hdots{position:absolute;right:44px;bottom:15vh;display:flex;gap:7px;z-index:2}
