@@ -81,7 +81,7 @@ function cloudStart() {
   _cloudUID = UID; _cloudLast = '';
   if (!cloudStart._hooked) {
     cloudStart._hooked = true;
-    const SYNCED = ['mylist', 'seen', 'epw', 'hist', 'cw', 'addons', 'watched'];
+    const SYNCED = ['mylist', 'seen', 'epw', 'hist', 'cw', 'addons', 'watched', 'gone'];
     const set0 = store.set; store.set = (k, v) => { set0(k, v); if (SYNCED.includes(k)) cloudSoon(); };
     clearInterval(_cloudT); _cloudT = setInterval(() => cloudSync(false), 60000);
     addEventListener('focus', () => cloudSync(false));

@@ -896,7 +896,7 @@ function continueRow(rows, replace) {
   }).join('');
   sc.querySelectorAll('.card').forEach(c => c.onclick = ev => {
     const e = L[+c.dataset.i];
-    if (ev.target.closest('.cwx')) { store.set('cw', store.get('cw', []).filter(x => x.key !== e.key)); return continueRow(rows, s); }
+    if (ev.target.closest('.cwx')) { dropHalf(e.it); return continueRow(rows, s); }
     resume(e);
   });
 }
@@ -921,7 +921,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .cwbar{position:absolute;left:10px;right:10px;bottom:9px;height:4px;border-radius:4px;background:#ffffff40;overflow:hidden}
 .cwbar i{display:block;height:100%;background:var(--acc2)}
 .cwx{position:absolute;top:7px;right:7px;width:28px;height:28px;border-radius:50%;background:#000a;font-size:17px;opacity:0;transition:.2s;z-index:2}
-.card.cw:hover .cwx{opacity:1}
+.card.cw:hover .cwx,.card:hover .cwx.yx{opacity:1}
+.card .ph{position:relative}
 .cwx:hover{background:#e5484d}
 .ep .es .epdone{position:absolute;left:8px;bottom:8px;font-style:normal;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--ok);color:#06210f}
 .ep .es .epbar{position:absolute;left:8px;right:8px;bottom:7px;height:4px;border-radius:4px;background:#ffffff40;overflow:hidden}
@@ -956,7 +957,10 @@ function renderHistory(filter) {
   box.innerHTML = html + `<div style="text-align:center;margin-top:26px"><button class="btn danger sm" id="hClear">Geçmişi temizle</button></div>`;
   box.querySelectorAll('.hrow').forEach(r => r.onclick = e => {
     const h = H[+r.dataset.i];
-    if (e.target.closest('.hx')) { store.set('hist', store.get('hist', []).filter(x => x.key !== h.key)); return renderHistory(); }
+    if (e.target.closest('.hx')) {   // yarım kalan: her yerden kaldır · izlenmiş: yalnızca bu geçmiş satırı
+      if (h.done) store.set('hist', store.get('hist', []).filter(x => x.key !== h.key)); else dropHalf(h.it);
+      return renderHistory();
+    }
     if (e.target.closest('.hgo')) return resume(h);
     openDetail(h.it);
   });

@@ -556,7 +556,7 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 // ---- members (local) ----
-const UKEYS = ['addonsGone', 'addonsDefIds', 'mylist', 'seen', 'watched', 'oner', 'settings', 'profile', 'addons', 'cw', 'hist', 'epw', 'trakt', 'wstats', 'k2m', 'cloud', 'wstatsOther'];
+const UKEYS = ['addonsGone', 'addonsDefIds', 'mylist', 'seen', 'watched', 'oner', 'settings', 'profile', 'addons', 'cw', 'hist', 'epw', 'trakt', 'wstats', 'k2m', 'cloud', 'wstatsOther', 'gone'];
 const sess = { get() { try { return localStorage.getItem('session') || sessionStorage.getItem('session') || ''; } catch { return ''; } } };
 let USERS = store.get('users', []);
 let UID = sess.get();
@@ -654,6 +654,24 @@ function watchedMerge(list) {
   }
   watched = [...by.values()].sort((a, b) => (b.at || 0) - (a.at || 0));
   store.set('watched', watched);
+}
+/* yarım kalanı bırak: geçmişten, "İzlemeye devam et"ten ve Yarım kalanlar'dan birlikte kalkar.
+   Silme kaydı ('gone') eşitlenir; öbür cihazlardaki eski kopya geri getirmez. Sonradan yeniden oynatılırsa yine görünür. */
+function dropHalf(it) {
+  if (!it || !it.id || !it.type) return;
+  const g = store.get('gone', {}); g[k(it)] = Date.now(); store.set('gone', g);
+  for (const e of store.get('cw', [])) if (e.it && k(e.it) === k(it)) try { localStorage.removeItem('pos.' + e.key); } catch {}
+  goneApply();
+}
+function goneApply() {
+  const g = store.get('gone', {}), old = Date.now() - 180 * 864e5;
+  for (const x in g) if (g[x] < old) delete g[x];
+  const out = e => { const it = e && (e.it || e); return !!(it && it.id && g[k(it)] && (e.at || 0) <= g[k(it)]); };
+  const h = store.get('hist', []), c = store.get('cw', []);
+  const h2 = h.filter(e => !(out(e) && !e.done)), c2 = c.filter(e => !out(e)), w2 = watched.filter(x => !(out(x) && !wDone(x)));
+  if (h2.length !== h.length) store.set('hist', h2);
+  if (c2.length !== c.length) store.set('cw', c2);
+  if (w2.length !== watched.length) { watched = w2; store.set('watched', watched); }
 }
 function norm(r, def) {
   const type = r.media_type || def;
@@ -826,6 +844,11 @@ function listPage() {
     bindCards($('#wgrid'), W);
     $('#ygrid').innerHTML = Y.length ? gridHTML(Y, 'w') : `<div class="empty">${watched.some(x => !wDone(x)) ? 'Bu filtrede kayıt yok.' : 'Yarım kalan yok. Başlayıp bitirmediğin filmler ve izlemekte olduğun diziler burada durur.'}</div>`;
     bindCards($('#ygrid'), Y);
+    $('#ygrid').querySelectorAll('.card').forEach(c => {   // yarım kalanı listeden kaldır
+      const b = document.createElement('button'); b.className = 'cwx yx'; b.title = 'Yarım kalanlardan kaldır'; b.textContent = '×';
+      b.onclick = ev => { ev.stopPropagation(); dropHalf(Y[+c.dataset.i]); show(f); toast('Kaldırıldı'); };
+      (c.querySelector('.ph') || c).appendChild(b);
+    });
   };
   const nh = store.get('hist', []).filter(h => h.key).length;
   V.innerHTML = `<div class="page"><h1>Listem</h1>

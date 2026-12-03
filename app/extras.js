@@ -353,7 +353,7 @@ function syncPayload() {
   for (const e of cw) { try { const p = localStorage.getItem('pos.' + e.key); if (p) pos[e.key] = JSON.parse(p); } catch {} }
   // izleme istatistiği cihaz başına: her cihaz kendi payını yazar, ötekileri olduğu gibi taşır (toplam iki kez sayılmaz)
   const ws = Object.assign({}, store.get('wstatsOther', {})); try { ws[deviceId()] = wstats(); } catch {}
-  return { app: 'vitrin-sync', v: 1, mylist: myList, seen, epw: store.get('epw', {}), hist: store.get('hist', []), cw, addons: addonsGet(), pos, watched, wstats: ws };
+  return { app: 'vitrin-sync', v: 1, mylist: myList, seen, epw: store.get('epw', {}), hist: store.get('hist', []), cw, addons: addonsGet(), pos, watched, wstats: ws, gone: store.get('gone', {}) };
 }
 function deviceId() { let d = localStorage.getItem('deviceId'); if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('deviceId', d); } return d; }
 function mergeSync(r) {
@@ -369,6 +369,8 @@ function mergeSync(r) {
   for (const key in r.pos || {}) if (!localStorage.getItem('pos.' + key)) try { localStorage.setItem('pos.' + key, JSON.stringify(r.pos[key])); } catch {}
   store.set('mylist', myList); store.set('seen', seen); store.set('epw', epw); store.set('hist', hist); store.set('cw', cw); addonsSave();
   watchedMerge(r.watched);
+  if (r.gone && typeof r.gone === 'object') { const g = store.get('gone', {}); for (const x in r.gone) g[x] = Math.max(g[x] || 0, +r.gone[x] || 0); store.set('gone', g); }
+  goneApply();
 }
 function onSyncData(r) {
   if (!r || !r.ok) return toast('Senkron klasörüne ulaşılamadı');
