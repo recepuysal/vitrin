@@ -143,8 +143,9 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         // TV'deki profiller (bulut oturumu hariç: o jeton cihaza özel), telefon ilk açılışta bunları alır
         const out = await run(process.execPath, ['--experimental-websocket', path.join(__dirname, 'cdp-eval.js'),
           '(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/(^|\\.)cloud$/.test(k))o[k]=localStorage.getItem(k);}return JSON.stringify(o);})()'], 15000);
-        res.writeHead(out ? 200 : 503, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-        return res.end(out ? JSON.parse(out) : '{}');
+        let body = null; try { body = out && JSON.parse(out); } catch {}
+        res.writeHead(body ? 200 : 503, { "content-type": "application/json", "cache-control": "no-store" });
+        return res.end(body || "{}");
       }
       if (u.pathname === '/_phone/pbkdf2' && req.method === 'POST') {
         // http'de (güvenli olmayan bağlam) tarayıcıda crypto.subtle yok: profil şifresi burada hesaplanır

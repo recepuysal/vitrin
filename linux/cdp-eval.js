@@ -9,7 +9,7 @@
     const m = JSON.parse(e.data); if (m.id !== 1) return;
     const r = m.result || {};
     if (r.exceptionDetails || !r.result) process.exit(2);
-    process.stdout.write(JSON.stringify(r.result.value)); process.exit(0);
+    process.stdout.write(JSON.stringify(r.result.value), () => process.exit(0));
   };
   ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: process.argv[2], awaitPromise: true, returnByValue: true } }));
   setTimeout(() => process.exit(3), 10000);
