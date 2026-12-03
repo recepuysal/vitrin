@@ -129,7 +129,7 @@ module.exports = function audio({ post, osd, log, dataDir }) {
   async function volPoll() {
     if (volBusy) return; volBusy = true;
     try {
-      const m = (await run('wpctl', ['get-volume', '@DEFAULT_AUDIO_SINK@'], 2000)).match(/Volume:s*([d.]+)(.*MUTED)?/);
+      const m = (await run('wpctl', ['get-volume', '@DEFAULT_AUDIO_SINK@'], 2000)).match(/Volume:\s*([\d.]+)(.*MUTED)?/);
       if (!m) return;
       const v = { pct: Math.round(+m[1] * 100), muted: !!m[2] }, key = v.pct + (v.muted ? 'm' : '');
       if (lastVol !== null && key !== lastVol) {
