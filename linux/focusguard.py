@@ -2,7 +2,7 @@
 # Vitrin TV kutusu: odak bekçisi. Ekranda Vitrin, oynatıcı (mpv) ya da Vitrin'in dış sayfa penceresi dışında
 # bir pencere (dosya yöneticisi, ayar penceresi, tarayıcı vb.) öne çıkarsa onu kapatıp Vitrin'e döner;
 # yoksa kumanda tuşları o pencereye gider, uygulama "donmuş" görünür. Masaüstü ve panel dokunulmaz.
-import ctypes, time, sys
+import ctypes, time, sys, os
 
 X = ctypes.cdll.LoadLibrary("libX11.so.6")
 X.XOpenDisplay.restype = ctypes.c_void_p
@@ -53,10 +53,13 @@ since = {}
 while True:
     time.sleep(1)
     act = windows(ACTIVE); act = act[0] if act else 0
-    vitrin = [w for w in windows(CLIENTS) if "electron" in wclass(w) or "vitrin" in wclass(w)]
+    cls = [(w, wclass(w)) for w in windows(CLIENTS)]
+    vitrin = [w for w, k in cls if "electron" in k or "vitrin" in k]
     if not vitrin: continue
+    # oynatıcı açıkken hiç karışma (Vitrin öne alınırsa video arkada kalır)
+    if any("mpv" in k for w, k in cls) or os.system("pgrep -x mpv >/dev/null") == 0: since.clear(); continue
     c = wclass(act) if act else ""
-    if act and not any(k in c for k in OK):
+    if act and c and not any(k in c for k in OK):
         # yabancı pencere öndeyse 3 sn sonra kapat (biri bilerek açtıysa kısa bir süre görünür)
         t0 = since.setdefault(act, time.time())
         if time.time() - t0 > 3:
