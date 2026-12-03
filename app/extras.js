@@ -351,7 +351,7 @@ function syncNow(manual) {
 function syncPayload() {
   const cw = store.get('cw', []), pos = {};
   for (const e of cw) { try { const p = localStorage.getItem('pos.' + e.key); if (p) pos[e.key] = JSON.parse(p); } catch {} }
-  return { app: 'vitrin-sync', v: 1, mylist: myList, seen, epw: store.get('epw', {}), hist: store.get('hist', []), cw, addons: addonsGet(), pos };
+  return { app: 'vitrin-sync', v: 1, mylist: myList, seen, epw: store.get('epw', {}), hist: store.get('hist', []), cw, addons: addonsGet(), pos, watched };
 }
 function mergeSync(r) {
   for (const it of r.mylist || []) if (it && !inList(it)) myList.push(it);
@@ -364,6 +364,7 @@ function mergeSync(r) {
   const L = addonsGet(); for (const a of r.addons || []) if (a && a.url && a.manifest && !L.some(x => x.url === a.url)) L.push(a);
   for (const key in r.pos || {}) if (!localStorage.getItem('pos.' + key)) try { localStorage.setItem('pos.' + key, JSON.stringify(r.pos[key])); } catch {}
   store.set('mylist', myList); store.set('seen', seen); store.set('epw', epw); store.set('hist', hist); store.set('cw', cw); addonsSave();
+  watchedMerge(r.watched);
 }
 function onSyncData(r) {
   if (!r || !r.ok) return toast('Senkron klasörüne ulaşılamadı');

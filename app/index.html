@@ -536,7 +536,7 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 // ---- members (local) ----
-const UKEYS = ['addonsGone', 'addonsDefIds', 'mylist', 'seen', 'oner', 'settings', 'profile', 'addons', 'cw', 'hist', 'epw', 'trakt', 'wstats', 'k2m'];
+const UKEYS = ['addonsGone', 'addonsDefIds', 'mylist', 'seen', 'watched', 'oner', 'settings', 'profile', 'addons', 'cw', 'hist', 'epw', 'trakt', 'wstats', 'k2m'];
 const sess = { get() { try { return localStorage.getItem('session') || sessionStorage.getItem('session') || ''; } catch { return ''; } } };
 let USERS = store.get('users', []);
 let UID = sess.get();
@@ -592,13 +592,47 @@ function toggleList(it) {
   tmdbWatch(it, inList(it));
 }
 function toggleSeen(it) {
-  if (isSeen(it)) seen = seen.filter(x => x !== k(it)), toast('İzlendi işareti kaldırıldı');
-  else seen.push(k(it)), toast('İzledim — artık önerilmeyecek');
+  if (isSeen(it)) seen = seen.filter(x => x !== k(it)), watchedDel(it), toast('İzlendi işareti kaldırıldı');
+  else seen.push(k(it)), watchedPut(it, true), toast('İzledim — Listem › İzlediklerim\'e eklendi');
   store.set('seen', seen);
 }
 const slim = it => Object.assign({ id: it.id, type: it.type, title: it.title, poster: it.poster, backdrop: it.backdrop, vote: it.vote, date: it.date },
   it.genres && it.genres.length ? { genres: it.genres.slice(0, 4) } : {}, it.gtxt && it.gtxt.length ? { gtxt: it.gtxt.slice(0, 3) } : {},   // istatistikler (tür)
   it.meta ? { meta: it.meta, posterUrl: it.posterUrl, backdropUrl: it.backdropUrl } : {});   // eklenti yapımları (anime vb.)
+/* izlediklerim: oynatılan ya da "İzledim" denen her film / dizi kalıcı kaydı (Listem › İzlediklerim).
+   Sınırı yok, geçmiş temizlense de durur; yalnızca kullanıcı "İzledim"i kaldırırsa gider. */
+let watched = store.get('watched', null);
+if (!Array.isArray(watched)) {   // ilk açılış: eski kayıtlardan (geçmiş, devam et, Listem'deki izlenenler) doldur
+  watched = [];
+  const add = (it, at, done, played) => { if (it && it.id && it.type && !watched.some(x => k(x) === k(it))) watched.push(Object.assign(slim(it), { at: at || 0, done: !!done, played: !!played })); };
+  for (const h of store.get('hist', [])) add(h.it, h.at, h.done && !(h.sn != null), true);
+  for (const e of store.get('cw', [])) add(e.it, e.at, false, true);
+  for (const it of myList) if (isSeen(it)) add(it, 0, true);
+  watched.sort((a, b) => b.at - a.at);
+  store.set('watched', watched);
+}
+function watchedPut(it, done, played) {
+  if (!it || !it.id || !it.type) return;
+  const key = k(it), old = watched.find(x => k(x) === key);
+  if (old && !done && Date.now() - (old.at || 0) < 60000) return;   // oynatırken her saniye yazmasın
+  const e = Object.assign(slim(it), { at: Date.now(), done: !!(done || (old && old.done)), played: !!(played || (old && old.played)) });
+  watched = [e, ...watched.filter(x => k(x) !== key)];
+  store.set('watched', watched);
+}
+// İzledim işareti kaldırılınca: oynatılmışsa kayıt kalır (izleniyor/yarım), yalnızca işaretlenmişse silinir
+function watchedDel(it) { const o = watched.find(x => k(x) === k(it)); if (o && o.played) o.done = false; else watched = watched.filter(x => k(x) !== k(it)); store.set('watched', watched); }
+// yedekten / senkrondan gelenle birleştir: aynı yapımın en yeni kaydı kalır, izlendi işareti korunur
+function watchedMerge(list) {
+  if (!Array.isArray(list) || !list.length) return;
+  const by = new Map(watched.map(x => [k(x), x]));
+  for (const x of list) {
+    if (!x || !x.id || !x.type) continue;
+    const o = by.get(k(x));
+    by.set(k(x), !o ? x : Object.assign({}, (x.at || 0) > (o.at || 0) ? x : o, { done: !!(o.done || x.done), played: !!(o.played || x.played) }));
+  }
+  watched = [...by.values()].sort((a, b) => (b.at || 0) - (a.at || 0));
+  store.set('watched', watched);
+}
 function norm(r, def) {
   const type = r.media_type || def;
   if (type === 'person') return null;
@@ -623,7 +657,7 @@ function cardHTML(it, i, mode) {
     <div class="ph">${img ? `<img loading="lazy" src="${img}" alt="">` : `<div class="noimg">${esc(it.title)}</div>`}
       ${it.vote ? `<span class="badge r">★ ${it.vote.toFixed(1)}</span>` : ''}
       ${it.type === 'tv' ? `<span class="badge">DİZİ</span>` : ''}
-      ${isSeen(it) ? `<span class="badge seen">✓ İzlendi</span>` : ''}
+      ${isSeen(it) || (mode === 'w' && it.done) ? `<span class="badge seen">✓ İzlendi</span>` : mode === 'w' ? `<span class="badge">${it.type === 'movie' ? 'YARIM KALDI' : 'İZLENİYOR'}</span>` : ''}
       ${isFresh(it) ? `<span class="badge fresh">YENİ BÖLÜM</span>` : ''}
       ${it.free ? `<span class="badge free">ÜCRETSİZ</span>` : ''}
     </div>
@@ -658,7 +692,7 @@ async function addRow(parent, title, sub, loader, mode) {
     bindCards(sc, items);
   } catch (e) { s.remove(); }
 }
-function gridHTML(items) { return `<div class="grid">${items.map((it, i) => cardHTML(it, i)).join('')}</div>`; }
+function gridHTML(items, mode) { return `<div class="grid">${items.map((it, i) => cardHTML(it, i, mode)).join('')}</div>`; }
 
 /* ---------- views ---------- */
 let current = 'home', heroTimer, prevView = 'home';
@@ -764,13 +798,16 @@ function listPage() {
     const items = myList.filter(x => f === 'all' || x.type === f);
     $('#lgrid').innerHTML = items.length ? gridHTML(items) : `<div class="empty">Listen boş. Beğendiğin bir şeyin detayında “+ Listem”e bas.</div>`;
     bindCards($('#lgrid'), items);
+    const w = watched.filter(x => f === 'all' || x.type === f);
+    $('#wgrid').innerHTML = w.length ? gridHTML(w, 'w') : `<div class="empty">${watched.length ? 'Bu filtrede kayıt yok.' : 'Henüz kayıt yok. Oynattığın ya da “İzledim” dediğin her film ve dizi burada kalıcı olarak durur.'}</div>`;
+    bindCards($('#wgrid'), w);
   };
   const nh = store.get('hist', []).filter(h => h.key).length;
   V.innerHTML = `<div class="page"><h1>Listem</h1>
-    <span class="seg" id="ltab" style="margin:10px 0 18px"><button data-t="list" class="${listTab === 'list' ? 'on' : ''}">Listem · ${myList.length}</button><button data-t="hist" class="${listTab === 'hist' ? 'on' : ''}">İzleme geçmişi · ${nh}</button><button data-t="stats" class="${listTab === 'stats' ? 'on' : ''}">İstatistikler</button></span>
+    <span class="seg" id="ltab" style="margin:10px 0 18px"><button data-t="list" class="${listTab === 'list' ? 'on' : ''}">Listem · ${myList.length}</button><button data-t="seen" class="${listTab === 'seen' ? 'on' : ''}">İzlediklerim · ${watched.length}</button><button data-t="hist" class="${listTab === 'hist' ? 'on' : ''}">İzleme geçmişi · ${nh}</button><button data-t="stats" class="${listTab === 'stats' ? 'on' : ''}">İstatistikler</button></span>
     <div class="chips" id="lch"><button class="chip on" data-f="all">Hepsi</button><button class="chip" data-f="movie">Filmler</button><button class="chip" data-f="tv">Diziler</button></div>
-    <div id="lgrid"></div><div id="histBox"></div><div id="statBox"></div></div>`;
-  const tab = t => { listTab = t; $('#lgrid').style.display = t === 'list' ? '' : 'none'; $('#histBox').style.display = t === 'hist' ? '' : 'none';
+    <div id="lgrid"></div><div id="wgrid"></div><div id="histBox"></div><div id="statBox"></div></div>`;
+  const tab = t => { listTab = t; $('#lgrid').style.display = t === 'list' ? '' : 'none'; $('#wgrid').style.display = t === 'seen' ? '' : 'none'; $('#histBox').style.display = t === 'hist' ? '' : 'none';
     $('#statBox').style.display = t === 'stats' ? '' : 'none'; $('#lch').style.display = t === 'stats' ? 'none' : ''; if (t === 'stats') renderStats();
     $('#ltab').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); };
   $('#ltab').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
@@ -1224,7 +1261,7 @@ function settings() {
   $('#dKey').onclick = () => showKey();
   if ($('#dKeyOff')) $('#dKeyOff').onclick = () => { KEY = ''; store.set('key', ''); cache.clear(); GENRES = {}; toast('TMDB anahtarı kaldırıldı, Cinemeta kullanılıyor'); settings(); };
   $('#dExp').onclick = () => {
-    const data = { app: 'vitrin', v: 1, date: new Date().toISOString(), mylist: myList, seen, profile: PROFILE, settings: SET, oner: onerState, addons: addonsGet(), epw: store.get('epw', {}), hist: store.get('hist', []) };
+    const data = { app: 'vitrin', v: 1, date: new Date().toISOString(), mylist: myList, seen, profile: PROFILE, settings: SET, oner: onerState, addons: addonsGet(), epw: store.get('epw', {}), hist: store.get('hist', []), watched };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
     a.download = 'vitrin-yedek-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
@@ -1240,6 +1277,7 @@ function settings() {
       addonsSave();
       if (d.epw) { const w = store.get('epw', {}); for (const s in d.epw) w[s] = [...new Set([...(w[s] || []), ...d.epw[s]])]; store.set('epw', w); }
       if (d.hist && !store.get('hist', []).length) store.set('hist', d.hist);
+      watchedMerge(d.watched);
       store.set('mylist', myList); store.set('seen', seen); store.set('profile', PROFILE); applySettings(); renderAvatar();
       toast('Yedek yüklendi'); settings();
     } catch { toast('Bu dosya bir Vitrin yedeği değil'); }

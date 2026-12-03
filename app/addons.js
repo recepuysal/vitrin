@@ -787,6 +787,7 @@ function track(ctx, t, d) {
     bg: x && x.s.behaviorHints && x.s.behaviorHints.bingeGroup || '', addon: x ? x.a.manifest.id : '', q: x ? x.q : 0 });
   store.set('cw', cw.slice(0, 24));
   histPut(ctx, t, d);
+  watchedPut(ctx.it, false, true);   // Listem › İzlediklerim (kalıcı)
 }
 // izleme geçmişi: her oynatılan film/bölüm (Listem › İzleme geçmişi)
 function histPut(ctx, t, d, done) {
@@ -802,6 +803,7 @@ async function markDone(ctx) {
   if (ctx._done) return; ctx._done = true;
   let cw = store.get('cw', []).filter(e => e.key !== ctx.key && !(isSer(ctx) && e.show === ctx.it.id));
   histPut(ctx, 0, 0, true);
+  watchedPut(ctx.it, ctx.type === 'movie', true);   // film bitti: izlendi; dizi: izleniyor (bölümler ayrıca işaretlenir)
   if (ctx.type === 'movie') {
     if (!isSeen(ctx.it)) { seen.push(k(ctx.it)); store.set('seen', seen); }
     store.set('cw', cw);
