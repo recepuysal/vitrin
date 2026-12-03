@@ -7,7 +7,7 @@ h1{font-size:15px;color:#e8b84a;letter-spacing:2px;margin:0;flex:1}.top{display:
 button:active{transform:scale(.96);background:#2a2a38}small{display:block;font-size:11px;color:#a6a6b5;margin-top:3px}.ok{background:#e8b84a;color:#111;font-weight:800}
 .row{display:flex;gap:8px;margin-top:12px}.row input{flex:1;background:#1b1b25;border:1px solid #ffffff24;color:#fff;border-radius:14px;padding:12px;font-size:16px}.row button{padding:0 18px;font-size:16px}
 #t{font-size:20px;font-weight:800;min-height:26px}#tm{color:#a6a6b5;margin:6px 0 16px}input[type=range]{width:100%;accent-color:#e8b84a}button.big{grid-column:span 3;background:#f4f4f7;color:#111;font-weight:800}.hide{display:none}.hit{animation:hit .35s}@keyframes hit{0%{background:#e8b84a;color:#111}100%{}}#pad.hit{animation:padhit .25s}@keyframes padhit{0%{background:#2a2a38}100%{}}</style></head><body>
-<div class=top><h1>VİTRİN</h1><button class="tab on" id=b1 onclick=tab(1)>Ekran</button><button class=tab id=b2 onclick=tab(2)>Oynatıcı</button></div>
+<div class=top><h1>VİTRİN</h1><button class="tab on" id=b1 onclick=tab(1)>Ekran</button><button class=tab id=b2 onclick=tab(2)>Oynatıcı</button><a class=tab id=b3 style="text-decoration:none">📱 İzle</a></div><script>document.getElementById("b3").href="http://"+location.hostname+":8789/?k="+encodeURIComponent(new URLSearchParams(location.search).get("k")||"")</script>
 <div id=p1>
 <div id=pad>Parmağını kaydır: fare<br>Dokun: tıkla · İki parmak: kaydır<br>Basılı tut: sağ tık</div>
 <div class=g>
