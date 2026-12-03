@@ -1,12 +1,12 @@
 # Vitrin
 
-Film ve dizi keşfetmek için Windows masaüstü uygulaması. Koyu, sinema tadında bir arayüz; ne izleyeceğini önerir, nerede izlenebileceğini gösterir, yasal ücretsiz kaynakları kendi oynatıcısında açar.
+Film ve dizi keşfetmek için Windows masaüstü uygulaması; Linux'lu bir mini bilgisayarda kumandayla kullanılan **TV kutusu** olarak da çalışır. Koyu, sinema tadında bir arayüz; ne izleyeceğini önerir, nerede izlenebileceğini gösterir, yasal ücretsiz kaynakları kendi oynatıcısında açar.
 
 ## Özellikler
 
 - **Ana sayfa** — günün trendleri, haftanın Top 10'u, popüler diziler, vizyondakiler, yerli yapımlar, mini diziler
 - **✨ Bana Öner** — moduna göre (gülmek, gerilim, korku, romantik, düşündürsün…) tür, dönem, puan, platform ve "kısa olsun" filtreleriyle tek bir öneri; "İzledim" dediklerin bir daha önerilmez
-- **Detay** — uygulama içinde fragman, bölgendeki platformlar, oyuncular, benzer yapımlar, Google'da ara, IMDb'de aç
+- **Detay** — uygulama içinde fragman, bölgendeki platformlar, oyuncular, benzer yapımlar, Google'da ara
 - **Oyuncu sayfası** — biyografi, en bilinen yapımları, yıllara göre filmografi
 - **Diziler** — sezon ve bölüm listesi; bölüme tıklayınca resmi kanalın yüklediği tam bölüm oynar
 - **Ücretsiz izle** — yalnızca yasal kaynaklar:
@@ -40,6 +40,8 @@ Film ve dizi keşfetmek için Windows masaüstü uygulaması. Koyu, sinema tadı
 - **Özet çevirisi** — Cinemeta ve eklentilerden İngilizce gelen film, dizi ve bölüm özetleri Ayarlar › İçerik dili neyse ona otomatik çevrilir; çevrilen yazıya tıklayınca orijinali görünür (Ayarlar › Genel › Özetleri çevir)
 - **Bağlantı ve önbellek** — Ayarlar › Oynatma: internet hızını ölç; en yüksek kalite, torrent bağlantı profili (hafif / dengeli / hızlı) ve oynatıcı önbelleği hıza ve RAM'e göre otomatik ayarlanır. Oynatırken öncelik: video açıkken Vitrin ve motor normalin üstü öncelikte, güç kısıtlaması kapalı, uyku engelli. Torrent disk önbelleği sınırı ve tek tuşla önbellek temizleme
 - **Telefondan kumanda** — aynı Wi-Fi'deki telefondan oynat/duraklat, ileri-geri, ses, altyazı, sonraki bölüm (PIN'li adres)
+- **Vitrin hesabı (bulut eşitleme)** — Ayarlar › Hesaplar › Vitrin hesabı: e-posta ve şifreyle bir kez giriş; Listem, izlediklerin, "İzledim" işaretleri, yarım kalanlar, kaldığın yerler, eklentiler ve izleme istatistikleri bütün cihazlarda (iş, ev, TV) eşleşir. Değişiklik birkaç saniyede gönderilir, öbür cihazlar dakikada bir ve pencereye dönünce çeker. Silmeler de eşitlenir (silinen kayıt öbür cihazdan geri gelmez). İstatistikler cihaz başına tutulur, ekranda toplamı görünür. Veri Supabase'de, her hesap yalnızca kendi satırını görür (satır düzeyinde güvenlik)
+- **Yarım kalanları yönet** — İzleme geçmişindeki, İzlemeye devam et'teki ve Listem › Yarım kalanlar'daki ×, yapımı üçünden birden kaldırır; "Geçmişi temizle" hepsini temizler, izlediklerin kalır
 - **Senkron klasörü** — Listem, izlediklerin, kaldığın yerler ve eklentiler OneDrive/Dropbox gibi bir klasörle eşitlenir
 - **stremio:// bağlantıları** — istersen eklenti sitelerindeki "Install" düğmesi doğrudan Vitrin'e kurar
 - **Güncellemeler** — yeni sürüm arka planda iner, Vitrin'i kapattığında (ya da tek tıkla yeniden başlatınca) terminal açmadan kurulur; ayarların, eklentilerin ve mpv ayarların korunur
@@ -62,7 +64,21 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 .\Vitrin.exe
 ```
 
-Anahtar gerekmez: film ve dizi bilgileri, afişler, bölümler ve arama Stremio'nun herkese açık Cinemeta servisinden gelir (İngilizce). İstersen Ayarlar › Veri ve API'den ücretsiz bir [TMDB API anahtarı](https://www.themoviedb.org/settings/api) eklersin; Türkçe başlık ve özetler, Bana Öner, oyuncu sayfaları ve platform bilgisi açılır. OpenSubtitles v3 altyazı eklentisi hazır kurulu gelir.
+Anahtar gerekmez: Vitrin salt okunur bir TMDB jetonuyla gelir; Türkçe başlık ve özetler, Bana Öner, oyuncu sayfaları ve platform bilgisi hazır açılır. İstersen Ayarlar › Veri ve API'den kendi [TMDB API anahtarını](https://www.themoviedb.org/settings/api) girersin, o kullanılır. OpenSubtitles v3 altyazı eklentisi hazır kurulu gelir.
+
+## TV kutusu (Linux)
+
+Ubuntu/Xfce'li bir mini bilgisayar (ör. Ryzen V1605B) televizyona bağlanır, Vitrin açılışta tam ekran gelir ve her şey kumandayla kullanılır.
+
+- **Kurulum** — `linux/install.sh --kiosk`: Electron, kendiliğinden giriş, açılışta Vitrin; `kiosk.sh` uygulamayı çökerse yeniden açar
+- **Ekran kartında çalışır** — arayüz GPU ile çizilir, video VAAPI ile donanımda çözülür; 4K HDR'de bile kare kaybı yok, işlemci serin kalır
+- **TV kenar payı** — `~/.config/vitrin-tv-kenar` (yüzde): kenarları kesen televizyonlarda arayüz ve video içeri alınır
+- **Kumandayla gezinme** — ok tuşları her ekranda (ana sayfa, arama, ayarlar, canlı TV, pencereler) en yakın öğeye gider; satırlar hatırlanır, menüler ve seçim kutuları da kumandayla
+- **Oynatıcı** — OK oynat/duraklat, sağ/sol sarma; **Aşağı** alt çubuğa iner (Altyazı, Ses, Kaynaklar, Bölümler, Sonraki…), sağ/sol ile gezilir, OK seçer; **Geri** önce menüyü, sonra çubuğu kapatır, en son oynatıcıdan çıkar. Önbellek 5 GB: durdurunca önden dolar, film kapanınca boşalır
+- **Bluetooth kulaklık** — Ayarlar › Ses: kulaklık ara, eşleştir, sesi TV ya da kulaklığa ver; kulaklık açılınca ses kendiliğinden ona geçer, kutusuna konunca TV'ye döner. **Gece modu** yüksek sesleri bastırıp konuşmaları öne çıkarır. Xiaomi kumandada **Prime Video tuşu** kulaklığı bağlar / ayırır (`linux/70-vitrin-kumanda.hwdb`)
+- **Ses düzeyi çubuğu** — kumandayla ses açılıp kısılınca ekranın altında ortada (TV kenarında kesilmez)
+- **Odak bekçisi** — ekranda yabancı bir pencere açılırsa kapatır, odak kaybolursa Vitrin'e geri verir; kumanda hiç "donmaz". Oynatıcı açılınca Vitrin arkaya geçer, kapanınca öne gelir
+- **Telefondan kumanda ve yazı** — aynı Wi-Fi'deki telefonun tarayıcısından
 
 ## Yapı
 
@@ -72,6 +88,7 @@ Anahtar gerekmez: film ve dizi bilgileri, afişler, bölümler ve arama Stremio'
 | `app/index.html` | Arayüzün tamamı (HTML/CSS/JS) |
 | `app/free.js` | Ücretsiz kaynak bulma (Internet Archive, YouTube onaylı kanallar) ve dahili oynatıcı |
 | `app/addons.js` | Stremio eklenti desteği, kaynak listesi, altyazılar, katalog satırları, oynatma ayarları; Vitrin oynatıcısı ve torrent köprüsü, izlemeye devam et, sonraki bölüm |
+| `app/cloud.js` | Vitrin hesabı: Supabase ile bulut eşitleme (giriş, jeton yenileme, çek → birleştir → gönder) |
 | `app/extras.js` | Stremio hesabı, Trakt, anime/meta, eklenti araması, oynatıcı menüleri, kumanda, senkron, stremio:// bağlantıları, güncellemeler |
 | `mpv/` | Vitrin oynatıcısının ayarları (`mpv.conf`), kısayolları (`input.conf`) ve menü betiği (`scripts/vitrin.lua`) |
 | `.github/workflows/release.yml` | `v*` etiketi gönderilince derleyip paketler, GitHub Releases'e yükler |
@@ -81,6 +98,7 @@ Anahtar gerekmez: film ve dizi bilgileri, afişler, bölümler ve arama Stremio'
 | `app/logos/` | Kanal logoları (iptv-org veritabanından) |
 | `app/hls.min.js` | [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0) |
 | `app/adhosts.txt` | Reklam/takip alan adı listesi (StevenBlack + yoyo) |
+| `linux/` | TV kutusu: Node arka tarafı (`vitrin-server.js`), Electron uygulaması (`app/`), kumanda gezinmesi (`tvnav.js`), ses ve Bluetooth kulaklık (`audio.js`, `tvaudio.js`), odak bekçisi ve kulaklık tuşu (`focusguard.py`), fare gizleyici, kurulum (`install.sh`, `kiosk.sh`) |
 | `build.ps1` | WebView2 SDK'sını, libmpv'yi (`libmpv-2.dll`) ve torrent motorunu (`engine\`) indirip `Vitrin.exe`'yi derler; libmpv ya da motor indirilemezse Vitrin onlarsız da çalışır |
 
 ## Sürüm yayınlamak
