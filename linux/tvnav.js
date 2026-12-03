@@ -203,5 +203,7 @@
     L.forEach(function (e) { var c = center(e), d = Math.hypot(c.x - last.x, c.y - last.y) + (e.className === last.cls ? 0 : 60); if (d < bdd) { bdd = d; bx = e; } });
     if (bx && bdd < 250) { cur = bx; bx.classList.add('tvf'); }
   }, 400);
+  // test kancası (CDP ile otomatik gezinme testi için; davranışı değiştirmez)
+  window.__tvnav = { cur: function () { return cur; }, set: setCur, pick: pick, cands: cands, layer: layer };
   addEventListener('mousemove', function () { document.body.classList.remove('tvkeys'); }, { passive: true });
 })();
