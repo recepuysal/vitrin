@@ -292,6 +292,7 @@ class Player {
       s.on('error', () => {});
       // TV kumandası: OK duraklat/oynat, Geri ve Ana sayfa oynatıcıdan çıkar (Windows'taki ENTER=tam ekran burada gereksiz)
       [['ENTER', 'cycle pause'], ['KP_ENTER', 'cycle pause'], ['GO_BACK', 'quit'], ['HOME', 'quit'], ['PLAYPAUSE', 'cycle pause']].forEach(([k, c]) => this.send({ command: ['keybind', k, c] }));
+      this.send({ command: ['script-message', 'vitrin-tv'] });   // alt çubukta kumandayla gezinme (vitrin_osc.lua)
       [['time-pos'], ['duration'], ['eof-reached'], ['paused-for-cache'], ['core-idle'], ['pause'], ['volume'], ['media-title'], ['fullscreen']].forEach(([p], i) => this.send({ command: ['observe_property', i + 1, p] }));
       for (const m of this.q.splice(0)) this.send(m);
     });

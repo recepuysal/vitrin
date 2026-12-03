@@ -139,7 +139,9 @@ local function hit(name, x, y, w, h, fn) st.hits[#st.hits + 1] = { name = name, 
 local function over(x, y, w, h) return st.mx >= x and st.mx <= x + w and st.my >= y and st.my <= y + h end
 
 local SC = 1
-local function render()
+local kf, kfT = nil, 0   -- kumandayla seçili düğme (TV)
+local render
+local function render_()
     local pw, ph = mp.get_osd_size()
     if not pw or pw <= 0 then return end
     SC = math.max(0.7, math.min(3, ph / 1080))   -- 4K ekranda da aynı boyut
@@ -148,7 +150,7 @@ local function render()
     local dur = mp.get_property_number('duration', 0)
     local paused = mp.get_property_bool('pause', false)
     local idle = mp.get_property_bool('idle-active', false)
-    local controls = not idle and (st.drag or paused or now() - st.last < 2.6 or (st.my >= 0 and st.my > H - 150))
+    local controls = not idle and (kf ~= nil or st.drag or paused or now() - st.last < 2.6 or (st.my >= 0 and st.my > H - 150))
     local sk = not idle and current_skip(t, dur) or nil
     st.hits = {}
     local ev = {}
@@ -240,6 +242,10 @@ local function render()
         if st.info.cast then pill('cast', 'TV’ye gönder', function() mp.commandv('script-message', 'vitrin-cast') end, false, true) end
         pill('aud', 'Ses', function() track_menu('audio') end, false, true)
         pill('sub', 'Altyazı', function() track_menu('sub') end, false, true)
+        -- kumanda seçimi: düğmenin çevresinde çerçeve
+        if kf then for _, h in ipairs(st.hits) do if h.name == kf then
+            ev[#ev + 1] = shape(rr(h.x - 4, h.y - 4, h.w + 8, h.h + 8, 16) .. ' ' .. rr(h.x - 1, h.y - 1, h.w + 2, h.h + 2, 13), ACC, 0)
+        end end end
     end
 
     -- yükleniyor
@@ -277,6 +283,58 @@ local function render()
     end
     st.shown = controls
 end
+
+render = render_
+
+-- kumanda (TV): Aşağı alt çubuğa iner, Sağ/Sol düğmeler arasında gezer, OK seçer, Yukarı ya da Geri çıkar
+local KF_KEYS = { 'LEFT', 'RIGHT', 'ENTER', 'KP_ENTER', 'UP', 'DOWN', 'ESC', 'BS', 'GO_BACK' }
+local STAY = { play = true, b10 = true, f10 = true, vol = true }
+local function kbtns()
+    local b = {}
+    for _, h in ipairs(st.hits) do if h.fn and h.name ~= 'seek' and h.name ~= 'skip' then b[#b + 1] = h end end
+    table.sort(b, function(a, c) return a.x < c.x end)
+    return b
+end
+local function kf_end()
+    if not kf then return end
+    kf = nil
+    for _, k in ipairs(KF_KEYS) do mp.remove_key_binding('vkf_' .. k) end
+    st.last = now(); render()
+end
+local function kf_move(d)
+    local b = kbtns(); if #b == 0 then return end
+    local i = 1
+    for j, h in ipairs(b) do if h.name == kf then i = j end end
+    kf = b[math.max(1, math.min(#b, i + d))].name
+    kfT = now(); st.last = now(); render()
+end
+local function kf_go()
+    for _, h in ipairs(kbtns()) do if h.name == kf then
+        if not STAY[h.name] then kf_end() end   -- menü açılınca tuşlar menüye gitsin
+        h.fn(); kfT = now(); st.last = now(); render(); return
+    end end
+end
+local function kf_start()
+    st.last = now(); kf = ''; render()
+    local b = kbtns(); if #b == 0 then kf = nil; return end
+    kf = 'sub'; local has = false
+    for _, h in ipairs(b) do if h.name == 'sub' then has = true end end
+    if not has then kf = b[1].name end
+    kfT = now()
+    local function bind(k, fn, rep) mp.add_forced_key_binding(k, 'vkf_' .. k, fn, rep and { repeatable = true } or nil) end
+    bind('LEFT', function() kf_move(-1) end, true)
+    bind('RIGHT', function() kf_move(1) end, true)
+    bind('ENTER', kf_go); bind('KP_ENTER', kf_go)
+    bind('DOWN', function() kfT = now(); st.last = now(); render() end)
+    for _, k in ipairs({ 'UP', 'ESC', 'BS', 'GO_BACK' }) do bind(k, kf_end) end
+    render()
+end
+mp.register_script_message('vitrin-tv', function()
+    if st.tv then return end
+    st.tv = true
+    mp.add_forced_key_binding('DOWN', 'vitrin_tv_down', function() if not kf then kf_start() end end)
+end)
+mp.add_periodic_timer(1, function() if kf and now() - kfT > 10 then kf_end() end end)   -- 10 sn dokunulmazsa çubuk kapanır
 
 -- fare
 local function seek_at(x, exact)
