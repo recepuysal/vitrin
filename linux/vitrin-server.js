@@ -27,7 +27,7 @@ const version = () => readText(path.join(APP, 'version.txt')) || readText(path.j
 
 // ---------------- WebSocket (sayfa ↔ sunucu), bağımlılıksız ----------------
 const clients = new Set();
-function wsAccept(req, sock) {
+function wsAccept(req, sock, allow) {   // allow: yalnızca izin verilen mesajlar (telefon)
   const acc = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
   sock.setNoDelay(true);
@@ -55,7 +55,7 @@ function wsAccept(req, sock) {
       if (mask) for (let i = 0; i < p.length; i++) p[i] ^= mask[i & 3];
       if (op === 8) { sock.end(); return; }
       if (op === 9) { sock.write(Buffer.concat([Buffer.from([0x8a, p.length]), p])); continue; }
-      if (op === 0 || op === 1) { frags.push(p); if (fin) { const m = Buffer.concat(frags).toString('utf8'); frags = []; onMessage(m, c); } }
+      if (op === 0 || op === 1) { frags.push(p); if (fin) { const m = Buffer.concat(frags).toString('utf8'); frags = []; if (!allow || allow(m)) onMessage(m, c); } }
     }
   });
   const bye = () => clients.delete(c);
@@ -560,10 +560,13 @@ function remoteSet(on) {
 // ---------------- HTTP sunucusu: sayfa, köprü, hizmet çalışanı, aracı ----------------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2' };
 const OWN = new Set([`http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`]);
-const srv = http.createServer(async (req, res) => {
+const srv = http.createServer((req, res) => serve(req, res, false));
+// phone: telefon sunucusundan gelen istek (phone.js); arayüz aynı, TV'ye özgü betikler yerine telefon betiği eklenir
+async function serve(req, res, phone) {
   try {
     const u = new URL(req.url, 'http://x');
-    if (u.pathname === '/_linux/kulaklik') {   // kumandadaki kulaklık tuşu (focusguard.py); yalnızca bu makineden, POST
+    if (u.pathname === '/_linux/kulaklik') {
+      if (phone) { res.writeHead(403); return res.end(); }   // kumandadaki kulaklık tuşu (focusguard.py); yalnızca bu makineden, POST
       if (req.method !== 'POST' || req.headers['sec-fetch-site'] || req.headers.origin) { res.writeHead(403); return res.end(); }
       AUDIO.toggle().catch(e => log('ses', 'kulaklık tuşu: ' + e.message)); res.writeHead(204); return res.end();
     }
@@ -572,7 +575,7 @@ const srv = http.createServer(async (req, res) => {
       return relay(req, res, u.searchParams.get('u') || '');
     }
     if (u.pathname === '/_linux/relayhosts') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(relayList())); }
-    const LJS = { '/_linux/bridge.js': 'bridge.js', '/_linux/tvnav.js': 'tvnav.js', '/_linux/tvaudio.js': 'tvaudio.js', '/vitrin-sw.js': 'sw.js' };
+    const LJS = { '/_linux/bridge.js': 'bridge.js', '/_linux/tvnav.js': 'tvnav.js', '/_linux/tvaudio.js': 'tvaudio.js', '/_linux/phone-client.js': 'phone-client.js', '/vitrin-sw.js': 'sw.js' };
     if (LJS[u.pathname]) {
       const f = path.join(__dirname, LJS[u.pathname]);
       res.writeHead(200, { 'content-type': TYPES['.js'], 'cache-control': 'no-cache' }); return res.end(fs.readFileSync(f));
@@ -581,11 +584,15 @@ const srv = http.createServer(async (req, res) => {
     const f = path.normalize(path.join(APP, p));
     if (!f.startsWith(APP + path.sep)) { res.writeHead(403); return res.end(); }
     let body; try { body = await fsp.readFile(f); } catch { res.writeHead(404); return res.end(); }
-    if (p === '/index.html') body = Buffer.from(body.toString('utf8').replace(/<head>/i, '<head><script src="/_linux/bridge.js"></script><script src="/_linux/tvnav.js" defer></script><script src="/_linux/tvaudio.js" defer></script>'));
+    if (p === '/index.html') body = Buffer.from(body.toString('utf8').replace(/<head>/i, phone
+      ? '<head><script src="/_linux/bridge.js"></script><script src="/_linux/phone-client.js"></script>' + PHONE.head
+      : '<head><script src="/_linux/bridge.js"></script><script src="/_linux/tvnav.js" defer></script><script src="/_linux/tvaudio.js" defer></script>'));
     res.writeHead(200, { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' });
     res.end(body);
   } catch (e) { log('istek', req.url, e.message); try { res.writeHead(500); res.end(); } catch {} }
-});
+}
+// telefonda izleme: aynı ağdan (ve Tailscale'den) PIN'li ikinci sunucu, filmi iPhone'a HLS olarak çevirir (phone.js)
+const PHONE = require('./phone')({ serve, wsAccept, log, DATA, pin: () => readText(PIN_FILE), lanIp });
 srv.on('upgrade', (req, sock) => {
   if (req.url !== '/_linux/ws' || !OWN.has(req.headers.origin)) { sock.destroy(); return; }   // başka sitelerin bağlanmasına izin yok
   wsAccept(req, sock);

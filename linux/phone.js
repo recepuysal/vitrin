@@ -1,0 +1,175 @@
+// Vitrin TV kutusu: telefonda izleme.
+// Aynı Wi-Fi'den (ve Tailscale'den) http://<C40>:8789/?k=<PIN> — Vitrin arayüzünün tamamı telefonda açılır.
+// Oynatılan film iPhone'un oynatabildiği HLS'e (H.264 + AAC) çevrilir; çeviriyi ekran kartı (VAAPI) yapar.
+// Oynatma listesi baştan filmin tam süresiyle yazılır (6 sn'lik parçalar); istenen parça yoksa ffmpeg o saniyeden
+// başlatılır. Böylece telefonda ileri-geri sarma, kaldığın yerden devam ve süre çubuğu doğru çalışır.
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
+const { spawn, execFile } = require('child_process');
+
+const PORT = +process.env.VITRIN_PHONE_PORT || 8789;
+const SEG = 6;                                   // parça süresi (sn)
+const TMP = path.join(os.tmpdir(), 'vitrin-telefon');
+const RENDER = '/dev/dri/renderD128';
+// telefon yalnızca bunları isteyebilir: TV'de bir şey açtıramaz, oynatıcıyı, sesi, pencereyi yönetemez
+const ALLOW = /^(state$|caps$|http:|get:|cors:|offers:|torrent:|jserr:)/;
+
+module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
+  fs.rmSync(TMP, { recursive: true, force: true }); fs.mkdirSync(TMP, { recursive: true });
+
+  // ---------- giriş: ?k=PIN bir kez, sonra çerez; yanlış PIN denemesi sınırlı ----------
+  const fails = new Map();
+  const cookieOk = req => { const p = pin(); return !!p && new RegExp('(?:^|;\\s*)vp=' + p + '(?:;|$)').test(req.headers.cookie || ''); };
+  function auth(req, res, u) {
+    const ip = req.socket.remoteAddress || '', f = fails.get(ip) || { n: 0, t: 0 };
+    if (f.n >= 10 && Date.now() - f.t < 10 * 60e3) { res.writeHead(429, { 'content-type': 'text/plain; charset=utf-8' }); res.end('Çok fazla yanlış PIN. 10 dakika sonra dene.'); return false; }
+    if (cookieOk(req)) return true;
+    const k = u.searchParams.get('k');
+    if (k && k === pin()) {
+      fails.delete(ip);
+      u.searchParams.delete('k');
+      res.writeHead(302, { 'set-cookie': `vp=${k}; Max-Age=31536000; Path=/; HttpOnly; SameSite=Lax`, location: u.pathname + (u.search || '') });
+      res.end(); return false;
+    }
+    if (k) fails.set(ip, { n: f.n + 1, t: Date.now() });
+    res.writeHead(403, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(`<meta name=viewport content="width=device-width,initial-scale=1"><body style="background:#0b0b10;color:#eee;font:18px -apple-system,sans-serif;padding:40px 24px">
+      <h2>Vitrin</h2><p>Telefonda açmak için TV'deki Ayarlar › Telefon bölümündeki adresi kullan ya da PIN'i yaz:</p>
+      <form><input name=k inputmode=numeric autocomplete=one-time-code style="font-size:22px;padding:10px;width:160px;border-radius:10px;border:0"> <button style="font-size:20px;padding:10px 18px;border-radius:10px;border:0">Aç</button></form>`);
+    return false;
+  }
+
+  // ---------- çeviri oturumları ----------
+  const S = new Map();                           // id -> oturum
+  const run = (cmd, args, ms) => new Promise(r => execFile(cmd, args, { timeout: ms, maxBuffer: 8e6, encoding: 'utf8' }, (e, out) => r(e ? null : out)));
+  const hdrArgs = h => { const s = Object.entries(h || {}).filter(([k, v]) => /^[\w-]+$/.test(k) && typeof v === 'string' && !/[\r\n]/.test(v)).map(([k, v]) => k + ': ' + v + '\r\n').join(''); return s ? ['-headers', s] : []; };
+
+  async function probe(url, headers) {
+    const out = await run('ffprobe', ['-v', 'error', ...hdrArgs(headers), '-show_entries', 'format=duration:stream=index,codec_type,codec_name,pix_fmt,height,color_transfer:stream_tags=language', '-of', 'json', url], 90000);
+    if (!out) return null;
+    try { return JSON.parse(out); } catch { return null; }
+  }
+  async function session(url, headers) {
+    for (const s of S.values()) if (s.url === url) { s.last = Date.now(); return s; }
+    for (const s of S.values()) stop(s, true);   // C40 aynı anda bir çeviri yapar
+    const id = crypto.randomBytes(6).toString('hex'), dir = path.join(TMP, id);
+    fs.mkdirSync(dir, { recursive: true });
+    const s = { id, url, headers, dir, last: Date.now(), proc: null, from: -1, sw: false };
+    S.set(id, s);
+    const info = await probe(url, headers);
+    const st = (info && info.streams) || [], v = st.find(x => x.codec_type === 'video');
+    const auds = st.filter(x => x.codec_type === 'audio');
+    // ses: Türkçe varsa o (telefonda altyazı yok; dublaj tercih), yoksa ilk
+    const a = auds.find(x => /^(tur|tr)$/i.test((x.tags && x.tags.language) || '')) || auds[0];
+    s.dur = +(info && info.format && info.format.duration) || 0;
+    s.v = v ? v.index : null; s.a = a ? a.index : null;
+    s.hdr = !!(v && /smpte2084|arib-std-b67/.test(v.color_transfer || ''));
+    if (!info || s.v === null || !s.dur) { log('telefon', 'çözümlenemedi', url.slice(0, 120)); s.bad = true; }
+    else log('telefon', `oturum ${id}: ${Math.round(s.dur / 60)} dk, ${v.codec_name} ${v.height || '?'}p${s.hdr ? ' HDR' : ''}, ses ${a ? (a.codec_name + ' ' + ((a.tags && a.tags.language) || '')) : 'yok'}`);
+    return s;
+  }
+  function playlist(s) {
+    const n = Math.ceil(s.dur / SEG), L = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:' + SEG, '#EXT-X-MEDIA-SEQUENCE:0', '#EXT-X-PLAYLIST-TYPE:VOD'];
+    for (let i = 0; i < n; i++) L.push('#EXTINF:' + Math.min(SEG, s.dur - i * SEG).toFixed(3) + ',', 'seg' + i + '.ts');
+    L.push('#EXT-X-ENDLIST');
+    return L.join('\n') + '\n';
+  }
+  function start(s, i) {
+    stop(s);
+    for (const f of fs.readdirSync(s.dir)) if (/^seg\d+\.ts/.test(f) && +f.match(/\d+/)[0] >= i) try { fs.unlinkSync(path.join(s.dir, f)); } catch {}
+    const t = i * SEG, hw = !s.sw && fs.existsSync(RENDER);
+    const vf = hw ? 'scale_vaapi=w=-2:h=\'min(ih,1080)\':format=nv12' : 'scale=-2:\'min(ih,1080)\',format=yuv420p';
+    const args = ['-hide_banner', '-loglevel', 'error', '-nostdin',
+      ...(hw ? ['-hwaccel', 'vaapi', '-hwaccel_device', RENDER, '-hwaccel_output_format', 'vaapi'] : []),
+      '-ss', String(t), ...hdrArgs(s.headers), '-i', s.url,
+      '-map', '0:' + s.v, ...(s.a !== null ? ['-map', '0:' + s.a] : []),
+      '-vf', vf,
+      ...(hw ? ['-c:v', 'h264_vaapi', '-b:v', '6M', '-maxrate', '9M', '-bufsize', '12M'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23']),
+      '-force_key_frames', 'expr:gte(t,n_forced*' + SEG + ')',
+      '-c:a', 'aac', '-ac', '2', '-b:a', '160k',
+      '-output_ts_offset', String(t), '-muxdelay', '0',
+      '-f', 'hls', '-hls_time', String(SEG), '-hls_list_size', '0', '-hls_flags', 'temp_file+independent_segments',
+      '-start_number', String(i), '-hls_segment_filename', path.join(s.dir, 'seg%d.ts'), path.join(s.dir, 'ff.m3u8')];
+    const p = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let err = ''; p.stderr.on('data', d => { err = (err + d).slice(-1500); });
+    const t0 = Date.now();
+    p.on('exit', code => {
+      if (s.proc === p) s.proc = null;
+      if (code && !p.killed) {
+        log('telefon', 'ffmpeg ' + code + ': ' + err.trim().split('\n').slice(-2).join(' | '));
+        // ekran kartıyla olmadıysa (örn. desteklenmeyen biçim) işlemciyle bir kez daha dene
+        if (hw && Date.now() - t0 < 20000) { s.sw = true; start(s, i); }
+      }
+    });
+    s.proc = p; s.from = i;
+  }
+  function stop(s, drop) {
+    if (s.proc) { try { s.proc.kill('SIGKILL'); } catch {} s.proc = null; }
+    if (drop) { S.delete(s.id); fs.rmSync(s.dir, { recursive: true, force: true }); }
+  }
+  const produced = s => { let m = -1; for (const f of fs.readdirSync(s.dir)) { const x = f.match(/^seg(\d+)\.ts$/); if (x && +x[1] > m) m = +x[1]; } return m; };
+  async function segment(s, i, res) {
+    const f = path.join(s.dir, 'seg' + i + '.ts');
+    if (!fs.existsSync(f)) {
+      // çalışan çeviri bu parçaya yakında gelecekse bekle, değilse o saniyeden yeniden başlat
+      const p = produced(s);
+      if (!s.proc || i < s.from || i > Math.max(p, s.from) + 4) start(s, i);
+      for (let w = 0; w < 600 && !fs.existsSync(f); w++) {
+        await new Promise(r => setTimeout(r, 100));
+        if (!s.proc && !fs.existsSync(f)) { if (w > 30) break; }
+      }
+      if (!fs.existsSync(f)) { res.writeHead(503); return res.end(); }
+    }
+    s.last = Date.now();
+    res.writeHead(200, { 'content-type': 'video/mp2t', 'cache-control': 'no-store' });
+    fs.createReadStream(f).pipe(res);
+    // eski parçaları sil (geri sarınca yeniden üretilir): diski doldurmasın
+    for (const g of fs.readdirSync(s.dir)) { const x = g.match(/^seg(\d+)\.ts$/); if (x && +x[1] < i - 20) try { fs.unlinkSync(path.join(s.dir, g)); } catch {} }
+  }
+  // kullanılmayan oturumu kapat: telefon kapandıysa ekran kartı boşuna çalışmasın
+  setInterval(() => { for (const s of S.values()) if (Date.now() - s.last > 90e3) { log('telefon', 'oturum kapandı ' + s.id); stop(s, true); } }, 15e3);
+
+  // ---------- sunucu ----------
+  const srv = http.createServer(async (req, res) => {
+    try {
+      const u = new URL(req.url, 'http://x');
+      if (u.pathname === '/manifest.webmanifest') {
+        res.writeHead(200, { 'content-type': 'application/manifest+json' });
+        return res.end(JSON.stringify({ name: 'Vitrin', short_name: 'Vitrin', start_url: '/', display: 'standalone', background_color: '#0b0b10', theme_color: '#0b0b10', icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png' }] }));
+      }
+      if (u.pathname === '/icon.png') return serve(req, res, true);   // ana ekran simgesi girişsiz
+      if (!auth(req, res, u)) return;
+      if (u.pathname === '/_phone/play') {
+        // oynatılacak adres → oturum → oynatma listesi
+        const url = u.searchParams.get('u') || ''; let h = {}; try { h = JSON.parse(u.searchParams.get('h') || '{}'); } catch {}
+        if (!/^https?:\/\//i.test(url)) { res.writeHead(400); return res.end(); }
+        const s = await session(url, h);
+        if (s.bad) { res.writeHead(502); return res.end(); }
+        res.writeHead(302, { location: '/_phone/s/' + s.id + '/index.m3u8', 'cache-control': 'no-store' }); return res.end();
+      }
+      const m = u.pathname.match(/^\/_phone\/s\/([0-9a-f]{12})\/(index\.m3u8|seg(\d+)\.ts)$/);
+      if (m) {
+        const s = S.get(m[1]); if (!s) { res.writeHead(404); return res.end(); }
+        s.last = Date.now();
+        if (m[2] === 'index.m3u8') { res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl', 'cache-control': 'no-store' }); return res.end(playlist(s)); }
+        return segment(s, +m[3], res);
+      }
+      return serve(req, res, true);
+    } catch (e) { log('telefon', req.url, e.message); try { res.writeHead(500); res.end(); } catch {} }
+  });
+  srv.on('upgrade', (req, sock) => {
+    const host = req.headers.host || '', origin = req.headers.origin || '';
+    if (req.url !== '/_linux/ws' || !cookieOk(req) || origin.replace(/^https?:\/\//, '') !== host) { sock.destroy(); return; }
+    wsAccept(req, sock, m => ALLOW.test(m));
+  });
+  srv.on('error', e => log('telefon', e.message));
+  srv.listen(PORT, '0.0.0.0', () => log('telefon: http://' + lanIp() + ':' + PORT + '/?k=…'));
+
+  return {
+    port: PORT,
+    url: () => 'http://' + lanIp() + ':' + PORT + '/?k=' + pin(),
+    // telefonda ana ekrana eklenebilen tam ekran uygulama; çentikli ekranlarda kenarlara taşmasın
+    head: '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">' +
+      '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Vitrin"><link rel="apple-touch-icon" href="/icon.png"><link rel="manifest" href="/manifest.webmanifest">',
+  };
+};
