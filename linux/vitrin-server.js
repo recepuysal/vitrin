@@ -95,6 +95,7 @@ function onMessage(m, c) {
     if (m.startsWith('cast:')) { const d = J(after('cast:')) || {}; return post('cast:' + JSON.stringify({ op: d.op, rid: d.rid, id: d.id, ok: false, err: 'Bu cihaz zaten televizyona bağlı' })); }
     if (m.startsWith('boost:')) return boost(after('boost:'));
     if (m.startsWith('proto:')) return post('proto:off');
+    if (m.startsWith('audio:')) return void AUDIO.handle(m).catch(e => log('ses', e.message));
     if (m.startsWith('remote:')) return remoteSet(after('remote:') === 'on');
     if (m === 'syncpick') { const d = path.join(os.homedir(), 'Vitrin-Esitleme'); fs.mkdirSync(d, { recursive: true }); return post('syncdir:' + d); }
     if (m.startsWith('syncread:')) return syncRead(J(after('syncread:')));
@@ -262,6 +263,11 @@ function edgeArgs() {
 // ---------------- mpv oynatıcı (ayrı pencere, JSON IPC) ----------------
 // Windows'taki gömülü libmpv'nin karşılığı. Aynı mpv/ klasörü (input.conf, vitrin.lua, vitrin_osc.lua) kullanılır.
 let player = null;
+// gece modu: sessiz konuşmaları yükseltir, ani yüksek sesleri bastırır (dinamik ses normalleştirme)
+const NIGHT_AF = '@night:lavfi=[dynaudnorm=f=250:g=15:p=0.95:m=8]';
+// ses çıkışı / Bluetooth kulaklık (linux/audio.js)
+const AUDIO = require('./audio')({ post, log, dataDir: DATA, osd: t => { if (player && !player.closed) player.osd(t, 3500); } });
+AUDIO.onNight = on => { if (player && !player.closed) player.cmd('af', on ? 'add' : 'remove', on ? NIGHT_AF : '@night'); };
 class Player {
   constructor() {
     this.key = ''; this.alive = false; this.closed = false; this.prop = {}; this.reqs = new Map(); this.rid = 0; this.q = [];
@@ -270,7 +276,7 @@ class Player {
     try { fs.unlinkSync(this.sock); } catch {}
     const args = ['--idle=yes', '--force-window=immediate', '--fullscreen', '--keep-open=yes', '--osc=no', '--terminal=no',
       '--config-dir=' + path.join(ROOT, 'mpv'), '--input-ipc-server=' + this.sock, '--user-agent=' + UA, '--title=Vitrin — oynatıcı',
-      '--hwdec=vaapi,auto-safe', '--vo=gpu', ...GPU_LIGHT, ...edgeArgs(), '--cursor-autohide=2500', '--sub-font=Noto Sans', '--osd-font=Noto Sans', '--background-color=#000000'];
+      '--hwdec=vaapi,auto-safe', '--vo=gpu', ...GPU_LIGHT, ...edgeArgs(), ...(AUDIO.night() ? ['--af=' + NIGHT_AF] : []), '--cursor-autohide=2500', '--sub-font=Noto Sans', '--osd-font=Noto Sans', '--background-color=#000000'];
     this.proc = spawn('mpv', args, { stdio: 'ignore' });
     this.proc.on('error', e => { log('mpv başlatılamadı', e.message); post('mpverr:init'); this.finish(); });
     this.proc.on('exit', code => { log('mpv kapandı', code); this.finish(); });
@@ -560,7 +566,7 @@ const srv = http.createServer(async (req, res) => {
       return relay(req, res, u.searchParams.get('u') || '');
     }
     if (u.pathname === '/_linux/relayhosts') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(relayList())); }
-    const LJS = { '/_linux/bridge.js': 'bridge.js', '/_linux/tvnav.js': 'tvnav.js', '/vitrin-sw.js': 'sw.js' };
+    const LJS = { '/_linux/bridge.js': 'bridge.js', '/_linux/tvnav.js': 'tvnav.js', '/_linux/tvaudio.js': 'tvaudio.js', '/vitrin-sw.js': 'sw.js' };
     if (LJS[u.pathname]) {
       const f = path.join(__dirname, LJS[u.pathname]);
       res.writeHead(200, { 'content-type': TYPES['.js'], 'cache-control': 'no-cache' }); return res.end(fs.readFileSync(f));
@@ -569,7 +575,7 @@ const srv = http.createServer(async (req, res) => {
     const f = path.normalize(path.join(APP, p));
     if (!f.startsWith(APP + path.sep)) { res.writeHead(403); return res.end(); }
     let body; try { body = await fsp.readFile(f); } catch { res.writeHead(404); return res.end(); }
-    if (p === '/index.html') body = Buffer.from(body.toString('utf8').replace(/<head>/i, '<head><script src="/_linux/bridge.js"></script><script src="/_linux/tvnav.js" defer></script>'));
+    if (p === '/index.html') body = Buffer.from(body.toString('utf8').replace(/<head>/i, '<head><script src="/_linux/bridge.js"></script><script src="/_linux/tvnav.js" defer></script><script src="/_linux/tvaudio.js" defer></script>'));
     res.writeHead(200, { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' });
     res.end(body);
   } catch (e) { log('istek', req.url, e.message); try { res.writeHead(500); res.end(); } catch {} }
