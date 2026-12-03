@@ -4,7 +4,7 @@
   var SEL = '.card[data-i], .sitem, .switch, button, a[href], input, select, textarea, [data-v], [tabindex]:not([tabindex="-1"]), .chip, .ep, .season, [onclick]';
   var cur = null, back = [], last = null, lastLayer = null;
   var st = document.createElement('style');
-  st.textContent = '/* seçili öğe: uygulamanın kendi diliyle — beyaz ince halka, hafif büyüme, yumuşak geçiş */.tvf{outline:none!important;position:relative;z-index:5}.card .ph{transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s,filter .22s}.card.tvf .ph{transform:scale(1.07);box-shadow:0 0 0 3px rgba(255,255,255,.92),0 14px 36px rgba(0,0,0,.65)!important}.card.tvf .t{color:#fff}body.tvkeys .scroller:has(.tvf) .card:not(.tvf) .ph{filter:brightness(.62)}body.tvkeys :is(button,a,[data-v],.chip,.ep,.season,[onclick],[tabindex]){transition:transform .18s,box-shadow .18s,background .18s,color .18s}.tvf:not(.card){box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 20px rgba(0,0,0,.5)!important;transform:scale(1.05)}.btn.tvf:not(.pri){background:var(--tx,#f4f4f7)!important;color:#111!important}input.tvf,select.tvf,textarea.tvf{transform:none;box-shadow:0 0 0 2px rgba(255,255,255,.9)!important}' +
+  st.textContent = '/* seçili öğe: uygulamanın kendi diliyle — beyaz ince halka, hafif büyüme, yumuşak geçiş */.tvf{outline:none!important;position:relative;z-index:5}.card .ph{transition:transform .16s cubic-bezier(.2,.7,.2,1),box-shadow .16s,opacity .16s}.card.tvf .ph{transform:scale(1.07);box-shadow:0 0 0 3px rgba(255,255,255,.92),0 14px 36px rgba(0,0,0,.65)!important}.card.tvf .t{color:#fff}body.tvkeys .scroller:has(.tvf) .card:not(.tvf) .ph{opacity:.6}body.tvkeys :is(button,a,[data-v],.chip,.ep,.season,[onclick],[tabindex]){transition:transform .18s,box-shadow .18s,background .18s,color .18s}.tvf:not(.card){box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 20px rgba(0,0,0,.5)!important;transform:scale(1.05)}.btn.tvf:not(.pri){background:var(--tx,#f4f4f7)!important;color:#111!important}input.tvf,select.tvf,textarea.tvf{transform:none;box-shadow:0 0 0 2px rgba(255,255,255,.9)!important}' +
     '.bd,.bd *{animation:none!important}' +
     // seçilince büyüyen afiş satır kutusunun üstünden/altından kırpılmasın: pay aç, düzen kaymasın diye boşluğu geri al
     '.scroller{padding-top:22px!important;padding-bottom:26px!important;margin-top:-14px;margin-bottom:-10px}' +   // TV kutusu: büyük afişin sürekli yakınlaşması işlemciyi ısıtır, kapalı
@@ -15,12 +15,17 @@
     if (!e.isConnected || e.disabled) return false;
     var r = e.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) return false;
+    if (r.bottom < -innerHeight || r.top > innerHeight * 2 || r.right < -innerWidth || r.left > innerWidth * 2) return false;
     var cs = getComputedStyle(e);
     if (cs.visibility === 'hidden' || cs.pointerEvents === 'none' || +cs.opacity === 0) return false;
     return e.offsetParent !== null || cs.position === 'fixed';
   }
   // en üstteki katman: soru kutusu > ayrıntı penceresi > sayfa
-  function layer() {
+  // katman ve sabit-öğe sonuçları aynı tuş işlemi boyunca bir kez hesaplanır, sonra kendiliğinden silinir
+  var LC = null, FX = null;
+  function fresh() { if (!FX) { FX = new Map(); setTimeout(function () { LC = null; FX = null; }, 0); } }
+  function layer() { fresh(); return LC || (LC = layer0()); }
+  function layer0() {
     var a = document.getElementById('ask'); if (a) return a;
     // en üstteki açık tam ekran katman (kaynaklar listesi, ayrıntı penceresi, ayarlar vb.): z-index en yüksek olan
     var best = null, bz = -1;
@@ -99,7 +104,8 @@
     });
     return best2;
   }
-  function fixedish(e) { for (var x = e; x && x !== document.body; x = x.parentElement) { var p = getComputedStyle(x).position; if (p === 'fixed' || p === 'sticky') return p; } return ''; }
+  function fixedish(e) { fresh(); if (FX.has(e)) return FX.get(e); var v = fixedish0(e); FX.set(e, v); return v; }
+  function fixedish0(e) { for (var x = e; x && x !== document.body; x = x.parentElement) { var p = getComputedStyle(x).position; if (p === 'fixed' || p === 'sticky') return p; } return ''; }
   function setCur(e) {
     if (cur) cur.classList.remove('tvf');
     cur = e; if (!e) return;
@@ -107,9 +113,8 @@
     var lr = e.getBoundingClientRect(); last = { x: lr.left + lr.width / 2, y: lr.top + lr.height / 2, cls: e.className.replace(' tvf', '') }; lastLayer = layer();
     if (e.closest('#top') && layer() === document) scrollTo({ top: 0, behavior: 'smooth' });   // yalnızca üst menü seçilince başa dön
     if (e.matches('input,select,textarea,button,a')) e.focus({ preventScroll: true }); else if (document.activeElement && document.activeElement !== document.body && !e.contains(document.activeElement)) document.activeElement.blur();
-    e.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-    var r = e.getBoundingClientRect();
-    if (r.top < 90 || r.bottom > innerHeight - 20) e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    var r = e.getBoundingClientRect(), off = r.top < 90 || r.bottom > innerHeight - 20;
+    e.scrollIntoView({ block: off ? 'center' : 'nearest', inline: 'center', behavior: 'smooth' });
   }
   // seçili öğenin (yoksa üst katmanın) kaydırılabilir kutusunu bul ve bir adım kaydır; kaydırdıysa true
   function scroller(e) {
