@@ -556,7 +556,7 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 // ---- members (local) ----
-const UKEYS = ['addonsGone', 'addonsDefIds', 'mylist', 'seen', 'watched', 'oner', 'settings', 'profile', 'addons', 'cw', 'hist', 'epw', 'trakt', 'wstats', 'k2m', 'cloud', 'wstatsOther', 'gone'];
+const UKEYS = ['addonsGone', 'addonsDefIds', 'mylist', 'seen', 'watched', 'oner', 'settings', 'profile', 'addons', 'cw', 'hist', 'epw', 'trakt', 'wstats', 'k2m', 'cloud', 'wstatsOther', 'gone', 'listGone', 'seenGone', 'seenAt'];
 const sess = { get() { try { return localStorage.getItem('session') || sessionStorage.getItem('session') || ''; } catch { return ''; } } };
 let USERS = store.get('users', []);
 let UID = sess.get();
@@ -607,16 +607,20 @@ let seen = store.get('seen', []);       // ["movie:123"]
 const k = it => it.type + ':' + it.id;
 const inList = it => myList.some(x => k(x) === k(it));
 const isSeen = it => seen.includes(k(it));
+// Çıkarma kayıtları (listGone / seenGone, zamanlı) eşitlenir: başka cihazdaki eski kopya çıkarılanı geri getirmez.
+// Sonradan yeniden eklenen (zamanı çıkarmadan yeni) kalır.
 function toggleList(it) {
-  if (inList(it)) myList = myList.filter(x => k(x) !== k(it)), toast('Listemden çıkarıldı');
-  else myList.unshift(slim(it)), toast('Listeme eklendi');
-  store.set('mylist', myList);
+  const g = store.get('listGone', {});
+  if (inList(it)) { myList = myList.filter(x => k(x) !== k(it)); g[k(it)] = Date.now(); toast('Listemden çıkarıldı'); }
+  else { myList.unshift(Object.assign(slim(it), { at: Date.now() })); delete g[k(it)]; toast('Listeme eklendi'); }
+  store.set('listGone', g); store.set('mylist', myList);
   tmdbWatch(it, inList(it));
 }
 function toggleSeen(it) {
-  if (isSeen(it)) seen = seen.filter(x => x !== k(it)), watchedDel(it), toast('İzlendi işareti kaldırıldı');
-  else seen.push(k(it)), watchedPut(it, true), toast('İzledim — Listem › İzlediklerim\'e eklendi');
-  store.set('seen', seen);
+  const g = store.get('seenGone', {}), sa = store.get('seenAt', {});
+  if (isSeen(it)) { seen = seen.filter(x => x !== k(it)); watchedDel(it); g[k(it)] = Date.now(); delete sa[k(it)]; toast('İzlendi işareti kaldırıldı'); }
+  else { seen.push(k(it)); watchedPut(it, true); sa[k(it)] = Date.now(); delete g[k(it)]; toast('İzledim — Listem › İzlediklerim\'e eklendi'); }
+  store.set('seenGone', g); store.set('seenAt', sa); store.set('seen', seen);
 }
 const slim = it => Object.assign({ id: it.id, type: it.type, title: it.title, poster: it.poster, backdrop: it.backdrop, vote: it.vote, date: it.date },
   it.genres && it.genres.length ? { genres: it.genres.slice(0, 4) } : {}, it.gtxt && it.gtxt.length ? { gtxt: it.gtxt.slice(0, 3) } : {},   // istatistikler (tür)

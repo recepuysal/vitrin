@@ -352,13 +352,18 @@ function syncPayload() {
   for (const e of cw) { try { const p = localStorage.getItem('pos.' + e.key); if (p) pos[e.key] = JSON.parse(p); } catch {} }
   // izleme istatistiği cihaz başına: her cihaz kendi payını yazar, ötekileri olduğu gibi taşır (toplam iki kez sayılmaz)
   const ws = Object.assign({}, store.get('wstatsOther', {})); try { ws[deviceId()] = wstats(); } catch {}
-  return { app: 'vitrin-sync', v: 1, mylist: myList, seen, epw: store.get('epw', {}), hist: store.get('hist', []), cw, addons: addonsGet(), pos, watched, wstats: ws, gone: store.get('gone', {}) };
+  return { app: 'vitrin-sync', v: 1, mylist: myList, seen, epw: store.get('epw', {}), hist: store.get('hist', []), cw, addons: addonsGet(), pos, watched, wstats: ws, gone: store.get('gone', {}), listGone: store.get('listGone', {}), seenGone: store.get('seenGone', {}), seenAt: store.get('seenAt', {}) };
 }
 function deviceId() { let d = localStorage.getItem('deviceId'); if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('deviceId', d); } return d; }
 function mergeSync(r) {
   if (r.wstats && typeof r.wstats === 'object') { const o = Object.assign({}, store.get('wstatsOther', {})); for (const d in r.wstats) if (d !== deviceId() && r.wstats[d] && r.wstats[d].days) o[d] = r.wstats[d]; store.set('wstatsOther', o); }
+  // çıkarma kayıtları: iki taraftakinin en yenisi geçerli
+  const mx = (a, b) => { const o = Object.assign({}, a); for (const x in b || {}) o[x] = Math.max(o[x] || 0, +b[x] || 0); return o; };
+  const lg = mx(store.get('listGone', {}), r.listGone), sg = mx(store.get('seenGone', {}), r.seenGone), sa = mx(store.get('seenAt', {}), r.seenAt);
+  store.set('listGone', lg); store.set('seenGone', sg); store.set('seenAt', sa);
   for (const it of r.mylist || []) if (it && !inList(it)) myList.push(it);
-  seen = [...new Set([...seen, ...(r.seen || [])])];
+  myList = myList.filter(it => !(lg[k(it)] && (it.at || 0) <= lg[k(it)]));
+  seen = [...new Set([...seen, ...(r.seen || [])])].filter(x => !(sg[x] && (sa[x] || 0) <= sg[x]));
   const epw = store.get('epw', {}); for (const s in r.epw || {}) epw[s] = [...new Set([...(epw[s] || []), ...r.epw[s]])];
   const byAt = (a, b) => (b.at || 0) - (a.at || 0);
   const hk = h => h.key || h.it.type + ':' + h.it.id;
@@ -368,6 +373,10 @@ function mergeSync(r) {
   for (const key in r.pos || {}) if (!localStorage.getItem('pos.' + key)) try { localStorage.setItem('pos.' + key, JSON.stringify(r.pos[key])); } catch {}
   store.set('mylist', myList); store.set('seen', seen); store.set('epw', epw); store.set('hist', hist); store.set('cw', cw); addonsSave();
   watchedMerge(r.watched);
+  // başka cihazda kaldırılan "İzledim" işareti İzlediklerim'den de kalksın (oynatılmışsa Yarım kalanlar'a döner)
+  let wc = false;
+  watched = watched.filter(x => { const g = sg[k(x)]; if (!g || !x.done || (x.at || 0) > g) return true; wc = true; if (x.played) { x.done = false; return true; } return false; });
+  if (wc) store.set('watched', watched);
   if (r.gone && typeof r.gone === 'object') { const g = store.get('gone', {}); for (const x in r.gone) g[x] = Math.max(g[x] || 0, +r.gone[x] || 0); store.set('gone', g); }
   goneApply();
 }
