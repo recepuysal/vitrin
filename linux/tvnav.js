@@ -1,14 +1,14 @@
 // Vitrin TV kutusu: kumanda ile gezinme. Ok tuşları en yakın afişi/düğmeyi seçer, OK (Enter) açar,
 // Geri (Esc) sayfanın kendi kapatma davranışını kullanır. Fare kullanılınca çerçeve gizlenir.
 (function () {
-  var SEL = '.card[data-i], .sitem, .switch, .avwrap, button, a[href], input, select, textarea, [data-v], [tabindex]:not([tabindex="-1"]), .chip, .ep, .season, [onclick]';
+  var SEL = '.card[data-i], .lcard, .sitem, .switch, .avwrap, button, a[href], input, select, textarea, [data-v], [tabindex]:not([tabindex="-1"]), .chip, .ep, .season, [onclick]';
   var cur = null, back = [], last = null, lastLayer = null;
   var st = document.createElement('style');
   st.textContent = '/* seçili öğe: uygulamanın kendi diliyle — beyaz ince halka, hafif büyüme, yumuşak geçiş */.tvf{outline:none!important;position:relative;z-index:5}.card .ph{transition:transform .16s cubic-bezier(.2,.7,.2,1),box-shadow .16s,opacity .16s}.card.tvf .ph{transform:scale(1.07);box-shadow:0 0 0 3px rgba(255,255,255,.92),0 14px 36px rgba(0,0,0,.65)!important}.card.tvf .t{color:#fff}body.tvkeys .scroller:has(.tvf) .card:not(.tvf) .ph{opacity:.6}body.tvkeys :is(button,a,[data-v],.chip,.ep,.season,[onclick],[tabindex]){transition:transform .18s,box-shadow .18s,background .18s,color .18s}.tvf:not(.card){box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 20px rgba(0,0,0,.5)!important;transform:scale(1.05)}.btn.tvf:not(.pri){background:var(--tx,#f4f4f7)!important;color:#111!important}input.tvf,select.tvf,textarea.tvf{transform:none;box-shadow:0 0 0 2px rgba(255,255,255,.9)!important}' +
     '.bd,.bd *{animation:none!important}' +
     // seçilince büyüyen afiş satır kutusunun üstünden/altından kırpılmasın: pay aç, düzen kaymasın diye boşluğu geri al
     '.scroller{padding-top:22px!important;padding-bottom:26px!important;margin-top:-14px;margin-bottom:-10px}' +   // TV kutusu: büyük afişin sürekli yakınlaşması işlemciyi ısıtır, kapalı
-    'select.tvf{box-shadow:0 0 0 2px #fff!important}.switch.tvf i{box-shadow:0 0 0 2px #fff}.avwrap.tvf{border-radius:50%}.avwrap.tvf::after{opacity:1!important}body.tvkeys{cursor:none}body.tvkeys .card:hover .ph{transform:none}';
+    '.lcard .lthumb{transition:transform .16s cubic-bezier(.2,.7,.2,1),box-shadow .16s,opacity .16s}.lcard.tvf .lthumb{transform:scale(1.06);box-shadow:0 0 0 3px rgba(255,255,255,.92),0 12px 30px rgba(0,0,0,.6)!important}body.tvkeys .scroller:has(.tvf) .lcard:not(.tvf) .lthumb{opacity:.6}.lcard.tvf:not(.card){transform:none;box-shadow:none!important}select.tvf{box-shadow:0 0 0 2px #fff!important}.switch.tvf i{box-shadow:0 0 0 2px #fff}.avwrap.tvf{border-radius:50%}.avwrap.tvf::after{opacity:1!important}body.tvkeys{cursor:none}body.tvkeys .card:hover .ph{transform:none}';
   document.head.appendChild(st);
 
   function visible(e) {
@@ -42,7 +42,7 @@
   function cands() {
     var L = layer(), out = [];
     L.querySelectorAll(SEL).forEach(function (e) {
-      if (e.closest('.card[data-i], .sitem') && !e.matches('.card[data-i], .sitem')) return;   // kartın içindeki parçalar değil, kartın kendisi
+      if (e.closest('.card[data-i], .lcard, .sitem') && !e.matches('.card[data-i], .lcard, .sitem')) return;   // kartın içindeki parçalar değil, kartın kendisi
       if (e.matches('.arrow') || e.closest('.switch') && !e.matches('.switch')) return;   // açma/kapama: görünmez kutucuk değil, düğmenin kendisi                                         // satır okları gereksiz: kartlar arasında zaten kayıyoruz
       if (visible(e)) out.push(e);
     });
@@ -62,7 +62,7 @@
       // ekranın sol üstüne en yakın kart (yoksa herhangi bir öğe)
       var best = null, bd = 1e9;
       L.forEach(function (e) { var c = center(e), r = c.r; if (r.bottom < 0 || r.top > innerHeight) return;
-        var d = Math.max(0, r.top) * 2 + Math.max(0, r.left) + (e.matches('.card') ? 0 : 400); if (d < bd) { bd = d; best = e; } });
+        var d = Math.max(0, r.top) * 2 + Math.max(0, r.left) + (e.matches('.card, .lcard') ? 0 : 400); if (d < bd) { bd = d; best = e; } });
       return best || L[0];
     }
     var a = center(cur), C = [];
