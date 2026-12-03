@@ -297,7 +297,7 @@ local function kbtns()
 end
 local function kf_end()
     if not kf then return end
-    kf = nil
+    kf = nil; mp.set_property('user-data/vitrin/kf', '')
     for _, k in ipairs(KF_KEYS) do mp.remove_key_binding('vkf_' .. k) end
     st.last = now(); render()
 end
@@ -306,19 +306,19 @@ local function kf_move(d)
     local i = 1
     for j, h in ipairs(b) do if h.name == kf then i = j end end
     kf = b[math.max(1, math.min(#b, i + d))].name
-    kfT = now(); st.last = now(); render()
+    kfT = now(); st.last = now(); mp.set_property('user-data/vitrin/kf', kf); render()
 end
 local function kf_go()
     for _, h in ipairs(kbtns()) do if h.name == kf then
-        if not STAY[h.name] then kf_end() end   -- menü açılınca tuşlar menüye gitsin
+        if not STAY[h.name] then st.ret = h.name; st.retT = now(); kf_end() end   -- menü açılınca tuşlar menüye gitsin; kapanınca çubuğa dönülür
         h.fn(); kfT = now(); st.last = now(); render(); return
     end end
 end
-local function kf_start()
+local function kf_start(want)
     st.last = now(); kf = ''; render()
     local b = kbtns(); if #b == 0 then kf = nil; return end
-    kf = 'sub'; local has = false
-    for _, h in ipairs(b) do if h.name == 'sub' then has = true end end
+    kf = want or 'sub'; local has = false
+    for _, h in ipairs(b) do if h.name == kf then has = true end end
     if not has then kf = b[1].name end
     kfT = now()
     local function bind(k, fn, rep) mp.add_forced_key_binding(k, 'vkf_' .. k, fn, rep and { repeatable = true } or nil) end
@@ -327,12 +327,25 @@ local function kf_start()
     bind('ENTER', kf_go); bind('KP_ENTER', kf_go)
     bind('DOWN', function() kfT = now(); st.last = now(); render() end)
     for _, k in ipairs({ 'UP', 'ESC', 'BS', 'GO_BACK' }) do bind(k, kf_end) end
+    mp.set_property('user-data/vitrin/kf', kf)
     render()
 end
 mp.register_script_message('vitrin-tv', function()
     if st.tv then return end
     st.tv = true
     mp.add_forced_key_binding('DOWN', 'vitrin_tv_down', function() if not kf then kf_start() end end)
+    -- Geri: menü açıksa menüyü kapatır (filmden çıkmaz), çubuktaysa çubuktan çıkar, ikisi de değilse oynatıcıyı kapatır
+    mp.add_forced_key_binding('GO_BACK', 'vitrin_tv_back', function()
+        if mp.get_property_native('user-data/mpv/console/open') then mp.commandv('script-message-to', 'console', 'disable'); return end
+        if kf then return kf_end() end
+        mp.command('quit')
+    end)
+end)
+-- menü (altyazı, ses, kaynak, bölüm) kapanınca kumanda alt çubuğa, aynı düğmeye döner
+mp.observe_property('user-data/mpv/console/open', 'native', function(_, open)
+    if open then st.menu = true; return end
+    if st.menu and st.ret and st.tv and now() - (st.retT or 0) < 120 then local r = st.ret; st.ret = nil; st.menu = false; kf_start(r) end
+    st.menu = false
 end)
 mp.add_periodic_timer(1, function() if kf and now() - kfT > 10 then kf_end() end end)   -- 10 sn dokunulmazsa çubuk kapanır
 
