@@ -1337,7 +1337,7 @@ function settings() {
   addonsSettingsBind(V);
   extrasSettingsBind(V);
   $('#dKey').onclick = () => showKey();
-  if ($('#dKeyOff')) $('#dKeyOff').onclick = () => { KEY = TMDB_KEY; store.set('key', ''); cache.clear(); GENRES = {}; toast('Kendi anahtarın kaldırıldı, Vitrin'in anahtarı kullanılıyor'); settings(); };
+  if ($('#dKeyOff')) $('#dKeyOff').onclick = () => { KEY = TMDB_KEY; store.set('key', ''); cache.clear(); GENRES = {}; toast('Kendi anahtarın kaldırıldı, gömülü anahtar kullanılıyor'); settings(); };
   $('#dExp').onclick = () => {
     const data = { app: 'vitrin', v: 1, date: new Date().toISOString(), mylist: myList, seen, profile: PROFILE, settings: SET, oner: onerState, addons: addonsGet(), epw: store.get('epw', {}), hist: store.get('hist', []), watched };
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
