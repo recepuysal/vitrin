@@ -964,7 +964,7 @@ function renderHistory(filter) {
     if (e.target.closest('.hgo')) return resume(h);
     openDetail(h.it);
   });
-  $('#hClear').onclick = e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Emin misin? Tekrar bas'; return; } store.set('hist', []); renderHistory(); };
+  $('#hClear').onclick = e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Emin misin? Tekrar bas'; return; } clearHistory(); renderHistory(); toast('Geçmiş temizlendi'); };
 }
 
 /* ---------- detay sayfasında "Devam et" ---------- */

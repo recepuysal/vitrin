@@ -663,12 +663,19 @@ function dropHalf(it) {
   for (const e of store.get('cw', [])) if (e.it && k(e.it) === k(it)) try { localStorage.removeItem('pos.' + e.key); } catch {}
   goneApply();
 }
+// geçmişin tamamını temizle (yarım kalanlar ve İzlemeye devam et dahil; izlediklerin kalır), öbür cihazlara da geçer
+function clearHistory() {
+  for (const e of store.get('cw', [])) try { localStorage.removeItem('pos.' + e.key); } catch {}
+  const g = store.get('gone', {}); g['*'] = Date.now(); store.set('gone', g);
+  goneApply();
+}
 function goneApply() {
   const g = store.get('gone', {}), old = Date.now() - 180 * 864e5;
-  for (const x in g) if (g[x] < old) delete g[x];
+  for (const x in g) if (x !== '*' && g[x] < old) delete g[x];
   const out = e => { const it = e && (e.it || e); return !!(it && it.id && g[k(it)] && (e.at || 0) <= g[k(it)]); };
+  const all = g['*'] || 0, before = e => all && (e.at || 0) <= all;   // "Geçmişi temizle" anı
   const h = store.get('hist', []), c = store.get('cw', []);
-  const h2 = h.filter(e => !(out(e) && !e.done)), c2 = c.filter(e => !out(e)), w2 = watched.filter(x => !(out(x) && !wDone(x)));
+  const h2 = h.filter(e => !before(e) && !(out(e) && !e.done)), c2 = c.filter(e => !before(e) && !out(e)), w2 = watched.filter(x => !((out(x) || before(x)) && !wDone(x)));
   if (h2.length !== h.length) store.set('hist', h2);
   if (c2.length !== c.length) store.set('cw', c2);
   if (w2.length !== watched.length) { watched = w2; store.set('watched', watched); }
