@@ -18,6 +18,10 @@ for i in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:8790/ && break; s
 EL="$HOME/vitrin-electron/node_modules/electron/dist/electron"
 if [ ! -x "$EL" ]; then mkdir -p "$HOME/vitrin-electron" && (cd "$HOME/vitrin-electron" && npm i electron --no-audit --no-fund >/dev/null 2>&1); fi
 
+# fare imleci kıpırdamayınca gizlensin (TV)
+pkill -f "[h]idecursor.py" 2>/dev/null
+python3 "$DIR/linux/hidecursor.py" >/dev/null 2>&1 &
+
 # GPU bekçisi ve tarayıcı bayrakları uygulamanın içinde (linux/app/main.js); kapanır ya da çökerse yeniden açılır
 while true; do
   "$EL" "$DIR/linux/app" >/dev/null 2>&1
