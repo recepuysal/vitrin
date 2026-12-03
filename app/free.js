@@ -327,15 +327,8 @@ async function openPlayer(src, title, sub, key, track) {
 /* ---------- detail integration ---------- */
 async function freeDetail(it, d) {
   const slot = document.getElementById('mFreeSlot');
-  if (slot && it.type === 'movie') {
-    slot.innerHTML = '<button class="btn sec" disabled style="opacity:.6">Ücretsiz kaynak aranıyor…</button>';
-    const src = await findFree(it, d);
-    if (!document.body.contains(slot)) return;
-    slot.innerHTML = src ? `<button class="btn free" title="${esc(src.label)}">▶&nbsp; Ücretsiz izle <small style="opacity:.75;font-weight:600">· ${src.kind === 'yt' ? 'YouTube' : 'Archive'}</small></button>` : '';
-    if (src) slot.firstElementChild.onclick = () => openPlayer(src, it.title, year(it.date), it.type + ':' + it.id, { type: 'movie', it: slim(it), olang: d.original_language });
-    loadOffers(it, d, slot, !src);
-  }
-  if (slot && it.type === 'tv') loadOffers(it, d, slot, true);
+  // "Ücretsiz izle" düğmesi kaldırıldı (kullanıcı isteği); platform logoları Nerede izlenir'de tıklanabilir kalır
+  if (slot) loadOffers(it, d, slot, false);
   const eps = document.getElementById('mEps');
   if (eps && it.type === 'tv' && d.seasons?.length) {
     const seasons = d.seasons.filter(x => x.season_number > 0 && x.episode_count > 0);
