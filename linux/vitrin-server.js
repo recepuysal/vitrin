@@ -256,7 +256,7 @@ class Player {
     try { fs.unlinkSync(this.sock); } catch {}
     const args = ['--idle=yes', '--force-window=immediate', '--fullscreen', '--keep-open=yes', '--osc=no', '--terminal=no',
       '--config-dir=' + path.join(ROOT, 'mpv'), '--input-ipc-server=' + this.sock, '--user-agent=' + UA, '--title=Vitrin — oynatıcı',
-      '--cursor-autohide=2500', '--sub-font=Noto Sans', '--osd-font=Noto Sans', '--background-color=#000000'];
+      '--hwdec=vaapi,auto-safe', '--vo=gpu', '--cursor-autohide=2500', '--sub-font=Noto Sans', '--osd-font=Noto Sans', '--background-color=#000000'];
     this.proc = spawn('mpv', args, { stdio: 'ignore' });
     this.proc.on('error', e => { log('mpv başlatılamadı', e.message); post('mpverr:init'); this.finish(); });
     this.proc.on('exit', code => { log('mpv kapandı', code); this.finish(); });
