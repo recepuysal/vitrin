@@ -32,6 +32,7 @@
   addEventListener('DOMContentLoaded', function () {
     // her zaman sayfanın oynatıcısı (TV'deki mpv değil)
     window.playMode = function () { return 'internal'; };
+    var q = document.getElementById('q'); if (q) q.placeholder = 'Film, dizi, oyuncu ara';
     if (!(window.crypto && crypto.subtle)) window.pwHash = srvHash;   // sayfanın kendi tanımının üstüne
     var attach = window.addonAttach;
     if (attach) window.addonAttach = function (src) {
