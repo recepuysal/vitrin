@@ -276,7 +276,7 @@ class Player {
     try { fs.unlinkSync(this.sock); } catch {}
     const args = ['--idle=yes', '--force-window=immediate', '--fullscreen', '--keep-open=yes', '--osc=no', '--terminal=no',
       '--config-dir=' + path.join(ROOT, 'mpv'), '--input-ipc-server=' + this.sock, '--user-agent=' + UA, '--title=Vitrin — oynatıcı',
-      '--demuxer-max-bytes=3GiB',   // TV kutusunda bellek bol: yavaş kaynakta durdurunca önden çok dolsun (1080p ≈ 1,5 saat)
+      '--demuxer-max-bytes=5GiB',   // TV kutusunda bellek bol (14 GB): yavaş kaynakta durdurunca önden çok dolsun; film kapanınca boşalır
       '--hwdec=vaapi,auto-safe', '--vo=gpu', ...GPU_LIGHT, ...edgeArgs(), ...(AUDIO.night() ? ['--af=' + NIGHT_AF] : []), '--cursor-autohide=2500', '--sub-font=Noto Sans', '--osd-font=Noto Sans', '--background-color=#000000'];
     this.proc = spawn('mpv', args, { stdio: 'ignore' });
     this.proc.on('error', e => { log('mpv başlatılamadı', e.message); post('mpverr:init'); this.finish(); });
