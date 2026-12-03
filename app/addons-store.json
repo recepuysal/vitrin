@@ -1,0 +1,65 @@
+{
+  "_not": "Eklenti mağazasının 'Önerilen' bölümü. Altında Stremio'nun topluluk eklenti kataloğu (api.strem.io/addonscollection.json) canlı listelenir.",
+  "addons": [
+    {
+      "url": "https://v3-cinemeta.strem.io/manifest.json",
+      "name": "Cinemeta",
+      "kind": "catalog",
+      "note": "Stremio'nun resmî kataloğu: popüler filmler, diziler, film ve bölüm bilgileri."
+    },
+    {
+      "url": "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/bmZ4LGRucCxhbXAsYXRwLGhibTo6OjE3NzI5OTU1ODAxMTI6MDowOg%3D%3D/manifest.json",
+      "name": "Streaming Catalogs",
+      "kind": "catalog",
+      "note": "Netflix, Disney+, Prime Video, Apple TV+ ve HBO Max'te neler var: platform kataloğu satırları."
+    },
+    {
+      "url": "https://94c8cb9f702d-tmdb-addon.baby-beamup.club/manifest.json",
+      "name": "The Movie Database",
+      "kind": "catalog",
+      "note": "TMDB'den Türkçe başlık, özet ve zengin film/dizi bilgileri, ek kataloglar."
+    },
+    {
+      "url": "https://anime-kitsu.strem.fun/manifest.json",
+      "name": "Anime Kitsu",
+      "kind": "catalog",
+      "note": "Anime kataloğu ve bölüm bilgileri (Kitsu)."
+    },
+    {
+      "url": "https://v3-channels.strem.io/manifest.json",
+      "name": "YouTube",
+      "kind": "catalog",
+      "note": "Sevdiğin YouTube kanallarını Vitrin'de izle."
+    },
+    {
+      "url": "https://cinemeta-catalogs.strem.io/christmaspopular/manifest.json",
+      "name": "Yılbaşı Filmleri",
+      "kind": "catalog",
+      "note": "En sevilen yılbaşı filmleri kataloğu."
+    },
+    {
+      "url": "https://5a0d1888fa64-turkcealtyaziorg.baby-beamup.club/manifest.json",
+      "name": "TurkceAltyazi.org",
+      "kind": "subtitles",
+      "note": "Film ve dizilere Türkçe altyazı (ilk kullanımda ayarlanır)."
+    },
+    {
+      "url": "https://opensubtitles-v3.strem.io/manifest.json",
+      "name": "OpenSubtitles v3",
+      "kind": "subtitles",
+      "note": "Stremio'nun resmî altyazı eklentisi; Türkçe dahil onlarca dil."
+    },
+    {
+      "url": "https://api3.subdl.com/manifest.json",
+      "name": "SubDL",
+      "kind": "subtitles",
+      "note": "Geniş altyazı arşivi (SubDL resmî eklentisi)."
+    },
+    {
+      "url": "https://watchhub.strem.io/manifest.json",
+      "name": "WatchHub",
+      "kind": "stream",
+      "note": "Bir yapımın Netflix, Prime Video, Disney+ gibi hangi platformda olduğunu gösterir, oraya yönlendirir."
+    }
+  ]
+}

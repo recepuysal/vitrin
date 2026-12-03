@@ -81,6 +81,8 @@ if ($Package) {
     Copy-Item (Join-Path $root 'Vitrin.exe'), (Join-Path $root 'README.md'), (Join-Path $root 'LICENSE') $stage
     Get-ChildItem $root -Filter '*.dll' | Copy-Item -Destination $stage
     foreach ($d in 'app', 'mpv', 'engine') { if (Test-Path (Join-Path $root $d)) { Copy-Item (Join-Path $root $d) $stage -Recurse } }
+    # kişisel eklenti listesi pakete girmez; dağıtılan pakette yalnız app\addons-preset.json hazır gelir
+    Remove-Item (Join-Path $stage 'app\addons-default.json') -ErrorAction SilentlyContinue
     $zip = Join-Path $out "$name.zip"
     if (Test-Path $zip) { Remove-Item $zip }
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip

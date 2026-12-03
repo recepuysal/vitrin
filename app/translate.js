@@ -1,7 +1,7 @@
 /* Özet çevirisi: Cinemeta ve eklentilerden gelen film / dizi / bölüm özetleri çoğu zaman İngilizce.
    Ekrana gelen özetler Ayarlar › İçerik dili neyse ona çevrilir (Google Çeviri, anahtarsız).
    Zaten o dildeyse dokunulmaz; çeviriler bilgisayarda saklanır, aynı yazı bir daha sorulmaz. */
-const TR_SEL = '#hero .in p, #pick .spot p, p.ov, .eplist .et p';
+const TR_SEL = '#hero .in p, #pick .spot p, p.ov, .eplist .et p, #adList .adrow .lab > span';   // + kurulu eklenti açıklamaları (mağaza: store.js, görünür olanlar)
 const trTarget = () => String(SET.lang || 'tr-TR').slice(0, 2);
 const _trMem = new Map();
 let _trStore = null;

@@ -337,7 +337,8 @@ body.authing #top>*:not(#wc){visibility:hidden}
 .pksearch input:focus{border-color:var(--acc)}
 .pkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px;margin-top:8px}
 .pkitem{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:12.5px;font-weight:600;color:var(--tx2)}
-.pkitem .ph2{width:104px;height:104px;border-radius:50%;background:var(--card) center 22%/cover;box-shadow:0 0 0 2px transparent;transition:.15s}
+.pkitem .ph2{width:104px;height:104px;border-radius:50%;overflow:hidden;background:var(--card);box-shadow:0 0 0 2px transparent;transition:.15s}
+.pkitem .ph2 img{width:100%;height:100%;object-fit:cover;display:block}
 .pkitem:hover .ph2{box-shadow:0 0 0 3px var(--acc);transform:scale(1.04)}
 .pkitem:hover{color:var(--tx)}
 .pkitem .ph2.sq{border-radius:18px}
@@ -519,6 +520,7 @@ body.authing #top>*:not(#wc){visibility:hidden}
 <script src="hls.min.js"></script>
 <script src="live.js"></script>
 <script src="addons.js"></script>
+<script src="store.js"></script>
 <script src="extras.js"></script>
 <script src="lite.js"></script>
 <script src="iptv.js"></script>
@@ -1158,7 +1160,7 @@ function settings() {
       <section class="sblock" id="s-gen"><h2>Genel</h2>
         <div class="srow"><div class="lab"><b>İçerik dili</b><span>Film/dizi adları, özetler ve türler bu dilde gelir (çevirisi yoksa orijinali).</span></div>
           <select data-sel="lang">${opt(LANGS, SET.lang)}</select></div>
-        ${sw('autoTr', 'Özetleri çevir', 'Eklentilerden ve Cinemeta\'dan İngilizce gelen film, dizi ve bölüm özetleri içerik diline otomatik çevrilir (Google Çeviri). Çevrilen yazıya tıklayınca orijinali görünür.')}
+        ${sw('autoTr', 'Özetleri çevir', 'Eklentilerden ve Cinemeta\'dan İngilizce gelen film, dizi ve bölüm özetleri ile eklenti mağazasındaki açıklamalar içerik diline otomatik çevrilir (Google Çeviri). Çevrilen yazıya tıklayınca orijinali görünür.')}
         <div class="srow"><div class="lab"><b>Bölge</b><span>Hangi platformda izlenebileceği, vizyon tarihleri ve “Yerli yapımlar” buna göre.</span></div>
           <select data-sel="region">${opt(REGIONS, SET.region)}</select></div>
         ${sw('hideSeen', 'İzlediklerimi önerme', '“İzledim” dediklerin Bana Öner sonuçlarında çıkmaz.')}
@@ -1262,7 +1264,21 @@ function addEyes(root) {
 }
 
 /* ---------- profile picture picker ---------- */
-const CHAR_IDEAS = ['Örümcek Adam', 'Batman', 'Iron Man', 'Joker', 'Harry Potter', 'Darth Vader', 'Shrek', 'Karlar Ülkesi', 'Yüzüklerin Efendisi', 'Breaking Bad', 'Game of Thrones', 'Pokémon', 'Oyuncak Hikayesi', 'Deadpool', 'Kurtlar Vadisi', 'Recep İvedik', 'Naruto', 'Stranger Things'];
+// hazır karakter galerisi: her karakterden PK_PER görsel, elle seçilmiş IMDb kimliklerinden (aynı adlı alakasız filmler karışmasın).
+// görseller metahub'dan (Cinemeta'nın görsel sunucusu, anahtar gerekmez): her başlığın afişi + sahne görseli; "s:" dizi, eksik kalırsa bölüm görselleriyle tamamlanır
+const CHARS = [
+  ['Örümcek Adam', 'tt0145487 tt10872600 tt9362722 tt2250912'], ['Batman', 'tt0372784 tt1877830 tt0096895 tt0103776'],
+  ['Iron Man', 'tt0371746 tt1228705 tt1300854 tt0848228'], ['Joker', 'tt7286456 tt11315808 tt0468569 tt1386697'],
+  ['Harry Potter', 'tt0241527 tt0304141 tt0330373 tt1201607'], ['Darth Vader', 'tt0080684 tt0076759 tt0086190 tt0121766'],
+  ['Shrek', 'tt0126029 tt0298148 tt0413267 tt0892791'], ['Karlar Ülkesi', 'tt2294629 tt4520988 tt36985837'],
+  ['Yüzüklerin Efendisi', 'tt0120737 tt0167261 tt0167260 tt14824600'], ['Breaking Bad', 's:tt0903747 tt9243946'],
+  ['Game of Thrones', 's:tt0944947'], ['Pokémon', 's:tt0168366 tt5884052'],
+  ['Oyuncak Hikayesi', 'tt0114709 tt0120363 tt0435761 tt1979376'], ['Deadpool', 'tt1431045 tt5463162 tt6263850'],
+  ['Kurtlar Vadisi', 's:tt0421384 tt0493264 tt1523491 tt1784499'], ['Recep İvedik', 'tt1193516 tt1373215 tt1577061 tt3477064'],
+  ['Naruto', 's:tt0409591 s:tt0988824'], ['Stranger Things', 's:tt4574334']
+].map(([n, ids]) => ({ n, ids: ids.split(' ') }));
+const PK_PER = 8;
+let pkTok = 0;   // eski aramanın geç gelen sonucu yenisinin üstüne yazmasın
 function setAvatar(url, pos) {
   const u = ME(); if (!u) return;
   if (url) { u.avatar = url; u.avatarPos = pos || '22%'; } else { delete u.avatar; delete u.avatarPos; }
@@ -1270,58 +1286,118 @@ function setAvatar(url, pos) {
   closePicker(); toast(url ? 'Profil resmin güncellendi' : 'Profil resmi kaldırıldı');
   if (current === 'settings') settings();
 }
-function closePicker() { $('#picker').classList.remove('on'); document.body.style.overflow = ''; }
+function closePicker() { pkTok++; $('#picker').classList.remove('on'); document.body.style.overflow = ''; }
 $('#picker').onclick = e => { if (e.target.id === 'picker') closePicker(); };
 function openPicker() {
   $('#picker').classList.add('on'); document.body.style.overflow = 'hidden';
   $('#pkbox').innerHTML = `<div class="pkhead">${avatarHTML(56)}<h2>Profil resmi</h2>
       <button class="btn sec sm" id="pkUp">📷 Bilgisayardan yükle</button>${ME()?.avatar ? '<button class="btn danger sm" id="pkRm">Kaldır</button>' : ''}<button class="mclose" style="position:static" id="pkX">×</button></div>
     <div class="pksearch"><input id="pkQ" placeholder="Karakter, film ya da dizi ara… (ör. Örümcek Adam)" autocomplete="off"></div>
-    <div class="chips" id="pkIdeas">${CHAR_IDEAS.map(c => `<button class="chip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="chips" id="pkIdeas">${CHARS.map((c, i) => `<button class="chip" data-i="${i}">${esc(c.n)}</button>`).join('')}</div>
     <div id="pkRes"></div>`;
   $('#pkX').onclick = closePicker;
   if ($('#pkRm')) $('#pkRm').onclick = () => setAvatar('');
   $('#pkUp').onclick = () => $('#avFile').click();
-  $('#pkIdeas').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('#pkQ').value = b.dataset.q; pickSearch(b.dataset.q); };
-  let t; $('#pkQ').oninput = e => { clearTimeout(t); const v = e.target.value.trim(); if (v.length >= 2) t = setTimeout(() => pickSearch(v), 350); };
+  // karakter düğmesi: galerideki bölümüne kaydır (arama açıksa önce galeriye dön)
+  $('#pkIdeas').onclick = e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    if (!$('#pkc' + b.dataset.i)) { $('#pkQ').value = ''; pickGallery(); }
+    $('#pkc' + b.dataset.i)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  let t; $('#pkQ').oninput = e => {
+    clearTimeout(t); const v = e.target.value.trim();
+    if (v.length >= 2) t = setTimeout(() => pickSearch(v), 350);
+    else if (!v) t = setTimeout(pickGallery, 200);
+  };
+  $('#pkRes').onclick = e => {
+    const b = e.target.closest('.pkitem'); if (!b) return;
+    if (b.dataset.more) pickMore(b.dataset.more, b.querySelector('span')?.textContent || '');
+    else setAvatar(b.dataset.img, b.dataset.pos);
+  };
   $('#pkQ').focus();
-  pickSearch(CHAR_IDEAS[Math.floor(Math.random() * 6)]);
+  pickGallery();
 }
-const pkItem = (img, label, extra = '', sq = false) => `<button class="pkitem" data-img="${img}" ${extra}><div class="ph2${sq ? ' sq' : ''}" style="background-image:url('${img}')"></div><span>${esc(label)}</span></button>`;
+// <img> ile: yüklenemeyen görsel (404, kırık bağlantı) boş daire bırakmadan kendini kaldırır
+const pkItem = (img, label = '', pos = '22%', extra = '', sq = false) => `<button class="pkitem" data-img="${esc(img)}" data-pos="${esc(pos)}" ${extra}><div class="ph2${sq ? ' sq' : ''}"><img src="${esc(img)}" alt="" loading="lazy" style="object-position:center ${esc(pos)}" onerror="this.closest('.pkitem').remove()"></div>${label ? `<span>${esc(label)}</span>` : ''}</button>`;
+const tmdbPic = x => ({ img: IMG + (x.aspect_ratio > 1 ? 'w780' : 'w342') + x.file_path, pos: x.aspect_ratio > 1 ? '30%' : '18%' });
+const pkNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, ' ').trim();
+// Cinemeta (anahtarsız): adı aramayla eşleşenler önce ("Frozen" → "Ghostbusters: Frozen Empire" sona kalır); önce afişler, sonra sahne görselleri
+async function cmPics(q, type, n) {
+  const j = await afetch(`https://v3-cinemeta.strem.io/catalog/${type}/top/search=${encodeURIComponent(q)}.json`, { timeout: 15000 });
+  const m = (j.metas || []).filter(x => x.poster), nq = pkNorm(q);
+  const hit = x => { const nm = String(x.name || ''), at = pkNorm(nm).indexOf(nq); return at >= 0 && !(nm.indexOf(':') >= 0 && pkNorm(nm.slice(0, nm.indexOf(':'))).length < at); };
+  const use = [...m.filter(hit), ...m.filter(x => !hit(x))];
+  const out = use.slice(0, Math.ceil(n * 0.6)).map(x => ({ img: x.poster.replace('/poster/small/', '/poster/medium/'), pos: '18%', label: x.name }));
+  for (const x of use) { if (out.length >= n) break; if (x.background) out.push({ img: x.background, pos: '30%' }); }
+  for (const x of use.slice(Math.ceil(n * 0.6))) { if (out.length >= n) break; out.push({ img: x.poster.replace('/poster/small/', '/poster/medium/'), pos: '18%', label: x.name }); }
+  return out.slice(0, n);
+}
+// bir karakterin görselleri: önce afişler, sonra sahne görselleri, yetmezse dizinin bölüm görselleri (sezonlara yayılmış)
+async function charPics(c) {
+  const ids = c.ids.map(x => x.replace('s:', '')), MH = 'https://images.metahub.space/';
+  const pics = [...ids.map(id => ({ img: MH + 'poster/medium/' + id + '/img', pos: '18%' })), ...ids.map(id => ({ img: MH + 'background/medium/' + id + '/img', pos: '30%' }))];
+  for (const id of c.ids.filter(x => x.startsWith('s:')).map(x => x.slice(2))) {
+    if (pics.length >= PK_PER) break;
+    try {
+      const v = ((await afetch(`https://v3-cinemeta.strem.io/meta/series/${id}.json`, { timeout: 15000 })).meta?.videos || []).filter(e => e.thumbnail && e.season > 0);
+      const need = PK_PER - pics.length, step = Math.max(1, Math.floor(v.length / need));
+      for (let i = 0; i < v.length && pics.length < PK_PER; i += step) pics.push({ img: v[i].thumbnail, pos: '30%' });
+    } catch {}
+  }
+  return pics.slice(0, PK_PER);
+}
+// açılışta: her karakterden PK_PER görsel, 4'er 4'er paralel yüklenir
+async function pickGallery() {
+  const tok = ++pkTok, R = $('#pkRes');
+  R.innerHTML = CHARS.map((c, i) => `<div class="pksub" id="pkc${i}">${esc(c.n)}</div><div class="pkgrid" data-c="${i}"><div class="empty" style="padding:14px;grid-column:1/-1">Yükleniyor…</div></div>`).join('');
+  let next = 0;
+  const worker = async () => {
+    while (next < CHARS.length && tok === pkTok) {
+      const i = next++, G = R.querySelector(`.pkgrid[data-c="${i}"]`);
+      let pics = []; try { pics = await charPics(CHARS[i]); } catch {}
+      if (tok !== pkTok || !G?.isConnected) return;
+      if (pics.length) G.innerHTML = pics.map(p => pkItem(p.img, '', p.pos)).join('');
+      else G.innerHTML = '<div class="empty" style="padding:14px;grid-column:1/-1">Görsel bulunamadı.</div>';
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
 async function pickSearch(q) {
-  const R = $('#pkRes'); R.innerHTML = '<div class="empty" style="padding:30px">Aranıyor…</div>';
-  let d; try { d = await api('/search/multi', { query: q, include_adult: false }); } catch { R.innerHTML = '<div class="empty">Aranamadı.</div>'; return; }
-  const titles = d.results.filter(r => (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path).slice(0, 12);
+  const tok = ++pkTok, R = $('#pkRes'); R.innerHTML = '<div class="empty" style="padding:30px">Aranıyor…</div>';
+  const done = html => { if (tok === pkTok) R.innerHTML = html || '<div class="empty">Bir şey bulunamadı, başka bir isim dene.</div>'; };
+  if (!KEY) {  // anahtarsız: Cinemeta'dan film ve dizi görselleri
+    const [mv, tv] = await Promise.all([cmPics(q, 'movie', 10).catch(() => []), cmPics(q, 'series', 10).catch(() => [])]);
+    const grid = (h, a) => a.length ? `<div class="pksub">${h}</div><div class="pkgrid">${a.map(p => pkItem(p.img, p.label || '', p.pos)).join('')}</div>` : '';
+    return done(grid('Filmler', mv) + grid('Diziler', tv));
+  }
+  let d; try { d = await api('/search/multi', { query: q, include_adult: false }); } catch { return done('<div class="empty">Aranamadı.</div>'); }
+  const titles = d.results.filter(r => (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path).slice(0, 10);
   const people = d.results.filter(r => r.media_type === 'person' && r.profile_path).slice(0, 6);
-  if (!titles.length && !people.length) { R.innerHTML = '<div class="empty">Bir şey bulunamadı, başka bir isim dene.</div>'; return; }
-  // the best match first: its own artwork (characters on textless posters & scene stills)
+  if (!titles.length && !people.length) return done('');
+  // en iyi eşleşmenin kendi görselleri (yazısız afişlerde ve sahnelerde karakterler)
   let art = '';
   if (titles[0]) {
     try {
       const im = await api(`/${titles[0].media_type}/${titles[0].id}/images`, { include_image_language: 'null,en,tr', language: '' });
-      const pics = [...(im.posters || []).filter(x => !x.iso_639_1).slice(0, 12), ...(im.backdrops || []).filter(x => !x.iso_639_1).slice(0, 12)];
-      if (pics.length) art = `<div class="pksub">${esc(titles[0].title || titles[0].name)} — karakter görselleri</div><div class="pkgrid">${pics.map(x => pkItem(IMG + (x.aspect_ratio > 1 ? 'w780' : 'w342') + x.file_path, '', `data-pos="${x.aspect_ratio > 1 ? '30%' : '18%'}"`)).join('')}</div>`;
+      const pics = [...(im.posters || []).filter(x => !x.iso_639_1).slice(0, 6), ...(im.backdrops || []).filter(x => !x.iso_639_1).slice(0, 4)].map(tmdbPic);
+      if (pics.length) art = `<div class="pksub">${esc(titles[0].title || titles[0].name)} — karakter görselleri</div><div class="pkgrid">${pics.map(p => pkItem(p.img, '', p.pos)).join('')}</div>`;
     } catch {}
   }
-  R.innerHTML = art
-    + (titles.length ? `<div class="pksub">Filmler ve diziler · daha fazla görsel için tıkla</div><div class="pkgrid">${titles.map(r => pkItem(IMG + 'w342' + r.poster_path, r.title || r.name, `data-more="${r.media_type}:${r.id}"`, true)).join('')}</div>` : '')
-    + (people.length ? `<div class="pksub">Oyuncular</div><div class="pkgrid">${people.map(r => pkItem(IMG + 'w342' + r.profile_path, r.name)).join('')}</div>` : '');
-  R.onclick = async e => {
-    const b = e.target.closest('.pkitem'); if (!b) return;
-    if (b.dataset.more) {  // open that title's artwork
-      const [type, id] = b.dataset.more.split(':');
-      const label = b.querySelector('span').textContent;
-      R.innerHTML = '<div class="empty" style="padding:30px">Görseller yükleniyor…</div>';
-      try {
-        const im = await api(`/${type}/${id}/images`, { include_image_language: 'null,en,tr', language: '' });
-        const pics = [...(im.posters || []).filter(x => !x.iso_639_1), ...(im.backdrops || []).filter(x => !x.iso_639_1), ...(im.posters || []).filter(x => x.iso_639_1)].slice(0, 36);
-        R.innerHTML = `<button class="btn sec sm" id="pkBack" style="margin-top:6px">‹ Sonuçlara dön</button><div class="pksub">${esc(label)}</div><div class="pkgrid">${pics.map(x => pkItem(IMG + (x.aspect_ratio > 1 ? 'w780' : 'w342') + x.file_path, '', `data-pos="${x.aspect_ratio > 1 ? '30%' : '18%'}"`)).join('')}</div>`;
-        $('#pkBack').onclick = e2 => { e2.stopPropagation(); pickSearch(q); };
-      } catch { R.innerHTML = '<div class="empty">Görseller yüklenemedi.</div>'; }
-      return;
-    }
-    setAvatar(b.dataset.img, b.dataset.pos);
-  };
+  done(art
+    + (titles.length ? `<div class="pksub">Filmler ve diziler · daha fazla görsel için tıkla</div><div class="pkgrid">${titles.map(r => pkItem(IMG + 'w342' + r.poster_path, r.title || r.name, '22%', `data-more="${r.media_type}:${r.id}"`, true)).join('')}</div>` : '')
+    + (people.length ? `<div class="pksub">Oyuncular</div><div class="pkgrid">${people.map(r => pkItem(IMG + 'w342' + r.profile_path, r.name)).join('')}</div>` : ''));
+}
+// bir filmin/dizinin daha fazla görseli (TMDB)
+async function pickMore(more, label) {
+  const tok = ++pkTok, R = $('#pkRes'), q = $('#pkQ').value.trim(), [type, id] = more.split(':');
+  R.innerHTML = '<div class="empty" style="padding:30px">Görseller yükleniyor…</div>';
+  try {
+    const im = await api(`/${type}/${id}/images`, { include_image_language: 'null,en,tr', language: '' });
+    const pics = [...(im.posters || []).filter(x => !x.iso_639_1), ...(im.backdrops || []).filter(x => !x.iso_639_1), ...(im.posters || []).filter(x => x.iso_639_1)].slice(0, 12).map(tmdbPic);
+    if (tok !== pkTok) return;
+    R.innerHTML = `<button class="btn sec sm" id="pkBack" style="margin-top:6px">‹ Sonuçlara dön</button><div class="pksub">${esc(label)}</div><div class="pkgrid">${pics.map(p => pkItem(p.img, '', p.pos)).join('')}</div>`;
+    $('#pkBack').onclick = e => { e.stopPropagation(); q ? pickSearch(q) : pickGallery(); };
+  } catch { if (tok === pkTok) R.innerHTML = '<div class="empty">Görseller yüklenemedi.</div>'; }
 }
 $('#avFile').onchange = e => {
   const f = e.target.files[0]; e.target.value = '';

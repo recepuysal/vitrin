@@ -1,0 +1,8 @@
+{
+  "_not": "Kurulum paketiyle hazır gelen eklentiler: her yeni profilde kendiliğinden kurulur. Kişisel ekler için app/addons-default.json (GitHub'a yüklenmez).",
+  "addons": [
+    "https://v3-cinemeta.strem.io/manifest.json",
+    "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/bmZ4LGRucCxhbXAsYXRwLGhibTo6OjE3NzI5OTU1ODAxMTI6MDowOg%3D%3D/manifest.json",
+    "https://opensubtitles-v3.strem.io/manifest.json"
+  ]
+}

@@ -37,14 +37,15 @@ const addonsGet = () => {
 const addonsSave = () => store.set('addons', ADDONS || []);
 
 /* ---------- hep kurulu gelen eklentiler ----------
-   app/addons-default.json'daki eklentiler (kişisel dosya, GitHub'a yüklenmez) yeni bilgisayarda / yeni profilde kendiliğinden
+   app/addons-preset.json (kurulum paketiyle gelen hazır liste) ve app/addons-default.json'daki eklentiler
+   (kişisel dosya, GitHub'a ve sürüm paketine girmez) yeni bilgisayarda / yeni profilde kendiliğinden
    kurulur; eksilen olursa açılışta geri eklenir. Kullanıcı birini kendisi silerse silinmiş kalır
    (Ayarlar › Eklentiler › "Hazır eklentileri geri yükle" ile döner). */
 let DEFAULT_ADDONS = [];
 const defaultAddons = async () => {
-  try { const j = await (await fetch('addons-default.json', { cache: 'no-store' })).json(); DEFAULT_ADDONS = (j.addons || []).filter(u => /^https:\/\//.test(u)); }
-  catch { DEFAULT_ADDONS = []; }
-  return DEFAULT_ADDONS;
+  const read = async f => { try { const j = await (await fetch(f, { cache: 'no-store' })).json(); return (j.addons || []).filter(u => /^https:\/\//.test(u)); } catch { return []; } };
+  const [pre, own] = await Promise.all([read('addons-preset.json'), read('addons-default.json')]);
+  return DEFAULT_ADDONS = [...new Set([...pre, ...own])];
 };
 async function ensureDefaultAddons(force) {
   if (force) store.set('addonsGone', []);
@@ -533,10 +534,11 @@ function addonsSettingsHTML() {
   const o = stOpt();
   const sel = (key, opts, cur) => `<select data-pset="${key}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   return `<section class="sblock" id="s-addons"><h2>Eklentiler</h2>
+      <div class="srow"><div class="lab"><b>Eklenti mağazası</b><span>Katalog, altyazı ve diğer eklentileri tek tıkla kur: Vitrin'in önerdikleri ve Stremio'nun topluluk kataloğu.</span></div><button class="btn pri sm" id="adStore">Mağazayı aç</button></div>
       <div class="srow"><div class="lab"><b>Stremio eklentisi ekle</b><span>Eklentinin manifest adresini yapıştır (…/manifest.json ya da stremio://…). Yayın, altyazı ve katalog veren eklentiler Vitrin'de çalışır.</span></div></div>
       <div class="srow adin"><input id="adUrl" placeholder="https://…/manifest.json" spellcheck="false"><button class="btn pri sm" id="adAdd">Ekle</button></div>
       <div id="adList"></div>
-      <div class="srow"><div class="lab"><b>Hazır eklentiler</b><span id="adDefInfo">Kurulum paketindeki eklenti listesi (addons-default.json) her açılışta kurulu tutulur; sildiğin geri gelmez.</span></div><button class="btn sec sm" id="adDef">Hazır eklentileri geri yükle</button></div>
+      <div class="srow"><div class="lab"><b>Hazır eklentiler</b><span id="adDefInfo">Kurulumla gelen eklentiler her açılışta kurulu tutulur; sildiğin geri gelmez.</span></div><button class="btn sec sm" id="adDef">Hazır eklentileri geri yükle</button></div>
       <div class="srow"><div class="lab"><span>Vitrin kendi başına hiçbir yayın eklentisi içermez; eklediğin eklentilerin sunduğu içeriklerin yasal olup olmadığından sen sorumlusun.</span></div></div>
     </section>
     <section class="sblock" id="s-play"><h2>Oynatma</h2>
@@ -601,8 +603,9 @@ async function doInstall(url, btn) {
 function addonsSettingsBind(V) {
   renderAddonList();
   $('#adDef').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Kuruluyor…'; const n = await ensureDefaultAddons(true);
-    if (!DEFAULT_ADDONS.length) toast('Hazır eklenti listesi yok (addons-default.json)'); else if (!n) toast('Hazır eklentilerin hepsi zaten kurulu');
+    if (!DEFAULT_ADDONS.length) toast('Hazır eklenti listesi yok'); else if (!n) toast('Hazır eklentilerin hepsi zaten kurulu');
     e.target.disabled = false; e.target.textContent = 'Hazır eklentileri geri yükle'; renderAddonList(); };
+  $('#adStore').onclick = () => openStore();
   $('#adAdd').onclick = () => { const v = $('#adUrl').value.trim(); if (v) doInstall(v, $('#adAdd')); };
   $('#adUrl').onkeydown = e => { if (e.key === 'Enter') $('#adAdd').click(); };
   const segs = (id, key) => { const el = document.getElementById(id); el.onclick = e => { const b = e.target.closest('button'); if (!b) return; SET[key] = b.dataset.v; applySettings(); el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); toast('Kaydedildi'); }; };
