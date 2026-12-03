@@ -49,6 +49,16 @@
     return out;
   }
   function center(e) { var r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r }; }
+  // ilk seçim: açılan pencerede kaynak > ana düğme > ilk düğme; sayfada sol üstteki afiş
+  function initial(L) {
+    if (!L.length) return null;
+    var pri = L.filter(function (e) { return e.matches('.sitem'); })[0] || L.filter(function (e) { return e.matches('.btn.pri, .pri'); })[0] || L.filter(function (e) { return e.matches('.btn, .src, .ep') && !e.matches('.mclose'); })[0]; if (pri && layer() !== document) return pri;
+    // ekranın sol üstüne en yakın kart (yoksa herhangi bir öğe)
+    var best = null, bd = 1e9;
+    L.forEach(function (e) { var c = center(e), r = c.r; if (r.bottom < 0 || r.top > innerHeight) return;
+      var d = Math.max(0, r.top) * 2 + Math.max(0, r.left) + (e.matches('.card, .lcard') ? 0 : 400); if (d < bd) { bd = d; best = e; } });
+    return best || L[0];
+  }
   function pick(dir) {
     var L = cands(); if (!L.length) return null;
     if ((!cur || !cur.isConnected || L.indexOf(cur) < 0) && last && layer() === lastLayer) {
@@ -57,14 +67,7 @@
       L.forEach(function (e) { var c = center(e), d = Math.hypot(c.x - last.x, c.y - last.y) + (e.className === last.cls ? 0 : 60); if (d < bdd) { bdd = d; bx = e; } });
       if (bx && bdd < 250) { cur = bx; }
     }
-    if (!cur || !cur.isConnected || L.indexOf(cur) < 0) {
-      var pri = L.filter(function (e) { return e.matches('.sitem'); })[0] || L.filter(function (e) { return e.matches('.btn.pri, .pri'); })[0] || L.filter(function (e) { return e.matches('.btn, .src, .ep') && !e.matches('.mclose'); })[0]; if (pri && layer() !== document) return pri;
-      // ekranın sol üstüne en yakın kart (yoksa herhangi bir öğe)
-      var best = null, bd = 1e9;
-      L.forEach(function (e) { var c = center(e), r = c.r; if (r.bottom < 0 || r.top > innerHeight) return;
-        var d = Math.max(0, r.top) * 2 + Math.max(0, r.left) + (e.matches('.card, .lcard') ? 0 : 400); if (d < bd) { bd = d; best = e; } });
-      return best || L[0];
-    }
+    if (!cur || !cur.isConnected || L.indexOf(cur) < 0) return initial(L);
     var a = center(cur), C = [];
     L.forEach(function (e) {
       if (e === cur || e.contains(cur) || cur.contains(e)) return;
@@ -115,7 +118,7 @@
   }
   function fixedish(e) { fresh(); if (FX.has(e)) return FX.get(e); var v = fixedish0(e); FX.set(e, v); return v; }
   function fixedish0(e) { for (var x = e; x && x !== document.body; x = x.parentElement) { var p = getComputedStyle(x).position; if (p === 'fixed' || p === 'sticky') return p; } return ''; }
-  var rowMem = new WeakMap();
+  var rowMem = new WeakMap(), autoSel = 0;
   function setCur(e) {
     if (cur) cur.classList.remove('tvf');
     cur = e; if (!e) return;
@@ -165,7 +168,7 @@
       // açılır liste: sağ/sol seçeneği değiştirir, yukarı/aşağı başka öğeye geçer (liste oklara kapılmasın)
       if (cur && cur.tagName === 'SELECT' && (k === 'Left' || k === 'Right')) { ev.preventDefault(); ev.stopPropagation(); stepSelect(cur, k === 'Right' ? 1 : -1); return; }
       ev.preventDefault(); ev.stopPropagation();
-      document.body.classList.add('tvkeys');
+      document.body.classList.add('tvkeys'); autoSel = 0;
       if (typing) act.blur();
       var n = pick(k);
       if (k === 'Down' || k === 'Up') {
@@ -182,7 +185,11 @@
       if (cur.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea')) { cur.focus(); return; }
       back.push(cur);
       cur.click();
-      setTimeout(function () { if (!cur || !cur.isConnected || cands().indexOf(cur) < 0) { cur && cur.classList.remove('tvf'); cur = null; } }, 400);
+      setTimeout(function () {
+        if (cur && cur.isConnected && cands().indexOf(cur) >= 0) return;
+        cur && cur.classList.remove('tvf'); cur = null;
+        var n = initial(cands()); if (n) { setCur(n); autoSel = Date.now(); }   // açılan pencerede seçim hazır gelsin
+      }, 450);
       return;
     }
     if ((k === 'Home' || k === 'BrowserHome') && !typing) {
@@ -206,6 +213,9 @@
   }, true);
   // seçili öğe yeniden çizildiyse (öne çıkan afiş döndü vb.) çerçeve kaybolmasın
   setInterval(function () {
+    if (autoSel && Date.now() - autoSel < 8000 && layer() !== document && !(cur && cur.matches('.sitem'))) {
+      var n0 = initial(cands()); if (n0 && n0 !== cur && n0.matches('.sitem')) setCur(n0);
+    }
     if (!document.body.classList.contains('tvkeys') || !cur || cur.isConnected || !last || layer() !== lastLayer) return;
     var L = cands(), bx = null, bdd = 1e9;
     L.forEach(function (e) { var c = center(e), d = Math.hypot(c.x - last.x, c.y - last.y) + (e.className === last.cls ? 0 : 60); if (d < bdd) { bdd = d; bx = e; } });
