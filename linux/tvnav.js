@@ -83,6 +83,8 @@
     });
     // üst menü (sabit) ancak sayfanın en başındayken ya da başka yer kalmadıysa seçilsin; ortada yukarı basınca menüye fırlamasın
     if (layer() === document) { var nt = C.filter(function (e) { return !e.closest('#top'); }); if (nt.length && scrollY > 60) C = nt; }
+    // sayfanın ortasında yukarıda yalnızca üst menü kaldıysa önce sayfa kaysın (en başa gelince menü seçilir)
+    if (layer() === document && dir === 'Up' && scrollY > 60 && C.length && C.every(function (e) { return e.closest('#top'); })) return null;
     var all = C.slice();
     if (!C.length) return null;
     var vert = dir === 'Up' || dir === 'Down';
