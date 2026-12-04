@@ -66,6 +66,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 Anahtar gerekmez: Vitrin salt okunur bir TMDB jetonuyla gelir; Türkçe başlık ve özetler, Bana Öner, oyuncu sayfaları ve platform bilgisi hazır açılır. İstersen Ayarlar › Veri ve API'den kendi [TMDB API anahtarını](https://www.themoviedb.org/settings/api) girersin, o kullanılır. OpenSubtitles v3 altyazı eklentisi hazır kurulu gelir.
 
+Eklenti mağazası, adresini yapıştırarak eklenti ekleme ve kurulu eklentileri yönetme ekran görüntüleriyle anlatılıyor: [Vitrin Eklenti Rehberi (Word)](docs/Vitrin-Eklenti-Rehberi.docx).
+
 ## TV kutusu (Linux)
 
 Ubuntu/Xfce'li bir mini bilgisayar (ör. Ryzen V1605B) televizyona bağlanır, Vitrin açılışta tam ekran gelir ve her şey kumandayla kullanılır.
