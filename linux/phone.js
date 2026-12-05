@@ -104,6 +104,8 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         if (hw && Date.now() - t0 < 20000) { s.sw = true; start(s, i); }
       }
     });
+    log('telefon', 'çeviri ' + s.id + ' seg' + i + (hw ? '' : ' (işlemci)'));
+    p.on('exit', code => log('telefon', 'çeviri bitti ' + s.id + ' seg' + i + '… kod ' + code + (p.killed ? ' (durduruldu)' : '') + ' · ' + produced(s)));
     s.proc = p; s.from = i;
   }
   function stop(s, drop) {
