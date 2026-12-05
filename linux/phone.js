@@ -70,9 +70,18 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
     else log('telefon', `oturum ${id}: ${Math.round(s.dur / 60)} dk, ${v.codec_name} ${v.height || '?'}p${s.hdr ? ' HDR' : ''}, ses ${a ? (a.codec_name + ' ' + ((a.tags && a.tags.language) || '')) : 'yok'}`);
     return s;
   }
+  // Safari önce "bytes=0-1" gibi kısmi istek yapar: 206 ile doğru parçayı ver
+  function sendBuf(req, res, buf, type) {
+    const r = /^bytes=(d*)-(d*)$/.exec(req.headers.range || ''), n = buf.length, h = { 'content-type': type, 'cache-control': 'no-store', 'accept-ranges': 'bytes' };
+    if (!r) { res.writeHead(200, Object.assign(h, { 'content-length': n })); return res.end(req.method === 'HEAD' ? undefined : buf); }
+    let a = r[1] === '' ? Math.max(0, n - +r[2]) : +r[1], b = r[1] === '' || r[2] === '' ? n - 1 : Math.min(+r[2], n - 1);
+    if (a > b || a >= n) { res.writeHead(416, { 'content-range': 'bytes */' + n }); return res.end(); }
+    res.writeHead(206, Object.assign(h, { 'content-range': 'bytes ' + a + '-' + b + '/' + n, 'content-length': b - a + 1 }));
+    res.end(req.method === 'HEAD' ? undefined : buf.subarray(a, b + 1));
+  }
   function playlist(s) {
     const n = Math.ceil(s.dur / SEG), L = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:' + SEG, '#EXT-X-MEDIA-SEQUENCE:0', '#EXT-X-PLAYLIST-TYPE:VOD'];
-    for (let i = 0; i < n; i++) L.push('#EXTINF:' + Math.min(SEG, s.dur - i * SEG).toFixed(3) + ',', 'seg' + i + '.ts');
+    for (let i = 0; i < n; i++) L.push('#EXTINF:' + Math.min(SEG, s.dur - i * SEG).toFixed(3) + ',', '/_phone/s/' + s.id + '/seg' + i + '.ts');
     L.push('#EXT-X-ENDLIST');
     return L.join('\n') + '\n';
   }
@@ -134,8 +143,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
       if (!fs.existsSync(f)) { log('telefon', 'parça yetişmedi ' + s.id + ' seg' + i); res.writeHead(503); return res.end(); }
     }
     s.last = Date.now();
-    res.writeHead(200, { 'content-type': 'video/mp2t', 'cache-control': 'no-store' });
-    fs.createReadStream(f).pipe(res);
+    sendBuf(res.req, res, fs.readFileSync(f), 'video/mp2t');
     // eski parçaları sil (geri sarınca yeniden üretilir): diski doldurmasın
     for (const g of fs.readdirSync(s.dir)) { const x = g.match(/^seg(\d+)\.ts$/); if (x && +x[1] < i - 20) try { fs.unlinkSync(path.join(s.dir, g)); } catch {} }
   }
@@ -173,14 +181,16 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         if (!/^https?:\/\//i.test(url)) { res.writeHead(400); return res.end(); }
         const s = await session(url, h);
         if (s.bad) { res.writeHead(502); return res.end(); }
-        res.writeHead(302, { location: '/_phone/s/' + s.id + '/index.m3u8', 'cache-control': 'no-store' }); return res.end();
+        // yönlendirme yok: liste doğrudan (parça adresleri tam yol)
+        log('telefon', 'liste ' + s.id + (req.headers.range ? ' ' + req.headers.range : ''));
+        return sendBuf(req, res, Buffer.from(playlist(s)), 'application/vnd.apple.mpegurl');
       }
       const m = u.pathname.match(/^\/_phone\/s\/([0-9a-f]{12})\/(index\.m3u8|seg(\d+)\.ts)$/);
       if (m) {
         const s = S.get(m[1]); if (!s) { res.writeHead(404); return res.end(); }
         s.last = Date.now();
         { const t0 = Date.now(), rg = req.headers.range || ''; res.on('finish', () => log('telefon', 'istek ' + m[2] + (rg ? ' ' + rg : '') + ' → ' + res.statusCode + ' ' + (Date.now() - t0) + ' ms')); res.on('close', () => { if (!res.writableFinished) log('telefon', 'istek ' + m[2] + ' yarıda kesildi ' + (Date.now() - t0) + ' ms'); }); }
-        if (m[2] === 'index.m3u8') { res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl', 'cache-control': 'no-store' }); return res.end(playlist(s)); }
+        if (m[2] === 'index.m3u8') return sendBuf(req, res, Buffer.from(playlist(s)), 'application/vnd.apple.mpegurl');
         return segment(s, +m[3], res);
       }
       return serve(req, res, true);
