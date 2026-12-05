@@ -25,25 +25,31 @@
       return pm.call(wv, m);
     };
   }
-  var phoneUrl = function (url, headers) {
-    if (!url || /^\/_phone\//.test(url) || !/^https?:\/\//i.test(url)) return url;
-    return '/_phone/play?' + new URLSearchParams({ u: url, h: JSON.stringify(headers || {}) });
-  };
   addEventListener('DOMContentLoaded', function () {
     // her zaman sayfanın oynatıcısı (TV'deki mpv değil)
     window.playMode = function () { return 'internal'; };
     var q = document.getElementById('q'); if (q) q.placeholder = 'Film, dizi, oyuncu ara';
     if (!(window.crypto && crypto.subtle)) window.pwHash = srvHash;   // sayfanın kendi tanımının üstüne
     var attach = window.addonAttach;
-    if (attach) window.addonAttach = function (src) {
-      if (src && src.url) { src = Object.assign({}, src, { url: phoneUrl(src.url, src.x && src.x.headers) }); }
-      var r = attach.apply(this, [src].concat([].slice.call(arguments, 1)));
-      var v = document.querySelector('#player video');
-      if (v) { v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; }
-      if (v && !v._vlog) { v._vlog = 1; var rep = function (t) { try { chrome.webview.postMessage('jserr:telefon video ' + t + ' · ' + String(v.currentSrc || v.src).slice(0, 90)); } catch (e) {} };
-        v.addEventListener('error', function () { rep('HATA ' + (v.error ? v.error.code + ' ' + (v.error.message || '') : '?')); });
-        v.addEventListener('loadedmetadata', function () { rep('hazır ' + Math.round(v.duration) + ' sn'); }); rep('başladı'); }
-      return r;
+    var deco = function (v) {
+      if (!v || v._vlog) return; v._vlog = 1;
+      v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+      var rep = function (t) { try { chrome.webview.postMessage('jserr:telefon video ' + t + ' · ' + String(v.currentSrc || v.src).slice(-40)); } catch (e) {} };
+      v.addEventListener('error', function () { rep('HATA ' + (v.error ? v.error.code + ' ' + (v.error.message || '') : '?')); });
+      v.addEventListener('loadedmetadata', function () { rep('hazır ' + Math.round(v.duration) + ' sn'); });
+    };
+    // önce C40 videoyu incelesin ("Hazırlanıyor…"), video ancak liste hazır olunca bağlanır
+    if (attach) window.addonAttach = function (src, stage) {
+      var self = this, rest = [].slice.call(arguments, 1);
+      var go = function (url) { var r = attach.apply(self, [Object.assign({}, src, { url: url })].concat(rest)); deco(stage.querySelector('video')); return r; };
+      if (!src || !src.url || !/^https?:\/\//i.test(src.url)) return attach.apply(self, arguments);
+      stage.innerHTML = '<div class="pl-wait">C40 videoyu hazırlıyor…</div>';
+      var q = new URLSearchParams({ u: src.url, h: JSON.stringify((src.x && src.x.headers) || {}) });
+      fetch('/_phone/open?' + q).then(function (r) { return r.json(); }).then(function (j) {
+        if (!document.body.contains(stage)) return;
+        if (j.list) go(j.list);
+        else stage.innerHTML = '<div class="pl-wait">' + (j.error || 'Video açılamadı.') + '</div>';
+      }).catch(function () { if (document.body.contains(stage)) stage.innerHTML = '<div class="pl-wait">C40 ile bağlantı kurulamadı.</div>'; });
     };
     // özel başlık isteyen kaynaklar da telefonda (çeviri sunucusu başlıkları gönderir)
     window.playExternal = function (x, ctx, url) {

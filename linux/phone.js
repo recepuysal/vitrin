@@ -50,13 +50,22 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
     try { return JSON.parse(out); } catch { return null; }
   }
   async function session(url, headers) {
-    for (const s of S.values()) if (s.url === url) { s.last = Date.now(); return s; }
+    for (const s of S.values()) if (s.url === url) { s.last = Date.now(); await s.ready; if (!s.bad) return s; }
     for (const s of S.values()) stop(s, true);   // C40 aynı anda bir çeviri yapar
     const id = crypto.randomBytes(6).toString('hex'), dir = path.join(TMP, id);
     fs.mkdirSync(dir, { recursive: true });
     const s = { id, url, headers, dir, last: Date.now(), proc: null, from: -1, sw: false };
     S.set(id, s);
-    const info = await probe(url, headers);
+    s.ready = prepare(s, url, headers);
+    await s.ready;
+    if (s.bad) stop(s, true);                    // bozuk oturum akılda kalmasın: sonraki deneme baştan
+    return s;
+  }
+  async function prepare(s, url, headers) {
+    const id = s.id;
+    // yeni açılan torrentte ilk inceleme boş dönebiliyor: bir kez daha dene
+    let info = await probe(url, headers);
+    if (!(info && info.format && +info.format.duration)) { await new Promise(r => setTimeout(r, 3000)); info = await probe(url, headers); }
     const st = (info && info.streams) || [], v = st.find(x => x.codec_type === 'video');
     const auds = st.filter(x => x.codec_type === 'audio');
     // ses: Türkçe varsa o (telefonda altyazı yok; dublaj tercih), yoksa ilk
@@ -68,7 +77,6 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
     s.hdr = !!(v && /smpte2084|arib-std-b67/.test(v.color_transfer || ''));
     if (!info || s.v === null || !s.dur) { log('telefon', 'çözümlenemedi', url.slice(0, 120)); s.bad = true; }
     else log('telefon', `oturum ${id}: ${Math.round(s.dur / 60)} dk, ${v.codec_name} ${v.height || '?'}p${s.hdr ? ' HDR' : ''}, ses ${a ? (a.codec_name + ' ' + ((a.tags && a.tags.language) || '')) : 'yok'}`);
-    return s;
   }
   // Safari önce "bytes=0-1" gibi kısmi istek yapar: 206 ile doğru parçayı ver
   function sendBuf(req, res, buf, type) {
@@ -175,6 +183,14 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         if (typeof j.pw !== 'string' || typeof j.salt !== 'string') { res.writeHead(400); return res.end(); }
         return crypto.pbkdf2(j.pw, j.salt, 150000, 32, 'sha256', (e, k) => { res.writeHead(e ? 500 : 200, { 'content-type': 'text/plain' }); res.end(e ? '' : k.toString('hex')); });
       }
+      if (u.pathname === '/_phone/open') {
+        // telefon önce burayı bekler ("Hazırlanıyor…"), sonra videoya hazır listeyi verir
+        const url = u.searchParams.get('u') || ''; let h = {}; try { h = JSON.parse(u.searchParams.get('h') || '{}'); } catch {}
+        if (!/^https?:\/\//i.test(url)) { res.writeHead(400); return res.end(); }
+        const s = await session(url, h);
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        return res.end(JSON.stringify(s.bad ? { error: 'Video incelenemedi (kaynak yanıt vermiyor olabilir).' } : { list: '/_phone/s/' + s.id + '/list', dur: s.dur }));
+      }
       if (u.pathname === '/_phone/play') {
         // oynatılacak adres → oturum → oynatma listesi
         const url = u.searchParams.get('u') || ''; let h = {}; try { h = JSON.parse(u.searchParams.get('h') || '{}'); } catch {}
@@ -185,12 +201,12 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         log('telefon', 'liste ' + s.id + (req.headers.range ? ' ' + req.headers.range : ''));
         return sendBuf(req, res, Buffer.from(playlist(s)), 'application/vnd.apple.mpegurl');
       }
-      const m = u.pathname.match(/^\/_phone\/s\/([0-9a-f]{12})\/(index\.m3u8|seg(\d+)\.ts)$/);
+      const m = u.pathname.match(/^\/_phone\/s\/([0-9a-f]{12})\/(index\.m3u8|list|seg(\d+)\.ts)$/);
       if (m) {
         const s = S.get(m[1]); if (!s) { res.writeHead(404); return res.end(); }
         s.last = Date.now();
         { const t0 = Date.now(), rg = req.headers.range || ''; res.on('finish', () => log('telefon', 'istek ' + m[2] + (rg ? ' ' + rg : '') + ' → ' + res.statusCode + ' ' + (Date.now() - t0) + ' ms')); res.on('close', () => { if (!res.writableFinished) log('telefon', 'istek ' + m[2] + ' yarıda kesildi ' + (Date.now() - t0) + ' ms'); }); }
-        if (m[2] === 'index.m3u8') return sendBuf(req, res, Buffer.from(playlist(s)), 'application/vnd.apple.mpegurl');
+        if (m[2] === "index.m3u8" || m[2] === "list") return sendBuf(req, res, Buffer.from(playlist(s)), 'application/vnd.apple.mpegurl');
         return segment(s, +m[3], res);
       }
       return serve(req, res, true);
