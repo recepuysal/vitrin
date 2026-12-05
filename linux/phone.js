@@ -84,7 +84,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
     const vf = hw ? 'scale_vaapi=w=' + sz + ':format=nv12' : 'scale=w=' + sz + ',format=yuv420p';
     const args = ['-hide_banner', '-loglevel', 'error', '-nostdin',
       ...(hw ? ['-hwaccel', 'vaapi', '-hwaccel_device', RENDER, '-hwaccel_output_format', 'vaapi'] : []),
-      '-ss', String(t), ...hdrArgs(s.headers), '-i', s.url,
+      '-rw_timeout', '20000000', '-ss', String(t), ...hdrArgs(s.headers), '-i', s.url,
       '-map', '0:' + s.v, ...(s.a !== null ? ['-map', '0:' + s.a] : []),
       '-vf', vf,
       ...(hw ? ['-c:v', 'h264_vaapi', '-b:v', '6M', '-maxrate', '9M', '-bufsize', '12M'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23']),
@@ -101,7 +101,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
       if (code && !p.killed) {
         log('telefon', 'ffmpeg ' + code + ': ' + err.trim().split('\n').slice(-2).join(' | '));
         // ekran kartıyla olmadıysa (örn. desteklenmeyen biçim) işlemciyle bir kez daha dene
-        if (hw && Date.now() - t0 < 20000) { s.sw = true; start(s, i); }
+        if (hw && Date.now() - t0 < 20000 && !/timed out|Connection|I\/O error|End of file|Server returned/i.test(err)) { s.sw = true; start(s, i); }
       }
     });
     log('telefon', 'çeviri ' + s.id + ' seg' + i + (hw ? '' : ' (işlemci)'));
@@ -112,16 +112,24 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
     if (s.proc) { try { s.proc.kill('SIGKILL'); } catch {} s.proc = null; }
     if (drop) { S.delete(s.id); fs.rmSync(s.dir, { recursive: true, force: true }); }
   }
-  const produced = s => { let m = -1; for (const f of fs.readdirSync(s.dir)) { const x = f.match(/^seg(\d+)\.ts$/); if (x && +x[1] > m) m = +x[1]; } return m; };
+  const produced = s => { let m = -1, L = []; try { L = fs.readdirSync(s.dir); } catch {} for (const f of L) { const x = f.match(/^seg(\d+)\.ts$/); if (x && +x[1] > m) m = +x[1]; } return m; };
   async function segment(s, i, res) {
     const f = path.join(s.dir, 'seg' + i + '.ts');
     if (!fs.existsSync(f)) {
       // çalışan çeviri bu parçaya yakında gelecekse bekle, değilse o saniyeden yeniden başlat
       const p = produced(s);
       if (!s.proc || i < s.from || i > Math.max(p, s.from) + 4) start(s, i);
-      for (let w = 0; w < 600 && !fs.existsSync(f); w++) {
+      let tries = 0, last = produced(s), lastT = Date.now();
+      for (let w = 0; w < 600 && !fs.existsSync(f) && S.has(s.id); w++) {
         await new Promise(r => setTimeout(r, 100));
-        if (!s.proc && !fs.existsSync(f)) { if (w > 30) break; }
+        const p2 = produced(s);
+        if (p2 !== last) { last = p2; lastT = Date.now(); }
+        else if (Date.now() - lastT > 12000 && tries < 3) {
+          // torrent yeni açılınca ffmpeg ilk okumada takılabiliyor: baştan dene
+          tries++; log('telefon', 'çeviri ilerlemiyor, yeniden ' + s.id + ' seg' + i + ' (' + tries + ')');
+          start(s, i); lastT = Date.now();
+        }
+        if (!s.proc && !fs.existsSync(f) && w > 30 && tries >= 3) break;
       }
       if (!fs.existsSync(f)) { log('telefon', 'parça yetişmedi ' + s.id + ' seg' + i); res.writeHead(503); return res.end(); }
     }
