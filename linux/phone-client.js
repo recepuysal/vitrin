@@ -63,6 +63,8 @@
     ':root,body{--cw:118px!important}.card .t{font-size:12.5px;margin-top:6px}.card .s{font-size:11px}.badge{font-size:9.5px;padding:3px 6px;top:6px;left:6px}.badge.r{right:6px}' +
     '.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.chips::-webkit-scrollbar{display:none}.chip{flex:none}' +
     '#modal{inset:0;z-index:120;padding:0}.mbox{border-radius:0;min-height:100%;padding-top:env(safe-area-inset-top)}' +
+    '.sett{grid-template-columns:minmax(0,1fr)!important;gap:16px}.scol,.sblock{min-width:0}.smenu{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.smenu::-webkit-scrollbar{display:none}.smenu>*{flex:none}' +
+    '.srow{flex-wrap:wrap;gap:10px 14px;padding:14px 16px}.srow>*{min-width:0}html,body{overflow-x:hidden}' +
     '.wide .card{width:230px!important}.rank .card{width:150px!important;padding-left:40px!important}.rank .num{font-size:96px;letter-spacing:-8px;bottom:24px}' +
     '.scroller{gap:10px}.row h2{font-size:18px}.grid{gap:16px 10px}.page h1{font-size:26px}.page .sub{margin-bottom:16px}' +
     // oynatıcı üst çubuğu: başlık ayrı satırda
