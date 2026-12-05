@@ -45,7 +45,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
   const hdrArgs = h => { const s = Object.entries(h || {}).filter(([k, v]) => /^[\w-]+$/.test(k) && typeof v === 'string' && !/[\r\n]/.test(v)).map(([k, v]) => k + ': ' + v + '\r\n').join(''); return s ? ['-headers', s] : []; };
 
   async function probe(url, headers) {
-    const out = await run('ffprobe', ['-v', 'error', ...hdrArgs(headers), '-show_entries', 'format=duration:stream=index,codec_type,codec_name,pix_fmt,height,color_transfer:stream_tags=language', '-of', 'json', url], 90000);
+    const out = await run('ffprobe', ['-v', 'error', ...hdrArgs(headers), '-show_entries', 'format=duration:stream=index,codec_type,codec_name,pix_fmt,width,height,color_transfer:stream_tags=language', '-of', 'json', url], 90000);
     if (!out) return null;
     try { return JSON.parse(out); } catch { return null; }
   }
@@ -63,6 +63,8 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
     const a = auds.find(x => /^(tur|tr)$/i.test((x.tags && x.tags.language) || '')) || auds[0];
     s.dur = +(info && info.format && info.format.duration) || 0;
     s.v = v ? v.index : null; s.a = a ? a.index : null;
+    // çıkış en çok 1920x1080 (oran korunur, çift sayı)
+    if (v && v.width && v.height) { const k = Math.min(1, 1920 / v.width, 1080 / v.height); s.ow = Math.round(v.width * k / 2) * 2; s.oh = Math.round(v.height * k / 2) * 2; }
     s.hdr = !!(v && /smpte2084|arib-std-b67/.test(v.color_transfer || ''));
     if (!info || s.v === null || !s.dur) { log('telefon', 'çözümlenemedi', url.slice(0, 120)); s.bad = true; }
     else log('telefon', `oturum ${id}: ${Math.round(s.dur / 60)} dk, ${v.codec_name} ${v.height || '?'}p${s.hdr ? ' HDR' : ''}, ses ${a ? (a.codec_name + ' ' + ((a.tags && a.tags.language) || '')) : 'yok'}`);
@@ -78,7 +80,8 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
     stop(s);
     for (const f of fs.readdirSync(s.dir)) if (/^seg\d+\.ts/.test(f) && +f.match(/\d+/)[0] >= i) try { fs.unlinkSync(path.join(s.dir, f)); } catch {}
     const t = i * SEG, hw = !s.sw && fs.existsSync(RENDER);
-    const vf = hw ? 'scale_vaapi=w=-2:h=\'min(ih,1080)\':format=nv12' : 'scale=-2:\'min(ih,1080)\',format=yuv420p';
+    const sz = s.ow ? s.ow + ':h=' + s.oh : '-2:h=\'min(ih,1080)\'';
+    const vf = hw ? 'scale_vaapi=w=' + sz + ':format=nv12' : 'scale=w=' + sz + ',format=yuv420p';
     const args = ['-hide_banner', '-loglevel', 'error', '-nostdin',
       ...(hw ? ['-hwaccel', 'vaapi', '-hwaccel_device', RENDER, '-hwaccel_output_format', 'vaapi'] : []),
       '-ss', String(t), ...hdrArgs(s.headers), '-i', s.url,
