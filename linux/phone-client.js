@@ -58,7 +58,7 @@
     'nav button{white-space:nowrap;flex:none}#wc{display:none!important}' +
     '.page{padding-top:calc(env(safe-area-inset-top) + 120px)}#hero{height:72vh;min-height:460px}' +
     '#player video{width:100%;height:100%;object-fit:contain;background:#000}' +
-    '.pl-ext,.pl-mini{display:none!important}' +
+    '.pl-ext,.pl-mini,[data-a=ext],[data-x=ext],[data-x=cast]{display:none!important}' +
     // kartlar: ekrana ~3 poster sığsın
     ':root,body{--cw:118px!important}.card .t{font-size:12.5px;margin-top:6px}.card .s{font-size:11px}.badge{font-size:9.5px;padding:3px 6px;top:6px;left:6px}.badge.r{right:6px}' +
     '.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.chips::-webkit-scrollbar{display:none}.chip{flex:none}' +
