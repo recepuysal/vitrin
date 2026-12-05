@@ -72,7 +72,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
   }
   // Safari önce "bytes=0-1" gibi kısmi istek yapar: 206 ile doğru parçayı ver
   function sendBuf(req, res, buf, type) {
-    const r = /^bytes=(d*)-(d*)$/.exec(req.headers.range || ''), n = buf.length, h = { 'content-type': type, 'cache-control': 'no-store', 'accept-ranges': 'bytes' };
+    const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''), n = buf.length, h = { 'content-type': type, 'cache-control': 'no-store', 'accept-ranges': 'bytes' };
     if (!r) { res.writeHead(200, Object.assign(h, { 'content-length': n })); return res.end(req.method === 'HEAD' ? undefined : buf); }
     let a = r[1] === '' ? Math.max(0, n - +r[2]) : +r[1], b = r[1] === '' || r[2] === '' ? n - 1 : Math.min(+r[2], n - 1);
     if (a > b || a >= n) { res.writeHead(416, { 'content-range': 'bytes */' + n }); return res.end(); }
