@@ -171,7 +171,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
       if (m) {
         const s = S.get(m[1]); if (!s) { res.writeHead(404); return res.end(); }
         s.last = Date.now();
-        if (m[2] === 'index.m3u8' || (s.nseg = (s.nseg || 0) + 1) <= 3) log('telefon', 'istek ' + s.id + ' ' + m[2] + ' · ' + (req.headers['user-agent'] || '').slice(0, 40));
+        { const t0 = Date.now(), rg = req.headers.range || ''; res.on('finish', () => log('telefon', 'istek ' + m[2] + (rg ? ' ' + rg : '') + ' → ' + res.statusCode + ' ' + (Date.now() - t0) + ' ms')); res.on('close', () => { if (!res.writableFinished) log('telefon', 'istek ' + m[2] + ' yarıda kesildi ' + (Date.now() - t0) + ' ms'); }); }
         if (m[2] === 'index.m3u8') { res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl', 'cache-control': 'no-store' }); return res.end(playlist(s)); }
         return segment(s, +m[3], res);
       }
