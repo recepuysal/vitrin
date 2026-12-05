@@ -69,4 +69,7 @@
     '.pl-top{flex-wrap:wrap;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 24px}.pl-t{order:9;flex:0 0 100%}' +
     '.pl-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.pl-q,.pl-s{max-width:120px;font-size:13px}';
   (document.head || document.documentElement).appendChild(st);
+  // sayfanın kendi stillerinden sonra gelsin (aynı özgüllükte sonraki kazanır)
+  addEventListener('DOMContentLoaded', function () { document.head.appendChild(st); });
+  addEventListener('load', function () { document.head.appendChild(st); });
 })();
