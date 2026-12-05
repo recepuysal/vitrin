@@ -58,6 +58,13 @@
     'nav button{white-space:nowrap;flex:none}#wc{display:none!important}' +
     '.page{padding-top:calc(env(safe-area-inset-top) + 120px)}#hero{height:72vh;min-height:460px}' +
     '#player video{width:100%;height:100%;object-fit:contain;background:#000}' +
-    '.pl-ext{display:none!important}';
+    '.pl-ext,.pl-mini{display:none!important}' +
+    // kartlar: ekrana ~3 poster sığsın
+    ':root,body{--cw:118px!important}.card .t{font-size:12.5px;margin-top:6px}.card .s{font-size:11px}.badge{font-size:9.5px;padding:3px 6px;top:6px;left:6px}.badge.r{right:6px}' +
+    '.wide .card{width:230px}.rank .card{width:150px;padding-left:40px}.rank .num{font-size:96px;letter-spacing:-8px;bottom:24px}' +
+    '.scroller{gap:10px}.row h2{font-size:18px}.grid{gap:16px 10px}.page h1{font-size:26px}.page .sub{margin-bottom:16px}' +
+    // oynatıcı üst çubuğu: başlık ayrı satırda
+    '.pl-top{flex-wrap:wrap;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 24px}.pl-t{order:9;flex:0 0 100%}' +
+    '.pl-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.pl-q,.pl-s{max-width:120px;font-size:13px}';
   (document.head || document.documentElement).appendChild(st);
 })();
