@@ -121,7 +121,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         await new Promise(r => setTimeout(r, 100));
         if (!s.proc && !fs.existsSync(f)) { if (w > 30) break; }
       }
-      if (!fs.existsSync(f)) { res.writeHead(503); return res.end(); }
+      if (!fs.existsSync(f)) { log('telefon', 'parça yetişmedi ' + s.id + ' seg' + i); res.writeHead(503); return res.end(); }
     }
     s.last = Date.now();
     res.writeHead(200, { 'content-type': 'video/mp2t', 'cache-control': 'no-store' });
@@ -169,6 +169,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
       if (m) {
         const s = S.get(m[1]); if (!s) { res.writeHead(404); return res.end(); }
         s.last = Date.now();
+        if (m[2] === 'index.m3u8' || (s.nseg = (s.nseg || 0) + 1) <= 3) log('telefon', 'istek ' + s.id + ' ' + m[2] + ' · ' + (req.headers['user-agent'] || '').slice(0, 40));
         if (m[2] === 'index.m3u8') { res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl', 'cache-control': 'no-store' }); return res.end(playlist(s)); }
         return segment(s, +m[3], res);
       }

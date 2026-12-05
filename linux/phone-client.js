@@ -40,6 +40,9 @@
       var r = attach.apply(this, [src].concat([].slice.call(arguments, 1)));
       var v = document.querySelector('#player video');
       if (v) { v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; }
+      if (v && !v._vlog) { v._vlog = 1; var rep = function (t) { try { chrome.webview.postMessage('jserr:telefon video ' + t + ' · ' + String(v.currentSrc || v.src).slice(0, 90)); } catch (e) {} };
+        v.addEventListener('error', function () { rep('HATA ' + (v.error ? v.error.code + ' ' + (v.error.message || '') : '?')); });
+        v.addEventListener('loadedmetadata', function () { rep('hazır ' + Math.round(v.duration) + ' sn'); }); rep('başladı'); }
       return r;
     };
     // özel başlık isteyen kaynaklar da telefonda (çeviri sunucusu başlıkları gönderir)
