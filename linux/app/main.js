@@ -108,7 +108,7 @@ async function importOldData() {
 const { powerMonitor } = require('electron');
 const { execFile } = require('child_process');
 const SLEEP_AFTER = 10 * 60, SLEEP_FILE = '/tmp/vitrin-uyku';
-let asleep = false, lastIdle = 0, forced = false;
+let asleep = false, lastIdle = 0, forced = false, wokeAt = Date.now();
 const mpvOn = () => new Promise(r => execFile('pgrep', ['-x', 'mpv'], e => r(!e)));
 async function busy() {
   if (web && !web.isDestroyed()) return true;
@@ -131,7 +131,7 @@ async function goSleep(why) {
 }
 async function wake(why) {
   if (!asleep || !main || main.isDestroyed()) return;
-  asleep = false;
+  asleep = false; wokeAt = Date.now();   // istekle uyandıysa (TV açıldı) yeni bir 10 dk beklesin
   await lifecycle('active');
   try { await main.webContents.executeJavaScript(`(() => { const o = document.getElementById('vSleep'); if (o) o.remove(); })()`); } catch {}
   try { fs.unlinkSync(SLEEP_FILE); } catch {}
@@ -143,7 +143,7 @@ function sleepWatch() {
     const idle = powerMonitor.getSystemIdleTime();
     if (asleep && idle < lastIdle) await wake('giriş');
     else if (asleep && await mpvOn()) await wake('oynatıcı');
-    else if (!asleep && idle >= SLEEP_AFTER) await goSleep('boşta ' + Math.round(idle / 60) + ' dk');
+    else if (!asleep && idle >= SLEEP_AFTER && Date.now() - wokeAt >= SLEEP_AFTER * 1000) await goSleep('boşta ' + Math.round(idle / 60) + ' dk');
     lastIdle = idle;
   }, 3000);
 }
