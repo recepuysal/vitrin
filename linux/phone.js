@@ -10,6 +10,22 @@ const { spawn, execFile } = require('child_process');
 const PORT = +process.env.VITRIN_PHONE_PORT || 8789;
 // video hazırlanırken başka ağır işler (Immich fotoğraf işleme) dursun: işlemci videoya kalsın. Betik varsa çalışır; cron sonra kendisi sürdürür.
 const BUSY = path.join(os.homedir(), 'immich', 'gece.sh');
+// Telefona gönderim ile torrent indirmesi aynı Wi-Fi'yi paylaşır: telefon izlerken motorun indirme hızı sınırlanır, bitince eski değer geri gelir
+const ENG = 'http://127.0.0.1:11470/settings';
+let engSaved = null;
+async function engineLimit(on) {
+  try {
+    if (on && !engSaved) {
+      const v = (await (await fetch(ENG, { signal: AbortSignal.timeout(4000) })).json()).values || {};
+      engSaved = { btDownloadSpeedSoftLimit: v.btDownloadSpeedSoftLimit, btDownloadSpeedHardLimit: v.btDownloadSpeedHardLimit };
+      const lim = { btDownloadSpeedSoftLimit: Math.min(v.btDownloadSpeedSoftLimit || 1e12, 1258291), btDownloadSpeedHardLimit: Math.min(v.btDownloadSpeedHardLimit || 1e12, 1677721) };
+      await fetch(ENG, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(lim), signal: AbortSignal.timeout(4000) });
+    } else if (!on && engSaved) {
+      const b = JSON.stringify(engSaved); engSaved = null;
+      await fetch(ENG, { method: 'POST', headers: { 'content-type': 'application/json' }, body: b, signal: AbortSignal.timeout(4000) });
+    }
+  } catch {}
+}
 function busyHook() { if (fs.existsSync(BUSY)) try { spawn(BUSY, ['pause'], { detached: true, stdio: 'ignore' }).unref(); } catch {} }
 const SEG = 6;                                   // parça süresi (sn)
 const TMP = path.join(os.tmpdir(), 'vitrin-telefon');
@@ -55,7 +71,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
   async function session(url, headers) {
     for (const s of S.values()) if (s.url === url) { s.last = Date.now(); await s.ready; if (!s.bad) return s; }
     for (const s of S.values()) stop(s, true);   // C40 aynı anda bir çeviri yapar
-    busyHook();
+    busyHook(); engineLimit(true);
     const id = crypto.randomBytes(6).toString('hex'), dir = path.join(TMP, id);
     fs.mkdirSync(dir, { recursive: true });
     const s = { id, url, headers, dir, last: Date.now(), proc: null, from: -1, sw: false };
@@ -131,7 +147,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
   }
   function stop(s, drop) {
     if (s.proc) { try { s.proc.kill('SIGKILL'); } catch {} s.proc = null; }
-    if (drop) { S.delete(s.id); fs.rmSync(s.dir, { recursive: true, force: true }); }
+    if (drop) { S.delete(s.id); fs.rmSync(s.dir, { recursive: true, force: true }); if (!S.size) setTimeout(() => { if (!S.size) engineLimit(false); }, 5000); }
   }
   const produced = s => { let m = -1, L = []; try { L = fs.readdirSync(s.dir); } catch {} for (const f of L) { const x = f.match(/^seg(\d+)\.ts$/); if (x && +x[1] > m) m = +x[1]; } return m; };
   async function segment(s, i, res) {
