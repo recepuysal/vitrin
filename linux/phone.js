@@ -204,6 +204,24 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
       if (u.pathname === '/icon.png') return serve(req, res, true);   // ana ekran simgesi girişsiz
       // Android uygulaması: video çevrilmeden, kaynağın kendisi geçirilir (tek kullanımlık, tahmin edilemez adres; uygulama ya da VLC çerez taşımadan açabilsin)
       { const m = u.pathname.match(/^\/_phone\/r\/([0-9a-f]{32})(?:\/.*)?$/); if (m) return rawPipe(req, res, m[1]); }
+      // Android uygulamasının hata kaydı: yalnızca ev ağından, düz metin, en çok 64 KB; dosyaya eklenir (2 MB'ı geçince eskisi .1 olur)
+      if (u.pathname === '/_applog' && req.method === 'POST') {
+        const ip = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+        if (!/^(192\.168\.|10\.|127\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip)) { res.writeHead(403); return res.end(); }
+        let n = 0; const parts = [];
+        req.on('data', c => { n += c.length; if (n <= 65536) parts.push(c); });
+        return req.on('end', () => {
+          try {
+            const dir = path.join(os.homedir(), '.local/share/vitrin'), f = path.join(dir, 'tablet.log');
+            fs.mkdirSync(dir, { recursive: true });
+            try { if (fs.statSync(f).size > 2 * 1048576) fs.renameSync(f, f + '.1'); } catch {}
+            const dev = String(req.headers['x-device'] || '').replace(/[^\w .\-]/g, '').slice(0, 40);
+            const txt = Buffer.concat(parts).toString('utf8').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '');
+            fs.appendFileSync(f, `--- ${new Date().toISOString()} ${ip} ${dev}\n${txt}${txt.endsWith('\n') ? '' : '\n'}`);
+          } catch {}
+          res.writeHead(204); res.end();
+        });
+      }
       if (!auth(req, res, u)) { if (u.pathname.startsWith('/_phone/')) log('telefon', 'giriş reddedildi ' + u.pathname + ' ' + res.statusCode + ' · ' + String(req.headers['user-agent'] || '').slice(0, 60)); return; }
       if (u.pathname === '/_phone/profile') {
         // TV'deki profiller (bulut oturumu hariç: o jeton cihaza özel), telefon ilk açılışta bunları alır
