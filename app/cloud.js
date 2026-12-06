@@ -197,20 +197,20 @@ async function cloudAdminCheck() {
 }
 /* ---------- İstatistikler ekranı (#vAdmin) ---------- */
 const VA = { days: 30, view: 'all', uid: null, mail: '', posters: {} };
-const _hm = s => { s = Math.round(+s || 0); const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? h + ' sa' + (m ? ' ' + m + ' dk' : '') : m + ' dk'; };
-const _dt = x => x ? new Date(x).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-const _ago = x => {
+const vaHm = s => { s = Math.round(+s || 0); const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? h + ' sa' + (m ? ' ' + m + ' dk' : '') : m + ' dk'; };
+const vaDt = x => x ? new Date(x).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+const vaAgo = x => {
   if (!x) return '—';
   const s = (Date.now() - new Date(x)) / 1000;
   if (s < 90) return 'az önce'; if (s < 3600) return Math.round(s / 60) + ' dk önce'; if (s < 86400) return Math.round(s / 3600) + ' sa önce';
   if (s < 172800) return 'dün'; if (s < 7 * 86400) return Math.floor(s / 86400) + ' gün önce';
   return new Date(x).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 };
-const _hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const _av = (mail, big) => `<span class="va-av${big ? ' big' : ''}" style="background:hsl(${_hue(mail)} 45% 32%)">${esc(String(mail || '?')[0].toUpperCase())}</span>`;
-const _devs = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).map(d => `<span class="va-pill">${esc(d)}</span>`).join('') || '<span class="va-mut">—</span>';
-const _empty = (t, s) => `<div class="va-empty"><b>${t}</b><span>${s || ''}</span></div>`;
-const _pt = t => t === 'movie' ? 'movie' : 'tv';
+const vaHue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const vaAv = (mail, big) => `<span class="va-av${big ? ' big' : ''}" style="background:hsl(${vaHue(mail)} 45% 32%)">${esc(String(mail || '?')[0].toUpperCase())}</span>`;
+const vaDevs = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).map(d => `<span class="va-pill">${esc(d)}</span>`).join('') || '<span class="va-mut">—</span>';
+const vaEmpty = (t, s) => `<div class="va-empty"><b>${t}</b><span>${s || ''}</span></div>`;
+const vaPt = t => t === 'movie' ? 'movie' : 'tv';
 function vaPosters(root) {
   root.querySelectorAll('[data-tm]').forEach(el => {
     const k = el.dataset.tm; if (!k || k.endsWith(':')) return;
@@ -227,13 +227,13 @@ function vaChart(ev, days) {
   const b = Array.from({ length: days }, (_, i) => ({ d: new Date(day0 - (days - 1 - i) * 864e5), s: 0 }));
   ev.forEach(e => { const i = days - 1 - Math.floor((day0 - new Date(new Date(e.at).setHours(0, 0, 0, 0))) / 864e5); if (b[i]) b[i].s += e.secs || 0; });
   const max = Math.max(...b.map(x => x.s));
-  if (!max) return _empty('Bu dönemde izleme yok', 'Biri bir şey izlemeye başlayınca günlük süre burada görünür.');
+  if (!max) return vaEmpty('Bu dönemde izleme yok', 'Biri bir şey izlemeye başlayınca günlük süre burada görünür.');
   const W = 1000, H = 150, gap = days > 60 ? 2 : 4, bw = (W - gap * (days - 1)) / days;
   const fmt = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
   const bars = b.map((x, i) => { const h = x.s ? Math.max(3, x.s / max * (H - 8)) : 0;
-    return `<rect x="${(i * (bw + gap)).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, bw / 2).toFixed(1)}"><title>${fmt(x.d)}: ${_hm(x.s)}</title></rect>`; }).join('');
+    return `<rect x="${(i * (bw + gap)).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, bw / 2).toFixed(1)}"><title>${fmt(x.d)}: ${vaHm(x.s)}</title></rect>`; }).join('');
   const base = b.map((x, i) => `<rect x="${(i * (bw + gap)).toFixed(1)}" y="${H - 2}" width="${bw.toFixed(1)}" height="2" rx="1" class="b"/>`).join('');
-  return `<div class="va-chart"><div class="va-ymax">${_hm(max)}</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${base}${bars}</svg>
+  return `<div class="va-chart"><div class="va-ymax">${vaHm(max)}</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${base}${bars}</svg>
     <div class="va-x"><span>${fmt(b[0].d)}</span><span>${fmt(b[Math.floor(days / 2)].d)}</span><span>bugün</span></div></div>`;
 }
 function vaShell(body) {
@@ -322,23 +322,23 @@ async function openAdmin() {
 <div class="va-kpis">
   <div class="va-kpi"><span>Üyeler</span><b>${us.length}</b><i>${newU ? '+' + newU + ' yeni · son ' + VA.days + ' gün' : 'son ' + VA.days + ' günde yeni üye yok'}</i></div>
   <div class="va-kpi" style="--c:var(--ok)"><span>Aktif üye</span><b>${activeSet.size}</b><i>son ${VA.days} günde açan ya da izleyen</i></div>
-  <div class="va-kpi" style="--c:var(--acc2)"><span>İzleme süresi</span><b>${_hm(tot)}</b><i>${activeSet.size ? 'üye başına ' + _hm(tot / Math.max(1, new Set(ev.map(e => e.user_id)).size)) : 'son ' + VA.days + ' gün'}</i></div>
+  <div class="va-kpi" style="--c:var(--acc2)"><span>İzleme süresi</span><b>${vaHm(tot)}</b><i>${activeSet.size ? 'üye başına ' + vaHm(tot / Math.max(1, new Set(ev.map(e => e.user_id)).size)) : 'son ' + VA.days + ' gün'}</i></div>
   <div class="va-kpi" style="--c:#7c8cff"><span>İzlenen içerik</span><b>${items}</b><i>film ve bölüm</i></div>
 </div>
 <div class="va-card"><h2>Günlük izleme <small>son ${VA.days} gün</small></h2>${vaChart(ev, VA.days)}</div>
 <div class="va-cols">
   <div class="va-card"><h2>Üyeler <small>${us.length} kişi · ayrıntı için seç</small></h2>
-  ${us.map(u => `<button class="va-u" data-u="${esc(u.user_id)}">${_av(u.email)}<span class="m"><b>${esc(u.email || '')}</b><span>Son görülme ${_ago(u.last_seen || u.last_sign_in_at)} · kayıt ${_ago(u.created_at)}</span><br>${_devs(u.devices)}</span>
-    <span class="n"><b>${_hm(u.secs)}</b>${+u.watches || 0} içerik${+u.finished ? ' · ' + u.finished + ' bitti' : ''}</span><span class="ch">›</span></button>`).join('') || _empty('Henüz üye yok', '')}</div>
+  ${us.map(u => `<button class="va-u" data-u="${esc(u.user_id)}">${vaAv(u.email)}<span class="m"><b>${esc(u.email || '')}</b><span>Son görülme ${vaAgo(u.last_seen || u.last_sign_in_at)} · kayıt ${vaAgo(u.created_at)}</span><br>${vaDevs(u.devices)}</span>
+    <span class="n"><b>${vaHm(u.secs)}</b>${+u.watches || 0} içerik${+u.finished ? ' · ' + u.finished + ' bitti' : ''}</span><span class="ch">›</span></button>`).join('') || vaEmpty('Henüz üye yok', '')}</div>
   <div class="va-card"><h2>En çok izlenenler <small>son ${VA.days} gün</small></h2>
-  ${topL.map((x, i) => `<div class="va-t"><span class="va-rk">${i + 1}</span><span class="va-po" data-tm="${x.tmdb ? _pt(x.type) + ':' + x.tmdb : ''}"></span><span class="m"><b>${esc(x.title || '?')}</b><span>${x.n.size} kişi${x.done ? ' · ' + x.done + ' kez bitirildi' : ''}</span></span><span class="r">${_hm(x.s)}</span></div>`).join('') || _empty('Henüz izleme yok', 'İzlenen filmler ve diziler burada sıralanır.')}</div>
+  ${topL.map((x, i) => `<div class="va-t"><span class="va-rk">${i + 1}</span><span class="va-po" data-tm="${x.tmdb ? vaPt(x.type) + ':' + x.tmdb : ''}"></span><span class="m"><b>${esc(x.title || '?')}</b><span>${x.n.size} kişi${x.done ? ' · ' + x.done + ' kez bitirildi' : ''}</span></span><span class="r">${vaHm(x.s)}</span></div>`).join('') || vaEmpty('Henüz izleme yok', 'İzlenen filmler ve diziler burada sıralanır.')}</div>
 </div>
 <div class="va-card"><h2>Son izlemeler</h2>
-${recent.map(e => `<div class="va-t">${_av(mail[e.user_id] || '?')}<span class="va-po" style="width:34px;height:50px" data-tm="${e.tmdb ? _pt(e.type) + ':' + e.tmdb : ''}"></span><span class="m"><b>${esc(e.title || '')}${e.sub ? ' <span class="va-mut" style="font-weight:400">· ' + esc(e.sub) + '</span>' : ''}</b><span>${esc(mail[e.user_id] || '')} · ${esc(e.dev || '')}</span></span>
-  <span class="r">${e.done ? '<span class="va-ok">✓ bitti</span><br>' : ''}${_hm(e.secs)} · ${_ago(e.at)}</span></div>`).join('') || _empty('Henüz izleme yok', 'Vitrin hesabıyla giriş yapan biri 1 dakikadan uzun izleyince burada görünür.')}</div>`);
+${recent.map(e => `<div class="va-t">${vaAv(mail[e.user_id] || '?')}<span class="va-po" style="width:34px;height:50px" data-tm="${e.tmdb ? vaPt(e.type) + ':' + e.tmdb : ''}"></span><span class="m"><b>${esc(e.title || '')}${e.sub ? ' <span class="va-mut" style="font-weight:400">· ' + esc(e.sub) + '</span>' : ''}</b><span>${esc(mail[e.user_id] || '')} · ${esc(e.dev || '')}</span></span>
+  <span class="r">${e.done ? '<span class="va-ok">✓ bitti</span><br>' : ''}${vaHm(e.secs)} · ${vaAgo(e.at)}</span></div>`).join('') || vaEmpty('Henüz izleme yok', 'Vitrin hesabıyla giriş yapan biri 1 dakikadan uzun izleyince burada görünür.')}</div>`);
     o.querySelectorAll('.va-u').forEach(r => r.onclick = () => openAdminUser(r.dataset.u, mail[r.dataset.u]));
     vaPosters(o);
-  } catch (e) { vaShell(_empty('Açılamadı', esc(e.message) + (/40[13]/.test(e.message) ? ' · bu hesap yönetici değil' : ''))); }
+  } catch (e) { vaShell(vaEmpty('Açılamadı', esc(e.message) + (/40[13]/.test(e.message) ? ' · bu hesap yönetici değil' : ''))); }
 }
 async function openAdminUser(uid, mail) {
   VA.uid = uid; VA.mail = mail || '';
@@ -356,9 +356,9 @@ async function openAdminUser(uid, mail) {
     const strip = Array.from({ length: VA.days }, (_, i) => { const x = new Date(Date.now() - (VA.days - 1 - i) * 864e5); return `<i class="${openDays.has(x.toDateString()) ? 'on' : ''}" title="${x.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}"></i>`; }).join('');
     const lastVer = (ev.find(e => e.ver) || {}).ver;
     const o = vaShell(`
-<div class="va-prof">${_av(mail, true)}<div><b>${esc(mail || uid)}</b><span>Kayıt ${_dt(u.created_at)} · son görülme ${_ago(u.last_seen || u.last_sign_in_at)}${lastVer ? ' · sürüm ' + esc(lastVer) : ''}</span><div>${_devs(u.devices)}</div></div></div>
+<div class="va-prof">${vaAv(mail, true)}<div><b>${esc(mail || uid)}</b><span>Kayıt ${vaDt(u.created_at)} · son görülme ${vaAgo(u.last_seen || u.last_sign_in_at)}${lastVer ? ' · sürüm ' + esc(lastVer) : ''}</span><div>${vaDevs(u.devices)}</div></div></div>
 <div class="va-kpis">
-  <div class="va-kpi"><span>İzleme süresi</span><b>${_hm(wp.reduce((a, e) => a + (e.secs || 0), 0))}</b><i>son ${VA.days} gün · toplam ${_hm(u.secs)}</i></div>
+  <div class="va-kpi"><span>İzleme süresi</span><b>${vaHm(wp.reduce((a, e) => a + (e.secs || 0), 0))}</b><i>son ${VA.days} gün · toplam ${vaHm(u.secs)}</i></div>
   <div class="va-kpi" style="--c:#7c8cff"><span>İzlediği</span><b>${by.size}</b><i>film ve bölüm${[...by.values()].filter(x => x.done).length ? ' · ' + [...by.values()].filter(x => x.done).length + ' bitti' : ''}</i></div>
   <div class="va-kpi" style="--c:var(--ok)"><span>Kullandığı gün</span><b>${[...openDays].filter(x => new Date(x) > since - 864e5).length}</b><i>son ${VA.days} günde</i></div>
   <div class="va-kpi" style="--c:var(--acc2)"><span>Listem · İzlediklerim</span><b>${cnt('mylist')} · ${cnt('watched')}</b><i>hesabında kayıtlı</i></div>
@@ -367,8 +367,8 @@ async function openAdminUser(uid, mail) {
   <div style="margin-top:16px;font-size:12.5px;color:var(--tx3)">Kullandığı günler</div><div class="va-days" style="margin-top:8px">${strip}</div></div>
 <div class="va-card"><h2>İzledikleri <small>${by.size} içerik</small></h2>
 ${[...by.values()].map(x => { const p = x.done ? 100 : x.d ? Math.min(100, Math.round(x.t / x.d * 100)) : 0;
-  return `<div class="va-t"><span class="va-po" data-tm="${x.tmdb ? _pt(x.type) + ':' + x.tmdb : ''}"></span><span class="m"><b>${esc(x.title || '')}</b><span>${x.sub ? esc(x.sub) + ' · ' : ''}${esc(x.dev || '')} · ${_ago(x.at)}</span><div class="va-bar"><i style="width:${p}%"></i></div></span>
-  <span class="r">${x.done ? '<span class="va-ok">✓ bitti</span>' : '%' + p}<br>${_hm(x.s)}</span></div>`; }).join('') || _empty('Henüz izleme yok', '')}</div>`);
+  return `<div class="va-t"><span class="va-po" data-tm="${x.tmdb ? vaPt(x.type) + ':' + x.tmdb : ''}"></span><span class="m"><b>${esc(x.title || '')}</b><span>${x.sub ? esc(x.sub) + ' · ' : ''}${esc(x.dev || '')} · ${vaAgo(x.at)}</span><div class="va-bar"><i style="width:${p}%"></i></div></span>
+  <span class="r">${x.done ? '<span class="va-ok">✓ bitti</span>' : '%' + p}<br>${vaHm(x.s)}</span></div>`; }).join('') || vaEmpty('Henüz izleme yok', '')}</div>`);
     vaPosters(o);
-  } catch (e) { vaShell(_empty('Açılamadı', esc(e.message))); }
+  } catch (e) { vaShell(vaEmpty('Açılamadı', esc(e.message))); }
 }
