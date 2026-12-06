@@ -38,16 +38,33 @@
       v.addEventListener('error', function () { rep('HATA ' + (v.error ? v.error.code + ' ' + (v.error.message || '') : '?')); });
       v.addEventListener('loadedmetadata', function () { rep('hazır ' + Math.round(v.duration) + ' sn'); });
     };
-    // önce C40 videoyu incelesin ("Hazırlanıyor…"), video ancak liste hazır olunca bağlanır
-    if (attach) window.addonAttach = function (src, stage) {
+    // telefonda "En iyisini oynat": 4K yerine en fazla 1080p, önce ⚡ hazır (önbellekte) olanlar; telefon ekranına 4K gerekmez, C40'ı da yorar
+    window.bestHook = function (P) {
+      var ok = P.filter(function (x) { return x.kind === 'url' || x.kind === 'torrent'; });
+      var fit = ok.filter(function (x) { return x.q && x.q <= 1080; });
+      return fit.filter(function (x) { return x.cached; })[0] || fit[0] || ok.filter(function (x) { return x.q !== 2160; })[0] || null;
+    };
+    // önce C40 videoyu incelesin ("Hazırlanıyor…"), video ancak ilk parçalar hazır olunca bağlanır (yavaş kaynakta iPhone beklerken vazgeçmesin)
+    if (attach) window.addonAttach = function (src, stage, q0, s0, key) {
       var self = this, rest = [].slice.call(arguments, 1);
       var go = function (url) { var r = attach.apply(self, [Object.assign({}, src, { url: url })].concat(rest)); deco(stage.querySelector('video')); return r; };
       if (!src || !src.url || !/^https?:\/\//i.test(src.url)) return attach.apply(self, arguments);
       stage.innerHTML = '<div class="pl-wait">C40 videoyu hazırlıyor…</div>';
       var q = new URLSearchParams({ u: src.url, h: JSON.stringify((src.x && src.x.headers) || {}) });
+      var at = 0; try { var pos = JSON.parse(localStorage.getItem('pos.' + key) || 'null'); if (pos && pos.t < (pos.d || 1e9) - 120) at = pos.t; } catch (e) {}
+      var warm = function (j, t0) {
+        if (!document.body.contains(stage)) return;
+        fetch('/_phone/warm?' + new URLSearchParams({ id: j.list.split('/')[3], t: at })).then(function (r) { return r.json(); }).then(function (w) {
+          if (!document.body.contains(stage)) return;
+          var sec = Math.round((Date.now() - t0) / 1000);
+          if (w.ready || sec > 300) return go(j.list);
+          stage.innerHTML = '<div class="pl-wait">C40 videoyu hazırlıyor… ' + (w.have || 0) + '/' + (w.need || 3) + '<br><small style="opacity:.6">' + (sec > 20 ? 'Kaynak yavaş iniyor, biraz sürebilir (' + sec + ' sn). 1080p ya da ⚡ işaretli kaynak daha hızlı açılır.' : '') + '</small></div>';
+          setTimeout(function () { warm(j, t0); }, 1500);
+        }).catch(function () { go(j.list); });
+      };
       fetch('/_phone/open?' + q).then(function (r) { return r.json(); }).then(function (j) {
         if (!document.body.contains(stage)) return;
-        if (j.list) go(j.list);
+        if (j.list) warm(j, Date.now());
         else stage.innerHTML = '<div class="pl-wait">' + (j.error || 'Video açılamadı.') + '</div>';
       }).catch(function () { if (document.body.contains(stage)) stage.innerHTML = '<div class="pl-wait">C40 ile bağlantı kurulamadı.</div>'; });
     };

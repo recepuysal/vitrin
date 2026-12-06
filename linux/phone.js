@@ -192,6 +192,16 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return res.end(JSON.stringify(s.bad ? { error: 'Video incelenemedi (kaynak yanıt vermiyor olabilir).' } : { list: '/_phone/s/' + s.id + '/list', dur: s.dur }));
       }
+      if (u.pathname === '/_phone/warm') {
+        // oynatıcı bağlanmadan önce başlangıç noktasından birkaç parça hazırlansın
+        const s = S.get(u.searchParams.get('id') || ''), json = o => { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
+        if (!s) return json({ ready: true });
+        s.last = Date.now();
+        const i = Math.max(0, Math.floor((+u.searchParams.get('t') || 0) / SEG)), need = 3;
+        let have = 0; while (have < need && fs.existsSync(path.join(s.dir, 'seg' + (i + have) + '.ts'))) have++;
+        if (have < need && (!s.proc || i < s.from || i > Math.max(produced(s), s.from) + 4) && Date.now() - (s.warmT || 0) > 10000) { s.warmT = Date.now(); start(s, i); }
+        return json({ ready: have >= need || (!s.proc && have > 0), have, need });
+      }
       if (u.pathname === '/_phone/play') {
         // oynatılacak adres → oturum → oynatma listesi
         const url = u.searchParams.get('u') || ''; let h = {}; try { h = JSON.parse(u.searchParams.get('h') || '{}'); } catch {}

@@ -262,7 +262,7 @@ function openSources(ctx) {
     const errs = st.parts.filter(p => p.err);
     $('#sStat').textContent = (st.pending ? `${st.pending} eklenti bekleniyor · ` : '') + `${all.length} kaynak` + (all.length !== st.items.length ? ` (${st.items.length - all.length} gizlendi)` : '');
     // "en iyisi": sıradaki ilk oynatılabilir kaynak (tarayıcı oynatıcısında tarayıcıya uygun olan önce)
-    const P = all.filter(canPlay), best = (playMode() === 'internal' && P.find(x => x.kind !== 'url' || x.webReady)) || P[0];
+    const P = all.filter(canPlay), best = (window.bestHook && window.bestHook(P)) || (playMode() === 'internal' && P.find(x => x.kind !== 'url' || x.webReady)) || P[0];
     $('#sBest').disabled = !best; $('#sBest').onclick = () => best && playStream(best, ctx);
     const list = $('#sList');
     if (!L.length) {
