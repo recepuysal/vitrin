@@ -175,6 +175,7 @@ Vitrin Android'de de kendi başına çalışır: arayüz uygulamanın içindedir
 [**⬇ Vitrin-Mobil.apk'yı indir**](https://github.com/recepuysal/vitrin/releases/download/android/Vitrin-Mobil.apk) (Android 7 ve üstü, yaklaşık 60 MB) · [sürüm notları](https://github.com/recepuysal/vitrin/releases/tag/android)
 
 - **Her biçim açılır:** oynatıcı libVLC ile uygulamanın içinde; MKV, HEVC, AV1, AC3/EAC3/DTS ses, gömülü altyazılar. Ayrı bir oynatıcı kurmak gerekmez.
+- **Türkçe altyazı:** altyazı eklentilerinin (OpenSubtitles, TR Altyazı) altyazıları oynatıcıya gelir; Türkçe olan kendiliğinden açılır, eski Türkçe karakterler düzeltilir.
 - **Yerleşik torrent motoru** (libtorrent): film inerken izlenir; dosya sıralı ve oynatıcının okuduğu yer öncelikli iner. Önbellek uygulamanın kendi klasöründe tutulur, yeni film açılınca eskisi silinir.
 - **Kaldığın yerden devam:** Yarım kalanlar ve İzlemeye devam et listeleri. Oynatıcıdaki **Kaynaklar** tuşuyla aynı saniyeden başka bir kaynağa geçilir.
 - **Tablete göre oynatıcı:** büyük dokunmatik tuşlar, ekranın sağ/sol yarısına çift dokunuşla 10 sn sarma, ses ve altyazı seçimi (Türkçe varsa kendiliğinden seçilir), ekrana sığdırma ya da doldurma.
