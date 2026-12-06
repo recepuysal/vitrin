@@ -103,7 +103,7 @@ async function importOldData() {
 
 // ---------------- uyku: boştayken sayfa çizilmesin (ısı/fan) ----------------
 // 10 dk hiç giriş yoksa (kumanda, telefon kumandası, klavye) ya da Home Assistant "TV kapandı" deyince:
-// film/canlı yayın/dış sayfa açık değilse sayfa kararır ve dondurulur (zamanlayıcılar, animasyonlar, çizim durur).
+// film/canlı yayın/dış sayfa açık değilse sayfa gizlenir, ekran kararır (çizim ve animasyonlar durur).
 // Herhangi bir giriş gelince ya da /wake ile anında uyanır. Durum /tmp/vitrin-uyku dosyasında (gece işlemci sınırı için).
 const { powerMonitor } = require('electron');
 const { execFile } = require('child_process');
@@ -115,16 +115,17 @@ async function busy() {
   if (await mpvOn()) return true;
   try { return await main.webContents.executeJavaScript(`(() => { const p = document.getElementById('player'); return !!(p && p.classList.contains('on')); })()`); } catch { return true; }
 }
-async function lifecycle(state) {
-  const d = main.webContents.debugger;
-  try { if (!d.isAttached()) d.attach('1.3'); await d.sendCommand('Page.setWebLifecycleState', { state }); } catch (e) { log('uyku: ' + e.message); }
-}
+// uykuda Vitrin penceresi gizlenir (Chromium gizli sayfayı çizmez, zamanlayıcıları kısar); önünde boş siyah bir pencere durur
+let blank = null;
 async function goSleep(why) {
   if (asleep || !main || main.isDestroyed() || await busy()) return false;
   asleep = true; forced = false;
-  try { await main.webContents.executeJavaScript(`(() => { let o = document.getElementById('vSleep'); if (!o) { o = document.createElement('div'); o.id = 'vSleep'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000;cursor:none'; document.documentElement.appendChild(o); } document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} }); })()`); } catch {}
-  await new Promise(r => setTimeout(r, 400));   // karartılmış kare çizilsin, sonra dondur
-  await lifecycle('frozen');
+  try { await main.webContents.executeJavaScript(`document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} })`); } catch {}
+  blank = new BrowserWindow({ fullscreen: true, frame: false, show: false, backgroundColor: '#000000', title: 'Vitrin', skipTaskbar: true,
+    webPreferences: { sandbox: true, contextIsolation: true, javascript: false, spellcheck: false } });
+  blank.setMenu(null);
+  blank.loadURL('data:text/html,<html style="background:#000;cursor:none"></html>');
+  blank.once('ready-to-show', () => { if (!blank || blank.isDestroyed()) return; blank.setAlwaysOnTop(true, 'screen-saver'); blank.show(); blank.focus(); main.webContents.setBackgroundThrottling(true); main.hide(); });
   try { fs.writeFileSync(SLEEP_FILE, why); } catch {}
   log('uyku: ' + why);
   return true;
@@ -132,8 +133,9 @@ async function goSleep(why) {
 async function wake(why) {
   if (!asleep || !main || main.isDestroyed()) return;
   asleep = false; wokeAt = Date.now();   // istekle uyandıysa (TV açıldı) yeni bir 10 dk beklesin
-  await lifecycle('active');
-  try { await main.webContents.executeJavaScript(`(() => { const o = document.getElementById('vSleep'); if (o) o.remove(); })()`); } catch {}
+  main.webContents.setBackgroundThrottling(false);
+  main.show(); fitWindow(main); main.focus(); main.webContents.focus();
+  if (blank && !blank.isDestroyed()) blank.destroy(); blank = null;
   try { fs.unlinkSync(SLEEP_FILE); } catch {}
   log('uyandı: ' + why);
 }
