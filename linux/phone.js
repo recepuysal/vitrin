@@ -108,7 +108,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
       '-rw_timeout', '20000000', '-ss', String(t), ...hdrArgs(s.headers), '-i', s.url,
       '-map', '0:' + s.v, ...(s.a !== null ? ['-map', '0:' + s.a] : []),
       '-vf', vf,
-      ...(hw ? ['-c:v', 'h264_vaapi', '-b:v', '6M', '-maxrate', '9M', '-bufsize', '12M'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23']),
+      ...(hw ? ['-c:v', 'h264_vaapi', '-b:v', '3500k', '-maxrate', '5M', '-bufsize', '7M'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23']),
       '-force_key_frames', 'expr:gte(t,n_forced*' + SEG + ')',
       '-c:a', 'aac', '-ac', '2', '-b:a', '160k',
       '-output_ts_offset', String(t), '-muxdelay', '0',
