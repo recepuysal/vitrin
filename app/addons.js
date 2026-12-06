@@ -22,6 +22,13 @@ const addonsGet = () => {
   // bozuk / yarım kayıtlar (bilgisi inmemiş eklenti): sayfa çökmesin; adresi olan, bilgisi sonra tazelensin
   let fixed = false;
   ADDONS = (Array.isArray(ADDONS) ? ADDONS : []).filter(a => { const ok = a && typeof a.url === 'string' && a.url; if (!ok) fixed = true; return ok; });
+  // hazır gelen ikinci altyazı eklentisi: TR Altyazı (ayar istemez). Bir kez eklenir; kullanıcı kaldırırsa geri gelmez.
+  if (!ADDONS.some(a => a.trAlt || /tr-altyazi\.altyazi\.workers\.dev/.test(a.url)) && !store.get('trAltOff', false)) {
+    ADDONS.push({ url: 'https://tr-altyazi.altyazi.workers.dev/manifest.json', on: true, home: false, t: 0, trAlt: true,
+      manifest: { id: 'com.eternal.tr-altyazi', name: 'TR Altyazı', version: '', description: 'Türkçe altyazılar: AltyaziTR (turkcealtyazi.org), YIFY ve OpenSubtitles', logo: '', resources: ['subtitles'], types: ['movie', 'series'], idPrefixes: ['tt'], catalogs: [], configurable: false } });
+    store.set('trAltOff', true);   // bir daha kendiliğinden eklenmesin
+    fixed = true;
+  }
   for (const a of ADDONS) {
     if (!a.manifest || typeof a.manifest !== 'object') {
       let h = a.url; try { h = new URL(a.url).hostname; } catch {}

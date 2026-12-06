@@ -1522,14 +1522,19 @@ async function pickMore(more, label) {
 $('#avFile').onchange = e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  const img = new Image();
-  img.onload = () => {  // centre-crop to a 256px square, keep it small for storage
+  // 256 px kare: yatayda ortadan, dikey fotoğrafta üstten (yüz çoğunlukla üst kısımda) kesilir; telefon fotoğrafının dönüşü (EXIF) uygulanır
+  const crop = (img, w, h) => {
     const c = document.createElement('canvas'); c.width = c.height = 256;
-    const m = Math.min(img.width, img.height);
-    c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 256, 256);
+    const m = Math.min(w, h);
+    c.getContext('2d').drawImage(img, (w - m) / 2, h > w ? (h - m) * 0.2 : (h - m) / 2, m, m, 0, 0, 256, 256);
     setAvatar(c.toDataURL('image/jpeg', 0.86), 'center');
-    URL.revokeObjectURL(img.src);
   };
+  if (window.createImageBitmap) {
+    createImageBitmap(f, { imageOrientation: 'from-image' }).then(b => crop(b, b.width, b.height)).catch(() => toast('Bu dosya açılamadı'));
+    return;
+  }
+  const img = new Image();
+  img.onload = () => { crop(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(img.src); };
   img.onerror = () => toast('Bu dosya açılamadı');
   img.src = URL.createObjectURL(f);
 };
