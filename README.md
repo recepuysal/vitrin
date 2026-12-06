@@ -1,8 +1,105 @@
-# Vitrin
+<p align="center">
+  <img src="app/icon.png" width="84" alt="Vitrin">
+</p>
 
-Film ve dizi keşfetmek için Windows masaüstü uygulaması; Linux'lu bir mini bilgisayarda kumandayla kullanılan **TV kutusu** olarak da çalışır. Koyu, sinema tadında bir arayüz; ne izleyeceğini önerir, nerede izlenebileceğini gösterir, yasal ücretsiz kaynakları kendi oynatıcısında açar.
+<h1 align="center">Vitrin</h1>
 
-## Özellikler
+<p align="center">
+  <b>Film ve dizi keşfetmenin sinema tadında yolu.</b><br>
+  Windows masaüstü uygulaması · kumandayla kullanılan Linux TV kutusu · telefondan da açılır
+</p>
+
+<p align="center">
+  <a href="https://github.com/recepuysal/vitrin/releases/latest"><img src="https://img.shields.io/github/v/release/recepuysal/vitrin?label=s%C3%BCr%C3%BCm&color=e8b84a&style=flat-square" alt="sürüm"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-17171f?style=flat-square&logo=windows" alt="Windows">
+  <img src="https://img.shields.io/badge/Linux-TV%20kutusu-17171f?style=flat-square&logo=linux&logoColor=white" alt="Linux">
+  <img src="https://img.shields.io/badge/lisans-MIT-ff5e6c?style=flat-square" alt="MIT">
+</p>
+
+<p align="center">
+  <img src="docs/img/home.jpg" alt="Vitrin ana sayfa" width="100%">
+</p>
+
+Vitrin ne izleyeceğini önerir, nerede izlenebileceğini gösterir, yasal ücretsiz kaynakları kendi oynatıcısında açar. Koyu, sade bir arayüz; fare, klavye ya da TV kumandasıyla aynı rahatlıkta gezilir.
+
+<p align="center">
+  <a href="https://github.com/recepuysal/vitrin/releases/latest"><b>⬇ Windows için indir</b></a> ·
+  <a href="#tv-kutusu-linux">📺 TV kutusu kurulumu</a> ·
+  <a href="#tüm-özellikler">✨ Tüm özellikler</a>
+</p>
+
+---
+
+## Bir bakışta
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/img/rows.jpg" alt="Top 10 ve öneri satırları"><br>
+<b>Her gün yenilenen ana sayfa</b><br>
+Günün trendleri, haftanın Top 10'u, vizyondakiler, yerli yapımlar ve izleme geçmişine göre <i>“Çünkü X izledin”</i> satırları.
+</td>
+<td width="50%" valign="top">
+<img src="docs/img/oner.jpg" alt="Bana Öner"><br>
+<b>✨ Bana Öner</b><br>
+“Bu akşam ne izlesem?” Modunu seç (gülmek, gerilim, korku, düşündürsün…), dönem, puan ve platformla daralt, tek bir öneri al. İzlediklerin bir daha önerilmez.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/img/detail.jpg" alt="Film detayı"><br>
+<b>Zengin detay sayfası</b><br>
+Uygulama içinde fragman, bölgendeki platformlar, oyuncular, benzer yapımlar; tek tuşla Listem'e ekle ya da “İzledim” de.
+</td>
+<td width="50%" valign="top">
+<img src="docs/img/seasons.jpg" alt="Sezonlar ve bölümler"><br>
+<b>Sezonlar ve bölümler</b><br>
+Oyuncu kadrosu, sezon sekmeleri, bölüm özetleri; izlenenlerde ✓, yarım kalanlarda ilerleme çubuğu, bitince otomatik sonraki bölüm.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/img/live.jpg" alt="Canlı TV"><br>
+<b>📡 Canlı TV</b><br>
+125+ Türk kanalı; kategori sekmeleri, arama, favoriler, şimdi/sonra bilgisi ve tam gün yayın akışı.
+</td>
+<td width="50%" valign="top">
+<img src="docs/img/tv.jpg" alt="Diziler"><br>
+<b>Keşfet</b><br>
+Film ve dizileri türe, popülerliğe, puana ya da yeniliğe göre tara; 🇹🇷 Yerli filtresiyle yalnızca Türk yapımları.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/img/stats.jpg" alt="İzleme istatistikleri"><br>
+<b>📊 İzleme istatistikleri</b><br>
+Bu ay ve bu hafta kaç saat, kaç gün üst üste, son 30 gün grafiği, en sevdiğin türler, günün hangi saatinde izlediğin.
+</td>
+<td width="50%" valign="top" align="center">
+<img src="docs/img/phone.jpg" alt="Telefonda Vitrin" width="62%"><br>
+<b>📱 Telefonda da Vitrin</b><br>
+Aynı Wi-Fi'deki telefondan arayüzün kendisi ya da kumanda: oynat/duraklat, ileri-geri, ses, altyazı, yazı yazma.
+</td>
+</tr>
+</table>
+
+## Öne çıkanlar
+
+| | |
+|---|---|
+| 🎬 **Kendi oynatıcısı** | libmpv tabanlı: MKV, HEVC, DTS, Dolby Vision, gömülü altyazı ve ses izleri, kaldığın yerden devam, introyu atla |
+| ☁️ **Vitrin hesabı** | Listem, izlediklerin, yarım kalanlar ve istatistikler iş, ev ve TV arasında birkaç saniyede eşleşir |
+| 🧩 **Stremio eklentileri** | Eklenti protokolüyle uyumlu; kaynaklar tek listede, kalite ve “yalnızca Türkçe” filtresi, altyazı eklentileri |
+| 📺 **TV kutusu** | Linux mini bilgisayarda tam ekran, her şey kumandayla; GPU ile çizim, donanımda video çözme, Bluetooth kulaklık |
+| 🏠 **Home Assistant** | TV kutusu ne oynattığını, afişini ve ilerlemesini bildirir; oynat/duraklat ve uyku komutları alır |
+| 🌙 **Uyku modu** | Kumandaya 5 dakika dokunulmazsa ya da TV kapanınca kutu sessiz moda geçer, fan sakinler |
+| 🔔 **Yeni bölüm bildirimi** | Listem'deki dizinin yeni bölümü çıkınca bildirim ve kartta YENİ BÖLÜM rozeti |
+| 📡 **Televizyona gönder** | DLNA ile aynı ağdaki akıllı televizyonda oynat, kaldığı yerden bilgisayara geri al |
+
+## Tüm özellikler
+
+<details>
+<summary><b>Listenin tamamını aç</b></summary>
 
 - **Ana sayfa** — günün trendleri, haftanın Top 10'u, popüler diziler, vizyondakiler, yerli yapımlar, mini diziler
 - **✨ Bana Öner** — moduna göre (gülmek, gerilim, korku, romantik, düşündürsün…) tür, dönem, puan, platform ve "kısa olsun" filtreleriyle tek bir öneri; "İzledim" dediklerin bir daha önerilmez
@@ -49,6 +146,8 @@ Film ve dizi keşfetmek için Windows masaüstü uygulaması; Linux'lu bir mini 
 - **Reklam engelleyici** — uygulama içinde açılan sitelerde reklam/takip adresleri engellenir
 - **Ayarlar** — içerik dili, bölge, görünüm, yedekle / geri yükle
 
+</details>
+
 ## Kurulum
 
 Gereken: Windows 10/11 ve Microsoft Edge WebView2 Runtime (Windows 11'de hazır gelir).
@@ -81,6 +180,8 @@ Ubuntu/Xfce'li bir mini bilgisayar (ör. Ryzen V1605B) televizyona bağlanır, V
 - **Ses düzeyi çubuğu** — kumandayla ses açılıp kısılınca ekranın altında ortada (TV kenarında kesilmez)
 - **Odak bekçisi** — ekranda yabancı bir pencere açılırsa kapatır, odak kaybolursa Vitrin'e geri verir; kumanda hiç "donmaz". Oynatıcı açılınca Vitrin arkaya geçer, kapanınca öne gelir
 - **Telefondan kumanda ve yazı** — aynı Wi-Fi'deki telefonun tarayıcısından
+- **Uyku modu** — kumandaya 5 dakika dokunulmazsa (ya da Home Assistant televizyonun kapandığını bildirince) arayüz gizlenir, işlemci ve ekran kartı en düşük güce iner; kumandadan bir tuşa basınca kaldığı yerden uyanır. Film oynarken asla uyumaz
+- **Home Assistant** — `vitrin-server` yalnızca yerelden `/_ha/state` (ne oynuyor, afiş, süre, ilerleme, uyku durumu) ve `/_ha/cmd` (oynat/duraklat, sar, uyu/uyan) sunar; HA'da `rest` sensörü ve `rest_command` ile bağlanır
 
 ## Yapı
 
