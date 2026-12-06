@@ -303,13 +303,15 @@ function playMode() {
   if (m === 'external' && !host) return 'internal';
   return m;
 }
-const canTorrent = () => !!(host && CAPS.engine);
+// Android uygulaması kendi torrent motorunu window.VITRIN_TORRENT ile verir
+const canTorrent = () => !!((host && CAPS.engine) || window.VITRIN_TORRENT);
 const canPlay = x => x.kind === 'url' || (x.kind === 'torrent' && canTorrent()) || (x.kind === 'yt' && playMode() !== 'mpv');
 let NOW = null;   // şu an oynayan: { x, ctx, key }
 
 function playStream(x, ctx) {
   const s = x.s;
   if (x.kind === 'torrent') {
+    if (!host && window.VITRIN_TORRENT) { closeSources(); return window.VITRIN_TORRENT(x, ctx); }
     if (!canTorrent()) return toast('Torrent motoru yok — build.ps1\'i yeniden çalıştır ya da Stremio\'yu aç');
     closeSources();
     return resolveTorrent(x, ctx).then(url => startPlayback(x, ctx, url), e => toast(e.message));
