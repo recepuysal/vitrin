@@ -153,7 +153,7 @@ async function cloudEvFlush(keep) {
   const rows = Object.values(_ev.q); if (!rows.length) return;
   _ev.q = {};
   const tok = await cloudToken().catch(() => null); if (!tok) return;
-  const dev = cloudDev(), ver = (window.CAPS && CAPS.version) || '';
+  const dev = cloudDev(), ver = (typeof CAPS !== 'undefined' && CAPS.version) || '';
   try {
     await fetch(CLOUD.url + '/rest/v1/vitrin_events', { method: 'POST', keepalive: !!keep,
       headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
