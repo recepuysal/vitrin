@@ -8,7 +8,8 @@
 const mpvMsg = (key, name, arg) => host && host.postMessage('mpvmsg:' + JSON.stringify({ key, name, arg: JSON.stringify(arg) }));
 function mpvInfo(ctx, x) {
   return { title: ctx.title || '', sub: [ctx.sub, ctx.epName].filter(Boolean).join(' · '), series: isSer(ctx) && !ctx.live,
-    next: false, sources: !!(x && x.a && ctx.id), cast: true };
+    next: false, sources: !!(x && x.a && ctx.id), cast: true,
+    poster: ctx.it && ctx.it.poster ? (/^https?:/.test(ctx.it.poster) ? ctx.it.poster : IMG + 'w342' + ctx.it.poster) : '' };   // Home Assistant kartı için
 }
 // addons.js › mpvPlay ve extras.js › routeFree oynatmayı başlattıktan sonra çağırır
 function mpvAfter(ctx, x, url, hdr) {

@@ -334,6 +334,7 @@ class Player {
     if (cm) { this.set('demuxer-max-bytes', cm[1] + 'MiB'); this.set('demuxer-max-back-bytes', cm[2] + 'MiB'); this.set('demuxer-readahead-secs', cm[3]); }
     this.loaded = false; this.endSent = false; this.pendingSubs = null; this.lastT = 0; this.lastD = 0; this.prop['time-pos'] = null; this.prop['eof-reached'] = false;
     this.key = d.key || ''; this.startNote = d.note || null; this.waiting = true;
+    const inf = J(d.info || '{}') || {}; this.meta = { title: inf.title || d.title || '', sub: inf.sub || '', poster: /^https:\/\//.test(inf.poster || '') ? inf.poster : '' };
     this.statsUrl = /^http:\/\/127\.0\.0\.1:11470\/[0-9a-f]{40}\/\d+$/.test(url) ? url + '/stats.json' : null;
     this.osd(this.statsUrl ? 'Torrent bağlanıyor… İlk açılış eş bulmaya bağlı, biraz sürebilir' : 'Yükleniyor…', 600000);
     log('mpv: yükleniyor', this.key, url.slice(0, 120));
@@ -569,6 +570,16 @@ async function serve(req, res, phone) {
       if (phone) { res.writeHead(403); return res.end(); }   // kumandadaki kulaklık tuşu (focusguard.py); yalnızca bu makineden, POST
       if (req.method !== 'POST' || req.headers['sec-fetch-site'] || req.headers.origin) { res.writeHead(403); return res.end(); }
       AUDIO.toggle().catch(e => log('ses', 'kulaklık tuşu: ' + e.message)); res.writeHead(204); return res.end();
+    }
+    // Home Assistant (aynı makinede, host ağı): durum + kumanda. Yalnızca bu makineden, tarayıcı istekleri değil.
+    if (u.pathname === '/_ha/state' || u.pathname === '/_ha/cmd') {
+      const local = /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(req.socket.remoteAddress || '');
+      if (phone || !local || req.headers.origin || req.headers['sec-fetch-site']) { res.writeHead(403); return res.end(); }
+      const on = player && !player.closed;
+      if (u.pathname === '/_ha/cmd') { if (req.method !== 'POST') { res.writeHead(405); return res.end(); } if (on) player.remote(u.searchParams.get('c') || '', u.searchParams.get('v') || ''); }
+      const s = on ? Object.assign(player.state(), player.meta || {}) : { playing: false };
+      if (on) { s.state = player.waiting ? 'buffering' : s.paused ? 'paused' : 'playing'; s.pct = s.d ? Math.round(s.t / s.d * 1000) / 10 : 0; s.left = Math.max(0, s.d - s.t); } else s.state = 'idle';
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(JSON.stringify(s));
     }
     if (u.pathname === '/_linux/relay') {
       const site = req.headers['sec-fetch-site']; if (site && site !== 'same-origin') { res.writeHead(403); return res.end(); }
