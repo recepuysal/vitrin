@@ -171,7 +171,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         return res.end(JSON.stringify({ name: 'Vitrin', short_name: 'Vitrin', start_url: '/', display: 'standalone', background_color: '#0b0b10', theme_color: '#0b0b10', icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png' }] }));
       }
       if (u.pathname === '/icon.png') return serve(req, res, true);   // ana ekran simgesi girişsiz
-      if (!auth(req, res, u)) return;
+      if (!auth(req, res, u)) { if (u.pathname.startsWith('/_phone/')) log('telefon', 'giriş reddedildi ' + u.pathname + ' ' + res.statusCode + ' · ' + String(req.headers['user-agent'] || '').slice(0, 60)); return; }
       if (u.pathname === '/_phone/profile') {
         // TV'deki profiller (bulut oturumu hariç: o jeton cihaza özel), telefon ilk açılışta bunları alır
         await new Promise(r => http.get('http://127.0.0.1:8791/wake?why=telefon', x => { x.resume(); x.on('end', r); }).on('error', r));   // uykudaki sayfa donmuş olur
