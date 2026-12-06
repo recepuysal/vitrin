@@ -1,0 +1,12 @@
+[Unit]
+Description=Vitrin sessiz mod (boşta/gece işlemci ve ekran kartı düşük güçte)
+# kurulum: sudo install -m755 linux/sessiz.sh /usr/local/sbin/vitrin-sessiz (root hizmeti, kullanıcı klasöründen çalışmasın)
+After=multi-user.target
+
+[Service]
+ExecStart=/usr/local/sbin/vitrin-sessiz
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

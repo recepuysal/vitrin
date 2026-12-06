@@ -64,6 +64,7 @@ function createMain() {
 
 function openWeb(url) {
   if (!/^https?:\/\//i.test(url)) return;
+  if (asleep) wake('dış sayfa');
   if (web && !web.isDestroyed()) { web.loadURL(url); web.focus(); return; }
   web = new BrowserWindow({
     fullscreen: !EDGE, frame: false, backgroundColor: '#000', title: 'Vitrin',
@@ -100,9 +101,59 @@ async function importOldData() {
   } catch (e) { log('veri taşıma: ' + e.message); }
 }
 
+// ---------------- uyku: boştayken sayfa çizilmesin (ısı/fan) ----------------
+// 10 dk hiç giriş yoksa (kumanda, telefon kumandası, klavye) ya da Home Assistant "TV kapandı" deyince:
+// film/canlı yayın/dış sayfa açık değilse sayfa kararır ve dondurulur (zamanlayıcılar, animasyonlar, çizim durur).
+// Herhangi bir giriş gelince ya da /wake ile anında uyanır. Durum /tmp/vitrin-uyku dosyasında (gece işlemci sınırı için).
+const { powerMonitor } = require('electron');
+const { execFile } = require('child_process');
+const SLEEP_AFTER = 10 * 60, SLEEP_FILE = '/tmp/vitrin-uyku';
+let asleep = false, lastIdle = 0, forced = false;
+const mpvOn = () => new Promise(r => execFile('pgrep', ['-x', 'mpv'], e => r(!e)));
+async function busy() {
+  if (web && !web.isDestroyed()) return true;
+  if (await mpvOn()) return true;
+  try { return await main.webContents.executeJavaScript(`(() => { const p = document.getElementById('player'); return !!(p && p.classList.contains('on')); })()`); } catch { return true; }
+}
+async function lifecycle(state) {
+  const d = main.webContents.debugger;
+  try { if (!d.isAttached()) d.attach('1.3'); await d.sendCommand('Page.setWebLifecycleState', { state }); } catch (e) { log('uyku: ' + e.message); }
+}
+async function goSleep(why) {
+  if (asleep || !main || main.isDestroyed() || await busy()) return false;
+  asleep = true; forced = false;
+  try { await main.webContents.executeJavaScript(`(() => { let o = document.getElementById('vSleep'); if (!o) { o = document.createElement('div'); o.id = 'vSleep'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000;cursor:none'; document.documentElement.appendChild(o); } document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} }); })()`); } catch {}
+  await new Promise(r => setTimeout(r, 400));   // karartılmış kare çizilsin, sonra dondur
+  await lifecycle('frozen');
+  try { fs.writeFileSync(SLEEP_FILE, why); } catch {}
+  log('uyku: ' + why);
+  return true;
+}
+async function wake(why) {
+  if (!asleep || !main || main.isDestroyed()) return;
+  asleep = false;
+  await lifecycle('active');
+  try { await main.webContents.executeJavaScript(`(() => { const o = document.getElementById('vSleep'); if (o) o.remove(); })()`); } catch {}
+  try { fs.unlinkSync(SLEEP_FILE); } catch {}
+  log('uyandı: ' + why);
+}
+function sleepWatch() {
+  try { fs.unlinkSync(SLEEP_FILE); } catch {}
+  setInterval(async () => {
+    const idle = powerMonitor.getSystemIdleTime();
+    if (asleep && idle < lastIdle) await wake('giriş');
+    else if (asleep && await mpvOn()) await wake('oynatıcı');
+    else if (!asleep && idle >= SLEEP_AFTER) await goSleep('boşta ' + Math.round(idle / 60) + ' dk');
+    lastIdle = idle;
+  }, 3000);
+}
+
 // arka taraf dış sayfa açtırmak isteyince (browse:/watch:) buraya sorar: yalnızca 127.0.0.1
-const ctl = http.createServer((req, res) => {
+const ctl = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
+  if (u.pathname === '/sleep') { const ok = await goSleep(u.searchParams.get('why') || 'istek'); res.writeHead(200); return res.end(ok ? 'uyku' : asleep ? 'zaten uykuda' : 'meşgul'); }
+  if (u.pathname === '/wake') { await wake(u.searchParams.get('why') || 'istek'); res.writeHead(200); return res.end('uyanık'); }
+  if (u.pathname === '/sleepstate') { res.writeHead(200); return res.end(asleep ? '1' : '0'); }
   if (u.pathname === '/open' && u.searchParams.get('u')) { openWeb(u.searchParams.get('u')); res.writeHead(204); return res.end(); }
   if (u.pathname === '/ping') { res.writeHead(200); return res.end('ok'); }
   res.writeHead(404); res.end();
@@ -123,6 +174,7 @@ app.whenReady().then(() => {
   ctl.listen(8791, '127.0.0.1');
   createMain();
   gpuWatch();
+  sleepWatch();
   log('açıldı (ölçek ' + SCALE + ', kenar %' + EDGE + ', Electron ' + process.versions.electron + ')');
 });
 app.on('window-all-closed', () => app.quit());

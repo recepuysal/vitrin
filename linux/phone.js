@@ -170,6 +170,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
       if (!auth(req, res, u)) return;
       if (u.pathname === '/_phone/profile') {
         // TV'deki profiller (bulut oturumu hariç: o jeton cihaza özel), telefon ilk açılışta bunları alır
+        await new Promise(r => http.get('http://127.0.0.1:8791/wake?why=telefon', x => { x.resume(); x.on('end', r); }).on('error', r));   // uykudaki sayfa donmuş olur
         const out = await run(process.execPath, ['--experimental-websocket', path.join(__dirname, 'cdp-eval.js'),
           '(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/(^|\\.)cloud$/.test(k))o[k]=localStorage.getItem(k);}return JSON.stringify(o);})()'], 15000);
         let body = null; try { body = out && JSON.parse(out); } catch {}

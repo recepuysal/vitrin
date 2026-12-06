@@ -575,9 +575,14 @@ async function serve(req, res, phone) {
     if (u.pathname === '/_ha/state' || u.pathname === '/_ha/cmd') {
       const local = /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(req.socket.remoteAddress || '');
       if (phone || !local || req.headers.origin || req.headers['sec-fetch-site']) { res.writeHead(403); return res.end(); }
-      const on = player && !player.closed;
-      if (u.pathname === '/_ha/cmd') { if (req.method !== 'POST') { res.writeHead(405); return res.end(); } if (on) player.remote(u.searchParams.get('c') || '', u.searchParams.get('v') || ''); }
+      const on = player && !player.closed, c = u.searchParams.get('c') || '';
+      if (u.pathname === '/_ha/cmd') {
+        if (req.method !== 'POST') { res.writeHead(405); return res.end(); }
+        if (c === 'sleep' || c === 'wake') await new Promise(r => http.get('http://127.0.0.1:8791/' + c + '?why=home-assistant', x => { x.resume(); x.on('end', r); }).on('error', r));   // ekran uykusu (linux/app/main.js)
+        else if (on) player.remote(c, u.searchParams.get('v') || '');
+      }
       const s = on ? Object.assign(player.state(), player.meta || {}) : { playing: false };
+      s.sleep = fs.existsSync('/tmp/vitrin-uyku');
       if (on) { s.state = player.waiting ? 'buffering' : s.paused ? 'paused' : 'playing'; s.pct = s.d ? Math.round(s.t / s.d * 1000) / 10 : 0; s.left = Math.max(0, s.d - s.t); } else s.state = 'idle';
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(JSON.stringify(s));
     }
