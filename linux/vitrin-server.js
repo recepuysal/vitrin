@@ -322,6 +322,8 @@ class Player {
   osd(text, ms) { this.cmd('show-text', text, Math.round(ms)); }
   quit() { this.cmd('quit'); }
   load(d) {
+    // oynatırken Immich gibi ağır işler dursun (~/immich/gece.sh varsa; cron sonra sürdürür)
+    { const g = path.join(os.homedir(), 'immich', 'gece.sh'); if (fs.existsSync(g)) try { require('child_process').spawn(g, ['pause'], { detached: true, stdio: 'ignore' }).unref(); } catch {} }
     const url = d.url;
     this.set('force-media-title', d.title || '');
     this.set('user-agent', d.ua || UA);

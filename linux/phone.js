@@ -8,6 +8,9 @@ const http = require('http'), fs = require('fs'), path = require('path'), os = r
 const { spawn, execFile } = require('child_process');
 
 const PORT = +process.env.VITRIN_PHONE_PORT || 8789;
+// video hazırlanırken başka ağır işler (Immich fotoğraf işleme) dursun: işlemci videoya kalsın. Betik varsa çalışır; cron sonra kendisi sürdürür.
+const BUSY = path.join(os.homedir(), 'immich', 'gece.sh');
+function busyHook() { if (fs.existsSync(BUSY)) try { spawn(BUSY, ['pause'], { detached: true, stdio: 'ignore' }).unref(); } catch {} }
 const SEG = 6;                                   // parça süresi (sn)
 const TMP = path.join(os.tmpdir(), 'vitrin-telefon');
 const RENDER = '/dev/dri/renderD128';
@@ -52,6 +55,7 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
   async function session(url, headers) {
     for (const s of S.values()) if (s.url === url) { s.last = Date.now(); await s.ready; if (!s.bad) return s; }
     for (const s of S.values()) stop(s, true);   // C40 aynı anda bir çeviri yapar
+    busyHook();
     const id = crypto.randomBytes(6).toString('hex'), dir = path.join(TMP, id);
     fs.mkdirSync(dir, { recursive: true });
     const s = { id, url, headers, dir, last: Date.now(), proc: null, from: -1, sw: false };
