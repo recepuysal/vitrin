@@ -49,6 +49,17 @@
       var self = this, rest = [].slice.call(arguments, 1);
       var go = function (url) { var r = attach.apply(self, [Object.assign({}, src, { url: url })].concat(rest)); deco(stage.querySelector('video')); return r; };
       if (!src || !src.url || !/^https?:\/\//i.test(src.url)) return attach.apply(self, arguments);
+      // Android uygulaması: çevirme yok, kaynak doğrudan uygulamanın oynatıcısına (VLC kuruluysa o) gider
+      if (window.VitrinApp) {
+        stage.innerHTML = '<div class="pl-wait">Açılıyor…</div>';
+        var at0 = 0; try { var p0 = JSON.parse(localStorage.getItem('pos.' + key) || 'null'); if (p0 && p0.t < (p0.d || 1e9) - 120) at0 = p0.t; } catch (e) {}
+        var c = src.ctx || {};
+        fetch('/_phone/rawopen?' + new URLSearchParams({ u: src.url, h: JSON.stringify((src.x && src.x.headers) || {}) })).then(function (r) { return r.json(); }).then(function (j) {
+          VitrinApp.play(JSON.stringify({ url: location.origin + j.path, title: c.title || '', sub: c.sub || '', key: key || '', pos: at0, audio: j.audio || [], video: j.video || '' }));
+          try { closePlayer(); } catch (e) {}
+        }).catch(function () { stage.innerHTML = '<div class="pl-wait">C40 ile bağlantı kurulamadı.</div>'; });
+        return;
+      }
       stage.innerHTML = '<div class="pl-wait">C40 videoyu hazırlıyor…</div>';
       var q = new URLSearchParams({ u: src.url, h: JSON.stringify((src.x && src.x.headers) || {}) });
       var at = 0; try { var pos = JSON.parse(localStorage.getItem('pos.' + key) || 'null'); if (pos && pos.t < (pos.d || 1e9) - 120) at = pos.t; } catch (e) {}
@@ -102,3 +113,5 @@
   addEventListener('DOMContentLoaded', function () { document.head.appendChild(st); });
   addEventListener('load', function () { document.head.appendChild(st); });
 })();
+// Android uygulamasının oynatıcısı kapanınca kalınan yer buraya bildirilir ("İzlemeye devam et" ve bulut eşitleme)
+window.vitrinAppPos = function (key, t, d) { try { if (key && t > 0) onPos({ key: key, t: t, d: d }); } catch (e) {} };

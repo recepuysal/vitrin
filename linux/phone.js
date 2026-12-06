@@ -99,6 +99,21 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
     else log('telefon', `oturum ${id}: ${Math.round(s.dur / 60)} dk, ${v.codec_name} ${v.height || '?'}p${s.hdr ? ' HDR' : ''}, ses ${a ? (a.codec_name + ' ' + ((a.tags && a.tags.language) || '')) : 'yok'}`);
   }
   // Safari önce "bytes=0-1" gibi kısmi istek yapar: 206 ile doğru parçayı ver
+  const RAW = new Map();
+  async function rawPipe(req, res, tok) {
+    const t = RAW.get(tok); if (!t) { res.writeHead(404); return res.end(); }
+    t.last = Date.now();
+    const h = Object.assign({}, t.headers); if (req.headers.range) h.range = req.headers.range;
+    const ac = new AbortController(); res.on('close', () => ac.abort());
+    try {
+      const r = await fetch(t.url, { headers: h, signal: ac.signal, redirect: 'follow' });
+      const out = { 'accept-ranges': 'bytes', 'cache-control': 'no-store' };
+      for (const k of ['content-type', 'content-length', 'content-range']) { const v = r.headers.get(k); if (v) out[k] = v; }
+      res.writeHead(r.status, out);
+      if (req.method === 'HEAD' || !r.body) { ac.abort(); return res.end(); }
+      require('stream').Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
+    } catch (e) { if (!res.headersSent) { res.writeHead(502); res.end(); } else res.destroy(); }
+  }
   function sendBuf(req, res, buf, type) {
     const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''), n = buf.length, h = { 'content-type': type, 'cache-control': 'no-store', 'accept-ranges': 'bytes' };
     if (!r) { res.writeHead(200, Object.assign(h, { 'content-length': n })); return res.end(req.method === 'HEAD' ? undefined : buf); }
@@ -187,6 +202,8 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         return res.end(JSON.stringify({ name: 'Vitrin', short_name: 'Vitrin', start_url: '/', display: 'standalone', background_color: '#0b0b10', theme_color: '#0b0b10', icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png' }] }));
       }
       if (u.pathname === '/icon.png') return serve(req, res, true);   // ana ekran simgesi girişsiz
+      // Android uygulaması: video çevrilmeden, kaynağın kendisi geçirilir (tek kullanımlık, tahmin edilemez adres; uygulama ya da VLC çerez taşımadan açabilsin)
+      { const m = u.pathname.match(/^\/_phone\/r\/([0-9a-f]{32})(?:\/.*)?$/); if (m) return rawPipe(req, res, m[1]); }
       if (!auth(req, res, u)) { if (u.pathname.startsWith('/_phone/')) log('telefon', 'giriş reddedildi ' + u.pathname + ' ' + res.statusCode + ' · ' + String(req.headers['user-agent'] || '').slice(0, 60)); return; }
       if (u.pathname === '/_phone/profile') {
         // TV'deki profiller (bulut oturumu hariç: o jeton cihaza özel), telefon ilk açılışta bunları alır
@@ -211,6 +228,19 @@ module.exports = function phone({ serve, wsAccept, log, pin, lanIp }) {
         const s = await session(url, h);
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         return res.end(JSON.stringify(s.bad ? { error: 'Video incelenemedi (kaynak yanıt vermiyor olabilir).' } : { list: '/_phone/s/' + s.id + '/list', dur: s.dur }));
+      }
+      if (u.pathname === '/_phone/rawopen') {
+        // Android uygulaması oynatacağı kaynağı bildirir → tek kullanımlık adres + ses/görüntü bilgisi (VLC mi yerleşik oynatıcı mı, uygulama seçer)
+        const url = u.searchParams.get('u') || ''; let h = {}; try { h = JSON.parse(u.searchParams.get('h') || '{}'); } catch {}
+        if (!/^https?:\/\//i.test(url)) { res.writeHead(400); return res.end(); }
+        const tok = crypto.randomBytes(16).toString('hex');
+        for (const [k, t] of RAW) if (Date.now() - t.last > 6 * 3600e3) RAW.delete(k);
+        RAW.set(tok, { url, headers: h, last: Date.now() });
+        const info = await probe(url, h), st = (info && info.streams) || [];
+        const ac = st.filter(x => x.codec_type === 'audio').map(x => x.codec_name), vc = (st.find(x => x.codec_type === 'video') || {}).codec_name || '';
+        log('telefon', 'uygulama doğrudan oynatma: ' + vc + ' / ' + ac.join(','));
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        return res.end(JSON.stringify({ path: '/_phone/r/' + tok + '/video', video: vc, audio: ac, dur: +(info && info.format && info.format.duration) || 0 }));
       }
       if (u.pathname === '/_phone/warm') {
         // oynatıcı bağlanmadan önce başlangıç noktasından birkaç parça hazırlansın
