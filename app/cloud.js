@@ -280,7 +280,7 @@ function vaShell(body) {
 #vAdmin .va-po{width:40px;height:60px;border-radius:7px;background:var(--card) center/cover;flex:none}
 #vAdmin .va-t .m{flex:1;min-width:0}#vAdmin .va-t .m b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vAdmin .va-t .m span{font-size:12.5px;color:var(--tx2)}#vAdmin .va-t .r{text-align:right;font-size:12.5px;color:var(--tx2);white-space:nowrap}
-#vAdmin .va-bar{height:4px;border-radius:4px;background:#ffffff12;margin-top:7px;overflow:hidden}#vAdmin .va-bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+#vAdmin .va-bar{max-width:420px;height:4px;border-radius:4px;background:#ffffff12;margin-top:7px;overflow:hidden}#vAdmin .va-bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
 #vAdmin .va-ok{color:var(--ok);font-weight:700}
 #vAdmin .va-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 10px;text-align:center}#vAdmin .va-empty b{font-size:14.5px}#vAdmin .va-empty span{font-size:13px;color:var(--tx3);max-width:360px}
 #vAdmin .va-mut{color:var(--tx3)}
@@ -300,7 +300,7 @@ function vaShell(body) {
 const vaSince = () => new Date(Date.now() - VA.days * 864e5).toISOString();
 async function openAdmin() {
   VA.uid = null;
-  vaShell('<div class="va-load">Yükleniyor…</div>');
+  vaShell('<div class="va-load">Yükleniyor…</div>').scrollTop = 0;
   try {
     const [us, ev] = await Promise.all([cloudRpc('vitrin_admin_users'),
       cloudGetRows('vitrin_events?select=user_id,at,title,sub,type,tmdb,secs,done,key,dev&kind=eq.watch&at=gte.' + encodeURIComponent(vaSince()) + '&order=at.desc&limit=5000')]);
@@ -342,7 +342,7 @@ ${recent.map(e => `<div class="va-t">${vaAv(mail[e.user_id] || '?')}<span class=
 }
 async function openAdminUser(uid, mail) {
   VA.uid = uid; VA.mail = mail || '';
-  vaShell('<div class="va-load">Yükleniyor…</div>');
+  vaShell('<div class="va-load">Yükleniyor…</div>').scrollTop = 0;
   try {
     const [ev, sync, us] = await Promise.all([
       cloudGetRows('vitrin_events?select=at,kind,title,sub,type,tmdb,secs,t,d,done,dev,ver,key&user_id=eq.' + encodeURIComponent(uid) + '&order=at.desc&limit=3000'),
