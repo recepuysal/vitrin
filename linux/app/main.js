@@ -102,12 +102,12 @@ async function importOldData() {
 }
 
 // ---------------- uyku: boştayken sayfa çizilmesin (ısı/fan) ----------------
-// 10 dk hiç giriş yoksa (kumanda, telefon kumandası, klavye) ya da Home Assistant "TV kapandı" deyince:
+// 5 dk hiç giriş yoksa (TV başka kaynaktayken kumanda C40'a gelmez) (kumanda, telefon kumandası, klavye) ya da Home Assistant "TV kapandı" deyince:
 // film/canlı yayın/dış sayfa açık değilse sayfa gizlenir, ekran kararır (çizim ve animasyonlar durur).
 // Herhangi bir giriş gelince ya da /wake ile anında uyanır. Durum /tmp/vitrin-uyku dosyasında (gece işlemci sınırı için).
 const { powerMonitor } = require('electron');
 const { execFile } = require('child_process');
-const SLEEP_AFTER = 10 * 60, SLEEP_FILE = '/tmp/vitrin-uyku';
+const SLEEP_AFTER = 5 * 60, SLEEP_FILE = '/tmp/vitrin-uyku';
 let asleep = false, lastIdle = 0, forced = false, wokeAt = Date.now();
 const mpvOn = () => new Promise(r => execFile('pgrep', ['-x', 'mpv'], e => r(!e)));
 async function busy() {
@@ -124,7 +124,7 @@ async function goSleep(why) {
   blank = new BrowserWindow({ fullscreen: true, frame: false, show: false, backgroundColor: '#000000', title: 'Vitrin', skipTaskbar: true,
     webPreferences: { sandbox: true, contextIsolation: true, javascript: false, spellcheck: false } });
   blank.setMenu(null);
-  blank.loadURL('data:text/html,<html style="background:#000;cursor:none"></html>');
+  blank.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<html style="background:#000;cursor:none;height:100%"><body style="margin:0;height:100%;display:flex;align-items:center;justify-content:center;font:22px sans-serif;color:#3a3a44">Vitrin uyku modunda · kumandadan bir tuşa bas</body></html>'));
   blank.once('ready-to-show', () => { if (!blank || blank.isDestroyed()) return; blank.setAlwaysOnTop(true, 'screen-saver'); blank.show(); blank.focus(); main.webContents.setBackgroundThrottling(true); main.hide(); });
   try { fs.writeFileSync(SLEEP_FILE, why); } catch {}
   log('uyku: ' + why);
@@ -132,7 +132,7 @@ async function goSleep(why) {
 }
 async function wake(why) {
   if (!asleep || !main || main.isDestroyed()) return;
-  asleep = false; wokeAt = Date.now();   // istekle uyandıysa (TV açıldı) yeni bir 10 dk beklesin
+  asleep = false; wokeAt = Date.now();   // istekle uyandıysa (TV açıldı) yeni bir 5 dk beklesin
   main.webContents.setBackgroundThrottling(false);
   main.show(); fitWindow(main); main.focus(); main.webContents.focus();
   if (blank && !blank.isDestroyed()) blank.destroy(); blank = null;
