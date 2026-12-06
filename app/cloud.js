@@ -195,69 +195,180 @@ async function cloudAdminCheck() {
   const c2 = cloudGet(); if (c2) { c2.admin = a; c2.adminAt = Date.now(); cloudSet(c2); }
   return a;
 }
-const _hm = s => { s = Math.round(+s || 0); const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? h + ' sa ' + m + ' dk' : m + ' dk'; };
+/* ---------- İstatistikler ekranı (#vAdmin) ---------- */
+const VA = { days: 30, view: 'all', uid: null, mail: '', posters: {} };
+const _hm = s => { s = Math.round(+s || 0); const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? h + ' sa' + (m ? ' ' + m + ' dk' : '') : m + ' dk'; };
 const _dt = x => x ? new Date(x).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-function adminShell(html) {
+const _ago = x => {
+  if (!x) return '—';
+  const s = (Date.now() - new Date(x)) / 1000;
+  if (s < 90) return 'az önce'; if (s < 3600) return Math.round(s / 60) + ' dk önce'; if (s < 86400) return Math.round(s / 3600) + ' sa önce';
+  if (s < 172800) return 'dün'; if (s < 7 * 86400) return Math.floor(s / 86400) + ' gün önce';
+  return new Date(x).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+};
+const _hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const _av = (mail, big) => `<span class="va-av${big ? ' big' : ''}" style="background:hsl(${_hue(mail)} 45% 32%)">${esc(String(mail || '?')[0].toUpperCase())}</span>`;
+const _devs = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).map(d => `<span class="va-pill">${esc(d)}</span>`).join('') || '<span class="va-mut">—</span>';
+const _empty = (t, s) => `<div class="va-empty"><b>${t}</b><span>${s || ''}</span></div>`;
+const _pt = t => t === 'movie' ? 'movie' : 'tv';
+function vaPosters(root) {
+  root.querySelectorAll('[data-tm]').forEach(el => {
+    const k = el.dataset.tm; if (!k || k.endsWith(':')) return;
+    const set = p => { if (p) el.style.backgroundImage = `url('${IMG}w185${p}')`; };
+    if (k in VA.posters) return void Promise.resolve(VA.posters[k]).then(set);
+    const [t, id] = k.split(':');
+    VA.posters[k] = api('/' + t + '/' + id).then(r => (VA.posters[k] = r.poster_path || '')).catch(() => (VA.posters[k] = ''));
+    VA.posters[k].then(set);
+  });
+}
+// günlük izleme süresi (saat) çubuk grafiği
+function vaChart(ev, days) {
+  const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const b = Array.from({ length: days }, (_, i) => ({ d: new Date(day0 - (days - 1 - i) * 864e5), s: 0 }));
+  ev.forEach(e => { const i = days - 1 - Math.floor((day0 - new Date(new Date(e.at).setHours(0, 0, 0, 0))) / 864e5); if (b[i]) b[i].s += e.secs || 0; });
+  const max = Math.max(...b.map(x => x.s));
+  if (!max) return _empty('Bu dönemde izleme yok', 'Biri bir şey izlemeye başlayınca günlük süre burada görünür.');
+  const W = 1000, H = 150, gap = days > 60 ? 2 : 4, bw = (W - gap * (days - 1)) / days;
+  const fmt = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const bars = b.map((x, i) => { const h = x.s ? Math.max(3, x.s / max * (H - 8)) : 0;
+    return `<rect x="${(i * (bw + gap)).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, bw / 2).toFixed(1)}"><title>${fmt(x.d)}: ${_hm(x.s)}</title></rect>`; }).join('');
+  const base = b.map((x, i) => `<rect x="${(i * (bw + gap)).toFixed(1)}" y="${H - 2}" width="${bw.toFixed(1)}" height="2" rx="1" class="b"/>`).join('');
+  return `<div class="va-chart"><div class="va-ymax">${_hm(max)}</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${base}${bars}</svg>
+    <div class="va-x"><span>${fmt(b[0].d)}</span><span>${fmt(b[Math.floor(days / 2)].d)}</span><span>bugün</span></div></div>`;
+}
+function vaShell(body) {
   let o = document.getElementById('vAdmin');
   if (!o) {
     o = document.createElement('div'); o.id = 'vAdmin'; o.tabIndex = -1;
-    o.style.cssText = 'position:fixed;inset:0;z-index:200;background:#0b0b10f7;overflow:auto;padding:calc(env(safe-area-inset-top) + 24px) max(16px,4vw) 40px;outline:none';
     document.body.appendChild(o);
-    o.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); o.remove(); } });
+    o.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (VA.uid) openAdmin(); else o.remove(); } });
   }
-  o.innerHTML = `<style>#vAdmin h1{font-size:24px;margin:0}#vAdmin .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0}
-    #vAdmin .tile{background:#15151d;border:1px solid #ffffff14;border-radius:14px;padding:14px}#vAdmin .tile b{display:block;font-size:24px}#vAdmin .tile span{color:#a6a6b5;font-size:13px}
-    #vAdmin table{width:100%;border-collapse:collapse;font-size:14px}#vAdmin th{text-align:left;color:#a6a6b5;font-weight:600;padding:8px;border-bottom:1px solid #ffffff1a;white-space:nowrap}
-    #vAdmin td{padding:9px 8px;border-bottom:1px solid #ffffff0d;vertical-align:top}#vAdmin tr.u{cursor:pointer}#vAdmin tr.u:hover td{background:#ffffff08}
-    #vAdmin h2{font-size:17px;margin:26px 0 8px}#vAdmin .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#vAdmin .sp{flex:1}#vAdmin .wrap{overflow-x:auto}#vAdmin .mut{color:#a6a6b5}</style>
-    <div class="top"><h1>Vitrin istatistikleri</h1><span class="sp"></span><span id="vaBack"></span><button class="btn sec sm" id="vaRe">Yenile</button><button class="btn sec sm" id="vaX">Kapat</button></div>${html}`;
+  const per = [7, 30, 90].map(d => `<button class="va-seg${VA.days === d ? ' on' : ''}" data-d="${d}">${d} gün</button>`).join('');
+  o.innerHTML = `<style>
+#vAdmin{position:fixed;inset:0;z-index:200;background:var(--bg);overflow:auto;outline:none;color:var(--tx)}
+#vAdmin .va-in{max-width:1180px;margin:0 auto;padding:0 max(16px,3vw) 60px}
+#vAdmin .va-hd{position:sticky;top:0;z-index:2;background:linear-gradient(var(--bg) 75%,transparent);padding:calc(env(safe-area-inset-top) + 22px) 0 18px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+#vAdmin .va-eye{font-size:11px;letter-spacing:2.5px;color:var(--acc);font-weight:700;margin-bottom:4px}
+#vAdmin h1{font-size:28px;margin:0;font-weight:800;letter-spacing:-.5px}#vAdmin .va-sp{flex:1}
+#vAdmin .va-segs{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px}
+#vAdmin .va-seg{background:none;border:0;color:var(--tx2);padding:7px 13px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}
+#vAdmin .va-seg.on{background:var(--card);color:var(--tx);font-weight:700}
+#vAdmin .va-ib{background:var(--bg2);border:1px solid var(--line);color:var(--tx);width:38px;height:38px;border-radius:12px;font-size:16px;cursor:pointer;display:grid;place-items:center}
+#vAdmin .va-ib:hover,#vAdmin .va-seg:hover{color:var(--tx);border-color:#ffffff2a}
+#vAdmin .va-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:6px 0 26px}
+#vAdmin .va-kpi{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:18px 20px;position:relative;overflow:hidden}
+#vAdmin .va-kpi:before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:var(--c,var(--acc))}
+#vAdmin .va-kpi span{font-size:13px;color:var(--tx2)}#vAdmin .va-kpi b{display:block;font-size:32px;font-weight:800;letter-spacing:-1px;margin:6px 0 2px;line-height:1.1}
+#vAdmin .va-kpi i{font-style:normal;font-size:12px;color:var(--tx3)}
+#vAdmin .va-card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-bottom:18px;min-width:0}
+#vAdmin .va-card h2{font-size:16px;margin:0 0 16px;font-weight:700;display:flex;align-items:baseline;gap:8px}#vAdmin .va-card h2 small{font-weight:400;color:var(--tx3);font-size:12.5px}
+#vAdmin .va-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}@media (max-width:900px){#vAdmin .va-cols{grid-template-columns:minmax(0,1fr)}}
+#vAdmin .va-cols>.va-card{margin:0}#vAdmin .va-cols{margin-bottom:18px}
+#vAdmin .va-chart{position:relative;padding-top:18px}#vAdmin .va-chart svg{width:100%;height:150px;display:block}#vAdmin .va-chart rect{fill:var(--acc)}#vAdmin .va-chart rect.b{fill:#ffffff10}
+#vAdmin .va-chart rect:hover{fill:#f5cf74}#vAdmin .va-ymax{position:absolute;top:0;left:0;font-size:11.5px;color:var(--tx3)}
+#vAdmin .va-x{display:flex;justify-content:space-between;font-size:11.5px;color:var(--tx3);margin-top:8px}
+#vAdmin .va-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none;color:#fff}
+#vAdmin .va-av.big{width:64px;height:64px;font-size:26px}
+#vAdmin .va-u{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:13px 6px;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:0}
+#vAdmin .va-u:first-of-type{border-top:0}#vAdmin .va-u:hover,#vAdmin .va-u:focus-visible{background:#ffffff06;outline:none;border-radius:12px}
+#vAdmin .va-u .m{flex:1;min-width:0}#vAdmin .va-u .m b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px}
+#vAdmin .va-u .m span{font-size:12.5px;color:var(--tx2)}#vAdmin .va-u .n{text-align:right;font-size:12.5px;color:var(--tx2);white-space:nowrap}#vAdmin .va-u .n b{display:block;color:var(--tx);font-size:14px}
+#vAdmin .va-u .ch{color:var(--tx3);font-size:20px}
+#vAdmin .va-pill{display:inline-block;font-size:11.5px;padding:3px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--tx2);margin:4px 5px 0 0}
+#vAdmin .va-t{display:flex;align-items:center;gap:13px;padding:9px 0;border-top:1px solid var(--line)}#vAdmin .va-t:first-of-type{border-top:0}
+#vAdmin .va-rk{width:22px;text-align:center;font-weight:800;color:var(--tx3);font-size:15px;flex:none}#vAdmin .va-t:nth-of-type(-n+3) .va-rk{color:var(--acc)}
+#vAdmin .va-po{width:40px;height:60px;border-radius:7px;background:var(--card) center/cover;flex:none}
+#vAdmin .va-t .m{flex:1;min-width:0}#vAdmin .va-t .m b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vAdmin .va-t .m span{font-size:12.5px;color:var(--tx2)}#vAdmin .va-t .r{text-align:right;font-size:12.5px;color:var(--tx2);white-space:nowrap}
+#vAdmin .va-bar{height:4px;border-radius:4px;background:#ffffff12;margin-top:7px;overflow:hidden}#vAdmin .va-bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+#vAdmin .va-ok{color:var(--ok);font-weight:700}
+#vAdmin .va-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 10px;text-align:center}#vAdmin .va-empty b{font-size:14.5px}#vAdmin .va-empty span{font-size:13px;color:var(--tx3);max-width:360px}
+#vAdmin .va-mut{color:var(--tx3)}
+#vAdmin .va-prof{display:flex;align-items:center;gap:18px;margin:4px 0 22px;flex-wrap:wrap}#vAdmin .va-prof b{font-size:20px;display:block}#vAdmin .va-prof span{color:var(--tx2);font-size:13px}
+#vAdmin .va-days{display:flex;gap:4px;flex-wrap:wrap}#vAdmin .va-days i{width:14px;height:14px;border-radius:4px;background:#ffffff0d}#vAdmin .va-days i.on{background:var(--acc)}
+#vAdmin .va-load{padding:60px 0;text-align:center;color:var(--tx3)}
+</style>
+<div class="va-in"><div class="va-hd">${VA.uid ? '<button class="va-ib" id="vaBack" title="Üyeler">‹</button>' : ''}<div><div class="va-eye">YÖNETİM</div><h1>${VA.uid ? 'Üye ayrıntısı' : 'İstatistikler'}</h1></div>
+<span class="va-sp"></span><div class="va-segs">${per}</div><button class="va-ib" id="vaRe" title="Yenile">↻</button><button class="va-ib" id="vaX" title="Kapat (Esc)">✕</button></div>${body}</div>`;
   o.focus();
   o.querySelector('#vaX').onclick = () => o.remove();
-  o.querySelector('#vaRe').onclick = () => (o._uid ? openAdminUser(o._uid, o._mail) : openAdmin());
+  o.querySelector('#vaRe').onclick = () => VA.uid ? openAdminUser(VA.uid, VA.mail) : openAdmin();
+  const bk = o.querySelector('#vaBack'); if (bk) bk.onclick = () => openAdmin();
+  o.querySelectorAll('.va-seg').forEach(s => s.onclick = () => { VA.days = +s.dataset.d; VA.uid ? openAdminUser(VA.uid, VA.mail) : openAdmin(); });
   return o;
 }
+const vaSince = () => new Date(Date.now() - VA.days * 864e5).toISOString();
 async function openAdmin() {
-  const o0 = adminShell('<p class="mut">Yükleniyor…</p>'); o0._uid = null;
+  VA.uid = null;
+  vaShell('<div class="va-load">Yükleniyor…</div>');
   try {
-    const since = new Date(Date.now() - 30 * 864e5).toISOString();
     const [us, ev] = await Promise.all([cloudRpc('vitrin_admin_users'),
-      cloudGetRows('vitrin_events?select=user_id,at,title,sub,secs,done,key,dev&kind=eq.watch&at=gte.' + encodeURIComponent(since) + '&order=at.desc&limit=3000')]);
+      cloudGetRows('vitrin_events?select=user_id,at,title,sub,type,tmdb,secs,done,key,dev&kind=eq.watch&at=gte.' + encodeURIComponent(vaSince()) + '&order=at.desc&limit=5000')]);
     const mail = {}; us.forEach(u => mail[u.user_id] = u.email);
-    const wk = Date.now() - 7 * 864e5;
-    const active = us.filter(u => u.last_seen && new Date(u.last_seen) > wk).length;
-    const newU = us.filter(u => new Date(u.created_at) > wk).length;
-    const tot = us.reduce((a, u) => a + (+u.secs || 0), 0);
-    const top = {}; ev.forEach(e => { const k = e.title || '?'; const x = top[k] || (top[k] = { n: new Set(), s: 0 }); x.n.add(e.user_id); x.s += e.secs || 0; });
-    const topL = Object.entries(top).sort((a, b) => b[1].n.size - a[1].n.size || b[1].s - a[1].s).slice(0, 10);
+    const since = Date.now() - VA.days * 864e5, wk = Date.now() - 7 * 864e5;
+    const newU = us.filter(u => new Date(u.created_at) > since).length;
+    const activeSet = new Set(ev.map(e => e.user_id)); us.forEach(u => { if (u.last_seen && new Date(u.last_seen) > since) activeSet.add(u.user_id); });
+    const tot = ev.reduce((a, e) => a + (e.secs || 0), 0);
+    const items = new Set(ev.map(e => e.key)).size;
+    // en çok izlenenler: dizi bölümleri tek başlıkta
+    const top = {};
+    ev.forEach(e => { const k = (e.type || '') + ':' + (e.tmdb || e.title); const x = top[k] || (top[k] = { title: e.title, type: e.type, tmdb: e.tmdb, n: new Set(), s: 0, done: 0 }); x.n.add(e.user_id); x.s += e.secs || 0; if (e.done) x.done++; });
+    const topL = Object.values(top).sort((a, b) => b.n.size - a.n.size || b.s - a.s).slice(0, 8);
     // son izlemeler: aynı üye + aynı film/bölüm tek satır
-    const recent = [], seenK = new Set();
-    ev.forEach(e => { const k = e.user_id + '|' + e.key; if (seenK.has(k)) { const r = recent.find(x => x.k === k); r.secs += e.secs || 0; r.done = r.done || e.done; return; } seenK.add(k); recent.push(Object.assign({ k }, e)); });
-    const o = adminShell(`<div class="tiles"><div class="tile"><b>${us.length}</b><span>üye</span></div><div class="tile"><b>${newU}</b><span>son 7 günde yeni üye</span></div>
-      <div class="tile"><b>${active}</b><span>son 7 günde aktif</span></div><div class="tile"><b>${_hm(tot)}</b><span>toplam izleme</span></div></div>
-      <h2>Üyeler <span class="mut" style="font-size:13px;font-weight:400">· ayrıntı için satıra tıkla</span></h2><div class="wrap"><table><tr><th>E-posta</th><th>Kayıt</th><th>Son görülme</th><th>İzlediği</th><th>Bitirdiği</th><th>Süre</th><th>Son izlediği</th><th>Cihaz</th></tr>
-      ${us.map(u => `<tr class="u" data-u="${esc(u.user_id)}"><td><b>${esc(u.email || '')}</b></td><td>${_dt(u.created_at)}</td><td>${_dt(u.last_seen || u.last_sign_in_at)}</td><td>${+u.watches || 0}</td><td>${+u.finished || 0}</td><td>${_hm(u.secs)}</td><td>${esc(u.last_title || '—')}</td><td>${esc(u.devices || '—')}</td></tr>`).join('')}</table></div>
-      <h2>Son 30 günün en çok izlenenleri</h2><div class="wrap"><table><tr><th>#</th><th>Başlık</th><th>Kişi</th><th>Süre</th></tr>
-      ${topL.map(([t, x], i) => `<tr><td>${i + 1}</td><td>${esc(t)}</td><td>${x.n.size}</td><td>${_hm(x.s)}</td></tr>`).join('') || '<tr><td colspan=4 class="mut">Henüz izleme yok</td></tr>'}</table></div>
-      <h2>Son izlemeler</h2><div class="wrap"><table><tr><th>Zaman</th><th>Üye</th><th>Ne</th><th>Süre</th><th>Cihaz</th></tr>
-      ${recent.slice(0, 60).map(e => `<tr><td>${_dt(e.at)}</td><td>${esc(mail[e.user_id] || '')}</td><td>${esc(e.title || '')}${e.sub ? ' — ' + esc(e.sub) : ''}${e.done ? ' ✓' : ''}</td><td>${_hm(e.secs)}</td><td>${esc(e.dev || '')}</td></tr>`).join('') || '<tr><td colspan=5 class="mut">Henüz izleme yok</td></tr>'}</table></div>`);
-    o.querySelectorAll('tr.u').forEach(r => r.onclick = () => openAdminUser(r.dataset.u, mail[r.dataset.u]));
-  } catch (e) { adminShell('<p>Açılamadı: ' + esc(e.message) + (/40[13]/.test(e.message) ? ' (bu hesap yönetici değil)' : '') + '</p>'); }
+    const rec = new Map();
+    ev.forEach(e => { const k = e.user_id + '|' + e.key, r = rec.get(k); if (r) { r.secs += e.secs || 0; r.done = r.done || e.done; } else rec.set(k, Object.assign({}, e)); });
+    const recent = [...rec.values()].slice(0, 25);
+    const o = vaShell(`
+<div class="va-kpis">
+  <div class="va-kpi"><span>Üyeler</span><b>${us.length}</b><i>${newU ? '+' + newU + ' yeni · son ' + VA.days + ' gün' : 'son ' + VA.days + ' günde yeni üye yok'}</i></div>
+  <div class="va-kpi" style="--c:var(--ok)"><span>Aktif üye</span><b>${activeSet.size}</b><i>son ${VA.days} günde açan ya da izleyen</i></div>
+  <div class="va-kpi" style="--c:var(--acc2)"><span>İzleme süresi</span><b>${_hm(tot)}</b><i>${activeSet.size ? 'üye başına ' + _hm(tot / Math.max(1, new Set(ev.map(e => e.user_id)).size)) : 'son ' + VA.days + ' gün'}</i></div>
+  <div class="va-kpi" style="--c:#7c8cff"><span>İzlenen içerik</span><b>${items}</b><i>film ve bölüm</i></div>
+</div>
+<div class="va-card"><h2>Günlük izleme <small>son ${VA.days} gün</small></h2>${vaChart(ev, VA.days)}</div>
+<div class="va-cols">
+  <div class="va-card"><h2>Üyeler <small>${us.length} kişi · ayrıntı için seç</small></h2>
+  ${us.map(u => `<button class="va-u" data-u="${esc(u.user_id)}">${_av(u.email)}<span class="m"><b>${esc(u.email || '')}</b><span>Son görülme ${_ago(u.last_seen || u.last_sign_in_at)} · kayıt ${_ago(u.created_at)}</span><br>${_devs(u.devices)}</span>
+    <span class="n"><b>${_hm(u.secs)}</b>${+u.watches || 0} içerik${+u.finished ? ' · ' + u.finished + ' bitti' : ''}</span><span class="ch">›</span></button>`).join('') || _empty('Henüz üye yok', '')}</div>
+  <div class="va-card"><h2>En çok izlenenler <small>son ${VA.days} gün</small></h2>
+  ${topL.map((x, i) => `<div class="va-t"><span class="va-rk">${i + 1}</span><span class="va-po" data-tm="${x.tmdb ? _pt(x.type) + ':' + x.tmdb : ''}"></span><span class="m"><b>${esc(x.title || '?')}</b><span>${x.n.size} kişi${x.done ? ' · ' + x.done + ' kez bitirildi' : ''}</span></span><span class="r">${_hm(x.s)}</span></div>`).join('') || _empty('Henüz izleme yok', 'İzlenen filmler ve diziler burada sıralanır.')}</div>
+</div>
+<div class="va-card"><h2>Son izlemeler</h2>
+${recent.map(e => `<div class="va-t">${_av(mail[e.user_id] || '?')}<span class="va-po" style="width:34px;height:50px" data-tm="${e.tmdb ? _pt(e.type) + ':' + e.tmdb : ''}"></span><span class="m"><b>${esc(e.title || '')}${e.sub ? ' <span class="va-mut" style="font-weight:400">· ' + esc(e.sub) + '</span>' : ''}</b><span>${esc(mail[e.user_id] || '')} · ${esc(e.dev || '')}</span></span>
+  <span class="r">${e.done ? '<span class="va-ok">✓ bitti</span><br>' : ''}${_hm(e.secs)} · ${_ago(e.at)}</span></div>`).join('') || _empty('Henüz izleme yok', 'Vitrin hesabıyla giriş yapan biri 1 dakikadan uzun izleyince burada görünür.')}</div>`);
+    o.querySelectorAll('.va-u').forEach(r => r.onclick = () => openAdminUser(r.dataset.u, mail[r.dataset.u]));
+    vaPosters(o);
+  } catch (e) { vaShell(_empty('Açılamadı', esc(e.message) + (/40[13]/.test(e.message) ? ' · bu hesap yönetici değil' : ''))); }
 }
 async function openAdminUser(uid, mail) {
-  const o0 = adminShell('<p class="mut">Yükleniyor…</p>'); o0._uid = uid; o0._mail = mail;
+  VA.uid = uid; VA.mail = mail || '';
+  vaShell('<div class="va-load">Yükleniyor…</div>');
   try {
-    const [ev, sync] = await Promise.all([cloudGetRows('vitrin_events?select=at,kind,title,sub,secs,t,d,done,dev,ver,key&user_id=eq.' + encodeURIComponent(uid) + '&order=at.desc&limit=1000'), cloudRpc('vitrin_admin_sync', { uid }).catch(() => null)]);
-    const w = ev.filter(e => e.kind === 'watch'), by = {};
-    w.forEach(e => { const x = by[e.key] || (by[e.key] = { title: e.title, sub: e.sub, s: 0, at: e.at, done: false, t: e.t, d: e.d, dev: e.dev }); x.s += e.secs || 0; if (e.done) x.done = true; });
+    const [ev, sync, us] = await Promise.all([
+      cloudGetRows('vitrin_events?select=at,kind,title,sub,type,tmdb,secs,t,d,done,dev,ver,key&user_id=eq.' + encodeURIComponent(uid) + '&order=at.desc&limit=3000'),
+      cloudRpc('vitrin_admin_sync', { uid }).catch(() => null), cloudRpc('vitrin_admin_users').catch(() => [])]);
+    const u = us.find(x => x.user_id === uid) || {};
+    const since = Date.now() - VA.days * 864e5;
+    const w = ev.filter(e => e.kind === 'watch'), wp = w.filter(e => new Date(e.at) > since), by = new Map();
+    w.forEach(e => { let x = by.get(e.key); if (!x) by.set(e.key, x = { title: e.title, sub: e.sub, type: e.type, tmdb: e.tmdb, s: 0, at: e.at, done: false, t: e.t, d: e.d, dev: e.dev }); x.s += e.secs || 0; if (e.done) x.done = true; });
     const d = sync || {}, cnt = k => Array.isArray(d[k]) ? d[k].length : d[k] && typeof d[k] === 'object' ? Object.keys(d[k]).length : 0;
-    const opens = ev.filter(e => e.kind === 'open');
-    const o = adminShell(`<p class="mut" style="margin:6px 0 0">${esc(mail || uid)}</p>
-      <div class="tiles"><div class="tile"><b>${Object.keys(by).length}</b><span>izlediği film/bölüm</span></div><div class="tile"><b>${_hm(w.reduce((a, e) => a + (e.secs || 0), 0))}</b><span>toplam izleme</span></div>
-      <div class="tile"><b>${opens.length}</b><span>uygulamayı açtığı gün</span></div><div class="tile"><b>${cnt('mylist')}</b><span>Listem</span></div><div class="tile"><b>${cnt('watched')}</b><span>İzlediklerim</span></div></div>
-      <h2>İzledikleri</h2><div class="wrap"><table><tr><th>Son</th><th>Ne</th><th>Süre</th><th>Konum</th><th>Cihaz</th></tr>
-      ${Object.values(by).map(x => `<tr><td>${_dt(x.at)}</td><td>${esc(x.title || '')}${x.sub ? ' — ' + esc(x.sub) : ''}${x.done ? ' ✓' : ''}</td><td>${_hm(x.s)}</td><td>${x.done ? 'bitti' : x.d ? Math.round(x.t / x.d * 100) + '%' : '—'}</td><td>${esc(x.dev || '')}</td></tr>`).join('') || '<tr><td colspan=5 class="mut">Henüz izleme yok</td></tr>'}</table></div>
-      <h2>Açılışlar</h2><p class="mut">${opens.slice(0, 30).map(e => _dt(e.at) + ' · ' + esc(e.dev || '') + (e.ver ? ' ' + esc(e.ver) : '')).join('<br>') || '—'}</p>`);
-    o._uid = uid; o._mail = mail;
-    const b = o.querySelector('#vaBack'); b.innerHTML = '<button class="btn sec sm">‹ Üyeler</button>'; b.firstChild.onclick = () => openAdmin();
-  } catch (e) { adminShell('<p>Açılamadı: ' + esc(e.message) + '</p>'); }
+    const openDays = new Set(ev.filter(e => e.kind === 'open' || e.kind === 'watch').map(e => new Date(e.at).toDateString()));
+    const strip = Array.from({ length: VA.days }, (_, i) => { const x = new Date(Date.now() - (VA.days - 1 - i) * 864e5); return `<i class="${openDays.has(x.toDateString()) ? 'on' : ''}" title="${x.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}"></i>`; }).join('');
+    const lastVer = (ev.find(e => e.ver) || {}).ver;
+    const o = vaShell(`
+<div class="va-prof">${_av(mail, true)}<div><b>${esc(mail || uid)}</b><span>Kayıt ${_dt(u.created_at)} · son görülme ${_ago(u.last_seen || u.last_sign_in_at)}${lastVer ? ' · sürüm ' + esc(lastVer) : ''}</span><div>${_devs(u.devices)}</div></div></div>
+<div class="va-kpis">
+  <div class="va-kpi"><span>İzleme süresi</span><b>${_hm(wp.reduce((a, e) => a + (e.secs || 0), 0))}</b><i>son ${VA.days} gün · toplam ${_hm(u.secs)}</i></div>
+  <div class="va-kpi" style="--c:#7c8cff"><span>İzlediği</span><b>${by.size}</b><i>film ve bölüm${[...by.values()].filter(x => x.done).length ? ' · ' + [...by.values()].filter(x => x.done).length + ' bitti' : ''}</i></div>
+  <div class="va-kpi" style="--c:var(--ok)"><span>Kullandığı gün</span><b>${[...openDays].filter(x => new Date(x) > since - 864e5).length}</b><i>son ${VA.days} günde</i></div>
+  <div class="va-kpi" style="--c:var(--acc2)"><span>Listem · İzlediklerim</span><b>${cnt('mylist')} · ${cnt('watched')}</b><i>hesabında kayıtlı</i></div>
+</div>
+<div class="va-card"><h2>Günlük izleme <small>son ${VA.days} gün</small></h2>${vaChart(wp, VA.days)}
+  <div style="margin-top:16px;font-size:12.5px;color:var(--tx3)">Kullandığı günler</div><div class="va-days" style="margin-top:8px">${strip}</div></div>
+<div class="va-card"><h2>İzledikleri <small>${by.size} içerik</small></h2>
+${[...by.values()].map(x => { const p = x.done ? 100 : x.d ? Math.min(100, Math.round(x.t / x.d * 100)) : 0;
+  return `<div class="va-t"><span class="va-po" data-tm="${x.tmdb ? _pt(x.type) + ':' + x.tmdb : ''}"></span><span class="m"><b>${esc(x.title || '')}</b><span>${x.sub ? esc(x.sub) + ' · ' : ''}${esc(x.dev || '')} · ${_ago(x.at)}</span><div class="va-bar"><i style="width:${p}%"></i></div></span>
+  <span class="r">${x.done ? '<span class="va-ok">✓ bitti</span>' : '%' + p}<br>${_hm(x.s)}</span></div>`; }).join('') || _empty('Henüz izleme yok', '')}</div>`);
+    vaPosters(o);
+  } catch (e) { vaShell(_empty('Açılamadı', esc(e.message))); }
 }
