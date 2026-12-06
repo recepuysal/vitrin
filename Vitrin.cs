@@ -1363,6 +1363,15 @@ const sk=document.getElementById('sk');sk.oninput=()=>drag=1;sk.onchange=()=>{dr
             catch { return ""; }
         }
     }
+    // Güncelleme paketi yalnızca bu deponun Releases sayfasından: adres ayrıştırılıp denetlenir ("../" ile başka depoya kaçış olmasın)
+    static bool UpdUrlOk(string url)
+    {
+        if (string.IsNullOrEmpty(url) || url.Contains("..") || url.Contains("%") || url.Contains("\\") || url.Contains("@")) return false;
+        Uri u;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out u)) return false;
+        return u.Scheme == "https" && u.Host == "github.com" && u.IsDefaultPort && string.IsNullOrEmpty(u.Query)
+            && u.AbsolutePath.StartsWith("/recepuysal/vitrin/releases/download/") && u.AbsolutePath.EndsWith(".zip");
+    }
     void DownloadUpdate(string json)
     {
         var d = J(json); if (d == null || updBusy) return;
@@ -1372,7 +1381,7 @@ const sk=document.getElementById('sk');sk.oninput=()=>drag=1;sk.onchange=()=>{dr
         if (UpdReady == ver) { Post("updstatus:ready:" + ver); return; }
         bool src = System.Text.RegularExpressions.Regex.IsMatch(sha, "^[0-9a-f]{40}$");
         if (src) url = "https://codeload.github.com/recepuysal/vitrin/zip/" + sha;
-        else if (!url.StartsWith("https://github.com/recepuysal/vitrin/releases/download/") || !url.EndsWith(".zip")) return;
+        else if (!UpdUrlOk(url)) return;
         updBusy = true;
         Task.Run(() =>
         {
@@ -1387,6 +1396,9 @@ const sk=document.getElementById('sk');sk.oninput=()=>drag=1;sk.onchange=()=>{dr
                 int last = -1;
                 using (var wc = new WebClient())
                 {
+                    wc.Headers[HttpRequestHeader.UserAgent] = "Vitrin/" + Version;
+                    // kaynak koddan güncelleme: commit bu deponun bir etiketi olmalı (çatallardaki commit'ler codeload'dan da iner)
+                    if (src && !wc.DownloadString("https://api.github.com/repos/recepuysal/vitrin/tags?per_page=100").Contains(sha)) throw new Exception("commit bir sürüm etiketi değil");
                     wc.Headers[HttpRequestHeader.UserAgent] = "Vitrin/" + Version;
                     wc.DownloadProgressChanged += (s, e) => { int p = e.ProgressPercentage; if (p != last && e.TotalBytesToReceive > 0) { last = p; UI("updstatus:progress:" + p); } };
                     wc.DownloadFileTaskAsync(new Uri(url), zip).Wait();

@@ -538,6 +538,7 @@ function remoteInput(q) {
   else if (c === 't') xinput('t ' + String(q.get('v') || '').slice(0, 200));
 }
 const PIN_FILE = path.join(DATA, 'remote-pin');
+const remoteFails = new Map();
 function remoteSet(on) {
   if (on && !remoteSrv) {
     // PIN kalıcı: telefondaki yer imi her açılışta çalışsın
@@ -546,7 +547,10 @@ function remoteSet(on) {
     const page = readText(path.join(__dirname, 'remote.html'));
     remoteSrv = http.createServer((req, res) => {
       const u = new URL(req.url, 'http://x'), send = (code, type, body) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
-      if (u.searchParams.get('k') !== remotePin) return send(403, 'text/html; charset=utf-8', "<meta name=viewport content='width=device-width'><p style='font:18px sans-serif;padding:30px'>Vitrin: PIN yanlış. Ayarlar › Telefondan kumanda'daki adresi aç.</p>");
+      // yanlış PIN denemesi sınırlı (telefon sayfasındaki gibi): IP başına 10 yanlış → 10 dk kilit
+      const ip = req.socket.remoteAddress || '', f = remoteFails.get(ip) || { n: 0, t: 0 };
+      if (f.n >= 10 && Date.now() - f.t < 10 * 60e3) return send(429, 'text/plain; charset=utf-8', 'Çok fazla yanlış PIN. 10 dakika sonra dene.');
+      if (u.searchParams.get('k') !== remotePin) { remoteFails.set(ip, { n: (Date.now() - f.t < 10 * 60e3 ? f.n : 0) + 1, t: Date.now() }); return send(403, 'text/html; charset=utf-8', "<meta name=viewport content='width=device-width'><p style='font:18px sans-serif;padding:30px'>Vitrin: PIN yanlış. Ayarlar › Telefondan kumanda'daki adresi aç.</p>"); }
       if (u.pathname === '/') return send(200, 'text/html; charset=utf-8', readText(path.join(__dirname, 'remote.html')) || page);
       if (u.pathname === '/in') { remoteInput(u.searchParams); return send(204, 'text/plain', ''); }
       if (u.pathname === '/cmd' && player && !player.closed) player.remote(u.searchParams.get('c') || '', u.searchParams.get('v') || '');

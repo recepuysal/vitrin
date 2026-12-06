@@ -101,11 +101,19 @@ async function loadMeta(it) {
   const cands = [...own, ...addonsFor('meta', type, id).filter(a => a.url !== it.meta.url)].filter(a => a.on !== false && supports(a.manifest, 'meta', type, id));
   if (/^tt\d+/.test(id) && !cands.some(a => a.url === CINEMETA)) cands.push(CM);   // IMDb kimlikleri için her zaman Cinemeta (lite.js)
   for (const a of cands) {
-    try { const j = await afetch(resUrl(a, 'meta', type, id), { timeout: 20000 }); if (j && j.meta) { j.meta._addon = a.manifest.name; _metaCache.set(ck, j.meta); return j.meta; } } catch {}
+    try { const j = await afetch(resUrl(a, 'meta', type, id), { timeout: 20000 }); if (j && j.meta) { metaClean(j.meta); j.meta._addon = a.manifest.name; _metaCache.set(ck, j.meta); return j.meta; } } catch {}
   }
   return null;
 }
-const vidSort = (a, b) => ((a.season ?? 0) - (b.season ?? 0)) || ((a.episode ?? a.number ?? 0) - (b.episode ?? b.number ?? 0)) || String(a.released || '').localeCompare(String(b.released || ''));
+// Eklentiden gelen sezon/bölüm numaraları sayfaya doğrudan yazılıyor: yalnızca sayı kalsın (kötü niyetli eklenti HTML sokamasın)
+function metaClean(m) {
+  const num = x => { if (x == null || x === '') return undefined; const n = Number(x); return Number.isFinite(n) ? n : undefined; };
+  if (!Array.isArray(m.videos)) { if (m.videos != null) m.videos = []; return m; }
+  m.videos = m.videos.filter(v => v && typeof v === 'object');
+  for (const v of m.videos) { v.season = num(v.season); v.episode = num(v.episode); v.number = num(v.number); if (v.id != null) v.id = String(v.id); }
+  return m;
+}
+const vidSort =(a, b) => ((a.season ?? 0) - (b.season ?? 0)) || ((a.episode ?? a.number ?? 0) - (b.episode ?? b.number ?? 0)) || String(a.released || '').localeCompare(String(b.released || ''));
 const vidEp = v => v.episode ?? v.number;
 function metaEpCtx(base, v, metaName) {
   const sn = v.season ?? 1, ep = vidEp(v);
