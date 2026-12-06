@@ -24,6 +24,7 @@ Vitrin ne izleyeceğini önerir, nerede izlenebileceğini gösterir, yasal ücre
 
 <p align="center">
   <a href="https://github.com/recepuysal/vitrin/releases/latest"><b>⬇ Windows için indir</b></a> ·
+  <a href="#android-tablet-ve-telefon"><b>📱 Android (APK)</b></a> ·
   <a href="#tv-kutusu-linux">📺 TV kutusu kurulumu</a> ·
   <a href="#tüm-özellikler">✨ Tüm özellikler</a>
 </p>
@@ -166,6 +167,21 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 Anahtar gerekmez: Vitrin salt okunur bir TMDB jetonuyla gelir; Türkçe başlık ve özetler, Bana Öner, oyuncu sayfaları ve platform bilgisi hazır açılır. İstersen Ayarlar › Veri ve API'den kendi [TMDB API anahtarını](https://www.themoviedb.org/settings/api) girersin, o kullanılır. OpenSubtitles v3 altyazı eklentisi hazır kurulu gelir.
 
 Eklenti mağazası, adresini yapıştırarak eklenti ekleme ve kurulu eklentileri yönetme ekran görüntüleriyle anlatılıyor: [Vitrin Eklenti Rehberi (Word)](docs/Vitrin-Eklenti-Rehberi.docx).
+
+## Android (tablet ve telefon)
+
+Vitrin Android'de de kendi başına çalışır: arayüz uygulamanın içindedir, bilgisayar ya da TV kutusu gerekmez. Aynı Vitrin hesabıyla giriş yapınca Listem, İzlediklerim ve kaldığın yerler cihazlar arasında eşitlenir.
+
+[**⬇ Vitrin-Mobil.apk'yı indir**](https://github.com/recepuysal/vitrin/releases/download/android/Vitrin-Mobil.apk) (Android 7 ve üstü, yaklaşık 60 MB) · [sürüm notları](https://github.com/recepuysal/vitrin/releases/tag/android)
+
+- **Her biçim açılır:** oynatıcı libVLC ile uygulamanın içinde; MKV, HEVC, AV1, AC3/EAC3/DTS ses, gömülü altyazılar. Ayrı bir oynatıcı kurmak gerekmez.
+- **Yerleşik torrent motoru** (libtorrent): film inerken izlenir; dosya sıralı ve oynatıcının okuduğu yer öncelikli iner. Önbellek uygulamanın kendi klasöründe tutulur, yeni film açılınca eskisi silinir.
+- **Kaldığın yerden devam:** Yarım kalanlar ve İzlemeye devam et listeleri. Oynatıcıdaki **Kaynaklar** tuşuyla aynı saniyeden başka bir kaynağa geçilir.
+- **Tablete göre oynatıcı:** büyük dokunmatik tuşlar, ekranın sağ/sol yarısına çift dokunuşla 10 sn sarma, ses ve altyazı seçimi (Türkçe varsa kendiliğinden seçilir), ekrana sığdırma ya da doldurma.
+- **Çocuk kilidi:** sağ üstteki kilitle ekran dokunmaya kapanır, video oynamaya devam eder. Açmak için kilide basılı tutulur.
+- **Kendini günceller:** açılışta yeni sürüme bakar, varsa "Güncelle" der.
+
+Kurulum: APK'yı tablette ya da telefonda açıp yükle. Android ilk seferde "bilinmeyen kaynaklardan yükleme" izni ister; tarayıcıya (sonraki güncellemeler için Vitrin'e) bir kez izin ver. Uygulama imzalıdır; güncellemeler yalnızca aynı imzayla kurulabilir.
 
 ## TV kutusu (Linux)
 
